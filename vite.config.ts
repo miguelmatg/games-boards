@@ -1,0 +1,20 @@
+import { resolve } from 'node:path';
+import { defineConfig } from 'vite';
+
+const root = import.meta.dirname;
+
+// Las rutas /1/ a /4/ van impresas en los QR del cómic: no se cambian (ADR-0002).
+export default defineConfig({
+  base: '/games-boards/',
+  build: {
+    rolldownOptions: {
+      input: {
+        main: resolve(root, 'index.html'),
+        battle1: resolve(root, '1/index.html'),
+        battle2: resolve(root, '2/index.html'),
+        battle3: resolve(root, '3/index.html'),
+        battle4: resolve(root, '4/index.html'),
+      },
+    },
+  },
+});
