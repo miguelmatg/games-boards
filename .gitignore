@@ -1,0 +1,25 @@
+# Privacidad: este repositorio es PÚBLICO. Nunca fotos reales, guion, fichas ni arte del cómic.
+# Las únicas imágenes permitidas son las estilizadas y optimizadas de public/assets/.
+/fotos/
+/arte/
+/privado/
+*-privado/
+*.psd
+*.jpg
+*.jpeg
+*.heic
+*.png
+*.webp
+!public/assets/**
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Dependencias y salidas de build
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
