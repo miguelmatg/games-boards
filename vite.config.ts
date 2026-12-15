@@ -14,6 +14,8 @@ export default defineConfig({
         battle2: resolve(root, '2/index.html'),
         battle3: resolve(root, '3/index.html'),
         battle4: resolve(root, '4/index.html'),
+        // Prueba: juego de la tele con QR para unirse desde el móvil (no va impreso en el cómic).
+        example: resolve(root, 'example/index.html'),
       },
     },
   },

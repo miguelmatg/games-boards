@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Demo batalla compartida 3D</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0b0620; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .vista { position: relative; }
+  .vista canvas { position: absolute; inset: 0; }
+  #vistaTV { position: absolute; inset: 0; }
+  .oculto { display: none !important; }
+
+  /* ---------- Pantalla TV / anfitrión ---------- */
+  #tv { position: fixed; inset: 0; }
+  #panel { position: absolute; bottom: 16px; right: 16px; width: 180px; background: rgba(10,5,30,.82);
+    border: 2px solid #ffe66d; border-radius: 16px; padding: 12px; font-size: 13px; }
+  #panel.grande { top: 50%; bottom: auto; right: 50%; transform: translate(50%,-50%); width: 340px; font-size: 16px; }
+  #qr img { width: 100%; image-rendering: pixelated; border-radius: 8px; background: #fff; display: block; }
+  #url { font-size: 11px; opacity: .7; word-break: break-all; margin: 6px 0; }
+  #aviso { color: #ff8a8a; font-size: 12px; }
+  #jugadores { margin: 8px 0 0; padding: 0; list-style: none; }
+  #jugadores li { padding: 2px 0; }
+  #log { margin-top: 8px; font-size: 12px; opacity: .85; }
+  #estado { font-size: 12px; opacity: .7; }
+  .btn-tv { margin-top: 10px; width: 100%; padding: 10px; border: 0; border-radius: 10px;
+    background: #ffe66d; color: #2a0e5c; font-weight: 800; font-size: 15px; cursor: pointer; }
+
+  /* ---------- Pantalla móvil / mando ---------- */
+  #movil { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #vistaMovil { flex: 0 0 auto; height: 38vh; }
+  #info { text-align: center; padding: 8px; font-weight: 700; }
+  #info small { display: block; font-weight: 400; opacity: .7; }
+  .mandos { flex: 1; display: grid; gap: 10px; padding: 10px; }
+  #mandoHeroe { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  #mandoAyuda { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .mandos button { border: 0; border-radius: 18px; font-size: 22px; font-weight: 800; color: #fff;
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .mandos button:active { transform: scale(.96); filter: brightness(1.2); }
+  .mandos button:disabled { opacity: .35; }
+  .izq, .der { background: #3a2a7a; }
+  .atk { grid-column: 1 / 3; background: #e63946; }
+  .escudo { background: #2a9df4; } .curar { background: #2bb673; }
+  .animo { grid-column: 1 / 3; background: #f4a62a; }
+  #btnEmpezar { position: absolute; left: 10%; right: 10%; bottom: 30%; padding: 22px; font-size: 24px; z-index: 5;
+    border: 0; border-radius: 18px; background: #ffe66d; color: #2a0e5c; font-weight: 900; }
+  #entrar { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; gap: 14px; padding: 24px; text-align: center; background: #0b0620; z-index: 10; }
+  #entrar input { font-size: 20px; padding: 12px; border-radius: 12px; border: 0; width: 100%; max-width: 320px; text-align: center; }
+  #entrar button { font-size: 22px; padding: 14px 30px; border: 0; border-radius: 14px; background: #ffe66d; color: #2a0e5c; font-weight: 900; }
+</style>
+</head>
+<body>
+
+<!-- ================= TV ================= -->
+<div id="tv" class="oculto">
+  <div class="vista" id="vistaTV"><canvas id="lienzoTV"></canvas><canvas id="hudTV"></canvas></div>
+  <div id="panel" class="grande">
+    <div style="font-weight:800;margin-bottom:6px">📱 Escanea para unirte</div>
+    <div id="qr">Creando sala…</div>
+    <div id="url"></div>
+    <div id="aviso"></div>
+    <div id="estado">Conectando…</div>
+    <ul id="jugadores"></ul>
+    <div id="log"></div>
+    <button class="btn-tv" id="btnTVEmpezar">▶ Empezar</button>
+  </div>
+</div>
+
+<!-- ================= MÓVIL ================= -->
+<div id="movil" class="oculto">
+  <div id="entrar">
+    <div style="font-size:40px">⚔️</div>
+    <div style="font-size:20px;font-weight:800">¡Únete a la batalla!</div>
+    <input id="nombre" placeholder="Tu nombre" maxlength="14">
+    <button id="btnUnirme">Unirme</button>
+    <div id="estadoMovil" style="opacity:.7"></div>
+  </div>
+  <div class="vista" id="vistaMovil"><canvas id="lienzoMovil"></canvas><canvas id="hudMovil"></canvas></div>
+  <div id="info">…<small></small></div>
+  <div class="mandos oculto" id="mandoHeroe">
+    <button class="izq" data-d="-1">◀</button>
+    <button class="der" data-d="1">▶</button>
+    <button class="atk" id="bAtk">⚔️ ATACAR</button>
+  </div>
+  <div class="mandos oculto" id="mandoAyuda">
+    <button class="escudo" id="bEscudo">🛡️ Escudo</button>
+    <button class="curar" id="bCurar">💚 Curar</button>
+    <button class="animo" id="bAnimo">✨ ¡Ánimo! (spam)</button>
+  </div>
+  <button id="btnEmpezar" class="oculto">▶ ¡EMPEZAR!</button>
+</div>
+
+<script>
+// ======================================================================
+//  Mundo lógico compartido (160 x 100). El anfitrión simula; todos dibujan
+//  la misma "foto" (snapshot) del estado con la misma función draw().
+// ======================================================================
+const W = 160, H = 100;
+const $ = id => document.getElementById(id);
+
+// ======================================================================
+//  Render 3D con Three.js. Recibe la misma "foto" (snapshot) del estado
+//  que la versión 2D y la dibuja en 3D. Coordenadas lógicas 160 x 100:
+//  x -> X = x - 80 ;  y (hacia abajo) -> Y = 100 - y (altura).
+// ======================================================================
+const vistas = new Map();
+const X = x => x - 80, Y = y => 100 - y;
+
+function crearVista(cv3) {
+  const renderer = new THREE.WebGLRenderer({ canvas: cv3, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene();
+
+  // Cielo con el mismo degradado que la versión 2D
+  const tc = document.createElement('canvas'); tc.width = 4; tc.height = 256;
+  const g2 = tc.getContext('2d'), gr = g2.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#2a0e5c'); gr.addColorStop(.7, '#8a2b6b'); gr.addColorStop(1, '#ff6b6b');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 4, 256);
+  const cielo = new THREE.CanvasTexture(tc); cielo.colorSpace = THREE.SRGBColorSpace;
+  scene.background = cielo;
+  scene.fog = new THREE.Fog(0x8a2b6b, 140, 320);
+
+  const cam = new THREE.PerspectiveCamera(45, 1, 1, 600);
+
+  scene.add(new THREE.HemisphereLight(0xffc6e8, 0x2a0e5c, 1.1));
+  const sol = new THREE.DirectionalLight(0xffe0c0, 1.6);
+  sol.position.set(-40, 140, 90); sol.castShadow = true;
+  Object.assign(sol.shadow.camera, { left: -100, right: 100, top: 110, bottom: -20, far: 400 });
+  sol.shadow.mapSize.set(1024, 1024);
+  scene.add(sol);
+
+  const std = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .6, flatShading: true }, extra));
+
+  // Arena: suelo, bordes y columnas al fondo
+  const suelo = new THREE.Mesh(new THREE.BoxGeometry(260, 6, 160), std(0x1b0b3a));
+  suelo.position.set(0, 3, 0); suelo.receiveShadow = true; scene.add(suelo);
+  const borde = new THREE.Mesh(new THREE.BoxGeometry(200, 1, 2), std(0xffe66d, { emissive: 0x6a4a00 }));
+  borde.position.set(0, 6.2, 24); scene.add(borde);
+  for (let i = -4; i <= 4; i++) {
+    const h = 50 + Math.abs(i) * 12;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.5, h, 8), std(0x3a1a6a));
+    col.position.set(i * 22, h / 2, -60 - Math.abs(i) * 4); col.castShadow = true; scene.add(col);
+  }
+
+  // Anillo de "líneas de velocidad" estilo anime detrás del jefe
+  const rayos = new THREE.Group();
+  for (let i = 0; i < 24; i++) {
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(.8, 100),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .08, depthWrite: false, side: THREE.DoubleSide }));
+    r.rotation.z = i / 24 * Math.PI * 2;
+    r.geometry.translate(0, 66, 0);
+    rayos.add(r);
+  }
+  rayos.position.z = -12; scene.add(rayos);
+
+  // Jefe: cuerpo, cuernos, ojos y boca
+  const jefe = new THREE.Group();
+  const matJefe = std(0xc1121f, { emissive: 0x000000 });
+  const cuerpo = new THREE.Mesh(new THREE.IcosahedronGeometry(11, 1), matJefe); cuerpo.castShadow = true;
+  const matCuerno = std(0xffd166);
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.6, 11, 6), matCuerno); c1.position.set(-8, 10, 0); c1.rotation.z = .45;
+  const c2 = c1.clone(); c2.position.x = 8; c2.rotation.z = -.45;
+  const matOjo = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const o1 = new THREE.Mesh(new THREE.BoxGeometry(5, 1.8, 1), matOjo); o1.position.set(-4.5, 1.5, 10.3); o1.rotation.z = -.4;
+  const o2 = o1.clone(); o2.position.x = 4.5; o2.rotation.z = .4;
+  const boca = new THREE.Mesh(new THREE.BoxGeometry(8, 1.5, 1), new THREE.MeshBasicMaterial({ color: 0x000000 })); boca.position.set(0, -4.5, 10.3);
+  jefe.add(cuerpo, c1, c2, o1, o2, boca); scene.add(jefe);
+
+  // Héroe: capa/cuerpo, cabeza, pelo de pincho y escudo
+  const heroe = new THREE.Group();
+  const capa = new THREE.Mesh(new THREE.ConeGeometry(6, 13, 8), std(0x4cc9f0)); capa.position.y = 6.5; capa.castShadow = true;
+  const cabeza = new THREE.Mesh(new THREE.SphereGeometry(3.3, 16, 12), std(0xffe0bd, { flatShading: false })); cabeza.position.y = 14; cabeza.castShadow = true;
+  const pelo = new THREE.Mesh(new THREE.ConeGeometry(3.6, 5, 6), std(0x222222)); pelo.position.y = 18.5;
+  const escudo = new THREE.Mesh(new THREE.SphereGeometry(10.5, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0x78c8ff, transparent: true, opacity: .3, depthWrite: false }));
+  escudo.position.y = 8;
+  heroe.add(capa, cabeza, pelo, escudo); heroe.position.set(0, 7, 6); scene.add(heroe);
+
+  // Reservas de bolas de fuego y ataques (se muestran/ocultan según la foto)
+  const geoBola = new THREE.SphereGeometry(2.2, 10, 8), geoHalo = new THREE.SphereGeometry(4, 10, 8);
+  const matBola = new THREE.MeshBasicMaterial({ color: 0xffdd55 });
+  const matHalo = new THREE.MeshBasicMaterial({ color: 0xff8c00, transparent: true, opacity: .35, depthWrite: false });
+  const bolas = [], tiros = [];
+  for (let i = 0; i < 60; i++) {
+    const b = new THREE.Mesh(geoBola, matBola); b.add(new THREE.Mesh(geoHalo, matHalo)); b.castShadow = true;
+    b.visible = false; scene.add(b); bolas.push(b);
+  }
+  const geoTiro = new THREE.CylinderGeometry(.5, .5, 6, 6), matTiro = new THREE.MeshBasicMaterial({ color: 0xfff6a0 });
+  for (let i = 0; i < 40; i++) { const t = new THREE.Mesh(geoTiro, matTiro); t.visible = false; scene.add(t); tiros.push(t); }
+
+  return { renderer, scene, cam, jefe, matJefe, rayos, heroe, escudo, bolas, tiros, w: 0, h: 0 };
+}
+
+function draw3d(cv3, cv2, s) {
+  let v = vistas.get(cv3);
+  if (!v) { v = crearVista(cv3); vistas.set(cv3, v); }
+  const w = cv3.clientWidth, h = cv3.clientHeight;
+  if (!w || !h) return;
+  if (v.w !== w || v.h !== h) {
+    v.w = w; v.h = h; v.renderer.setSize(w, h, false);
+    v.cam.aspect = w / h;
+    // Distancia para que quepan los 160 x 100 de la arena
+    const t = Math.tan(THREE.MathUtils.degToRad(v.cam.fov / 2));
+    const d = Math.max(56 / t, 88 / (t * v.cam.aspect));
+    v.cam.position.set(0, 46, d + 10); v.cam.lookAt(0, 46, 0);
+    v.cam.updateProjectionMatrix();
+  }
+
+  if (s) {
+    const tt = s.t;
+    v.rayos.rotation.z = tt * .4;
+    v.rayos.position.set(X(s.bx), Y(18), -12);
+    // Jefe
+    v.jefe.visible = s.bhp > 0;
+    const sac = s.hit > 0 ? (Math.random() - .5) * 2 : 0;
+    v.jefe.position.set(X(s.bx) + sac, Y(18) + Math.sin(tt * 2) * 1.2, -6);
+    v.jefe.rotation.y = Math.sin(tt * .9) * .35;
+    v.matJefe.emissive.setHex(s.hit > 0 ? 0xffffff : 0x000000);
+    // Héroe
+    v.heroe.visible = s.hhp > 0;
+    v.heroe.position.x = X(s.hx);
+    v.heroe.rotation.y = Math.sin(tt * 3) * .15;
+    v.escudo.visible = s.sh > 0;
+    v.escudo.material.opacity = .25 + .2 * Math.sin(tt * 20);
+    // Bolas y ataques
+    v.bolas.forEach((b, i) => {
+      const f = s.b[i]; b.visible = !!f;
+      if (f) b.position.set(X(f[0]), Y(f[1]), 6);
+    });
+    v.tiros.forEach((t, i) => {
+      const f = s.s[i]; t.visible = !!f;
+      if (f) t.position.set(X(f[0]), Y(f[1]) - 3, 6);
+    });
+  } else {
+    v.jefe.visible = v.heroe.visible = false;
+  }
+  v.renderer.render(v.scene, v.cam);
+  hud(cv2, s, v);
+}
+
+// Capa 2D encima del 3D: barras de vida, carteles y textos flotantes
+function hud(cv, s, v) {
+  const dpr = window.devicePixelRatio || 1;
+  const cw = cv.clientWidth * dpr, ch = cv.clientHeight * dpr;
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch);
+  if (!s) return;
+  const k = Math.min(cw / W, ch / H), ox = (cw - W * k) / 2, oy = (ch - H * k) / 2;
+
+  // Textos flotantes proyectados desde su posición 3D
+  ctx.textAlign = 'center'; ctx.font = `bold ${5 * k}px sans-serif`;
+  const p = new THREE.Vector3();
+  for (const [x, y, txt, a, col] of s.f) {
+    p.set(X(x), Y(y) + a * 10, 8).project(v.cam);
+    ctx.globalAlpha = Math.max(0, 1 - a); ctx.fillStyle = col;
+    ctx.fillText(txt, (p.x + 1) / 2 * cw, (1 - p.y) / 2 * ch);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.setTransform(k, 0, 0, k, ox, oy);
+  barra(ctx, 4, 3, 50, 'JEFE', s.bhp, '#e63946');
+  barra(ctx, 4, 9, 50, 'HÉROE', s.hhp, '#4cc9f0');
+  ctx.textAlign = 'center';
+  if (s.ph === 'lobby') cartel(ctx, '¡Escanead el QR!', 'El primero en entrar es la protagonista');
+  if (s.ph === 'win') cartel(ctx, '¡VICTORIA! 🎉', 'Habéis derrotado al jefe');
+  if (s.ph === 'lose') cartel(ctx, 'Derrota…', 'Pulsa Empezar para la revancha');
+}
+
+function barra(ctx, x, y, w, txt, v, col) {
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x, y, w, 4);
+  ctx.fillStyle = col; ctx.fillRect(x, y, w * Math.max(0, v) / 100, 4);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 3px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(txt, x + 1, y + 3.1);
+}
+function cartel(ctx, t1, t2) {
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 40, W, 22);
+  ctx.fillStyle = '#ffe66d'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(t1, W / 2, 52);
+  ctx.fillStyle = '#fff'; ctx.font = '4px sans-serif'; ctx.fillText(t2, W / 2, 58);
+}
+
+// ======================================================================
+//  ¿Somos la TV (anfitrión) o un móvil (mando)?  -> depende de ?sala=
+// ======================================================================
+const sala = new URLSearchParams(location.search).get('sala');
+if (sala) iniciarMovil(sala); else iniciarTV();
+
+// ======================================================================
+//  ANFITRIÓN (TV / PC)
+// ======================================================================
+function iniciarTV() {
+  $('tv').classList.remove('oculto');
+  const jugadores = new Map(); // peerId -> {conn, nombre, rol, cd:{}}
+  let S, dirTeclado = 0, dirMovil = 0;
+
+  function nuevo(ph) {
+    S = { ph, t: 0, boss: { x: 80, hp: 100, hit: 0 }, hero: { x: 80, hp: 100, sh: 0 },
+          balls: [], shots: [], fx: [], spawn: 1.2, log: S ? S.log : [] };
+  }
+  nuevo('lobby');
+
+  const anota = txt => { S.log.unshift(txt); S.log.length = Math.min(S.log.length, 5); pintarPanel(); };
+  const efecto = (x, y, txt, col) => S.fx.push({ x, y, txt, a: 0, col });
+  const empezar = () => { nuevo('play'); $('panel').classList.remove('grande'); anota('¡Empieza la batalla!'); };
+  $('btnTVEmpezar').onclick = empezar;
+
+  // Teclado del PC (para probar sin móvil): ← → y espacio
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') dirTeclado = -1;
+    if (e.key === 'ArrowRight') dirTeclado = 1;
+    if (e.key === ' ' && S.ph === 'play') S.shots.push({ x: S.hero.x, y: 82 });
+  });
+  addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) dirTeclado = 0; });
+
+  // ---- Sala PeerJS ----
+  const id = 'comic-demo-' + Math.random().toString(36).slice(2, 8);
+  const peer = new Peer(id);
+  peer.on('open', () => {
+    const url = location.origin + location.pathname + '?sala=' + id;
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    $('qr').innerHTML = `<img src="${qr.createDataURL(8, 2)}" alt="QR">`;
+    $('url').textContent = url;
+    $('estado').textContent = 'Sala lista ✅';
+    if (['localhost', '127.0.0.1'].includes(location.hostname))
+      $('aviso').textContent = '⚠️ Abierto como localhost: el móvil no podrá entrar. Usa iniciar.bat, que abre la IP de tu PC.';
+  });
+  peer.on('error', e => $('estado').textContent = 'Error PeerJS: ' + e.type);
+  peer.on('disconnected', () => peer.reconnect());
+
+  peer.on('connection', conn => {
+    conn.on('open', () => {
+      const hayHeroe = [...jugadores.values()].some(p => p.rol === 'heroe');
+      const p = { conn, nombre: '…', rol: hayHeroe ? 'ayudante' : 'heroe', cd: {} };
+      jugadores.set(conn.peer, p);
+      conn.send({ t: 'rol', r: p.rol });
+    });
+    conn.on('data', m => alRecibir(conn.peer, m));
+    conn.on('close', () => salir(conn.peer));
+    conn.on('error', () => salir(conn.peer));
+  });
+
+  function salir(pid) {
+    const p = jugadores.get(pid); if (!p) return;
+    jugadores.delete(pid);
+    anota(`${p.nombre} se ha ido`);
+    if (p.rol === 'heroe') {
+      dirMovil = 0;
+      const siguiente = jugadores.values().next().value; // asciende al primer ayudante
+      if (siguiente) { siguiente.rol = 'heroe'; siguiente.conn.send({ t: 'rol', r: 'heroe' }); anota(`${siguiente.nombre} es ahora protagonista`); }
+    }
+    pintarPanel();
+  }
+
+  function alRecibir(pid, m) {
+    const p = jugadores.get(pid); if (!p) return;
+    const ahora = performance.now() / 1000;
+    const listo = (k, cd) => { if ((p.cd[k] || 0) > ahora) return false; p.cd[k] = ahora + cd; return true; };
+    const jugando = S.ph === 'play';
+    switch (m.t) {
+      case 'hola':
+        p.nombre = String(m.n || 'Anónimo').slice(0, 14);
+        anota(`${p.nombre} se une (${p.rol === 'heroe' ? 'protagonista' : 'ayudante'})`); break;
+      case 'mover': if (p.rol === 'heroe') dirMovil = Math.max(-1, Math.min(1, m.d | 0)); break;
+      case 'atk': if (p.rol === 'heroe' && jugando && listo('atk', .25)) S.shots.push({ x: S.hero.x, y: 82 }); break;
+      case 'empezar': if (p.rol === 'heroe' && !jugando) empezar(); break;
+      case 'escudo':
+        if (jugando && listo('escudo', 7)) { S.hero.sh = 2.5; efecto(S.hero.x, 76, '🛡️ ' + p.nombre, '#9ad8ff'); anota(`${p.nombre} lanza un escudo`); } break;
+      case 'curar':
+        if (jugando && listo('curar', 9)) { S.hero.hp = Math.min(100, S.hero.hp + 15); efecto(S.hero.x, 76, '+15 💚', '#7dffb0'); anota(`${p.nombre} cura +15`); } break;
+      case 'animo':
+        if (jugando && listo('animo', .15)) { S.boss.hp -= .5; S.boss.hit = .05; efecto(S.boss.x + (Math.random() - .5) * 16, 26, '✦', '#ffe66d'); } break;
+    }
+  }
+
+  function pintarPanel() {
+    $('jugadores').innerHTML = [...jugadores.values()]
+      .map(p => `<li>${p.rol === 'heroe' ? '⭐' : '🤝'} ${p.nombre}</li>`).join('') || '<li style="opacity:.6">Nadie conectado aún</li>';
+    $('log').innerHTML = S.log.map(l => `· ${l}`).join('<br>');
+    $('btnTVEmpezar').classList.toggle('oculto', S.ph === 'play');
+  }
+  pintarPanel();
+
+  // ---- Bucle del juego (solo el anfitrión simula) ----
+  function actualizar(dt) {
+    S.t += dt;
+    for (const f of S.fx) f.a += dt; S.fx = S.fx.filter(f => f.a < 1);
+    S.boss.hit = Math.max(0, S.boss.hit - dt);
+    if (S.ph !== 'play') return;
+    const b = S.boss, h = S.hero;
+    b.x = 80 + 55 * Math.sin(S.t * .6);
+    h.x = Math.max(8, Math.min(152, h.x + (dirMovil || dirTeclado) * 75 * dt));
+    h.sh = Math.max(0, h.sh - dt);
+
+    S.spawn -= dt;
+    if (S.spawn <= 0) {
+      S.spawn = Math.max(.35, .9 - S.t * .008);
+      S.balls.push({ x: b.x + (Math.random() - .5) * 14, y: 28, vx: (Math.random() - .5) * 20, vy: 32 + Math.random() * 18 });
+    }
+    for (const f of S.balls) { f.x += f.vx * dt; f.y += f.vy * dt; }
+    S.balls = S.balls.filter(f => {
+      if (Math.abs(f.x - h.x) < 6 && Math.abs(f.y - 86) < 7) {
+        if (h.sh > 0) efecto(f.x, f.y, '¡Bloqueado!', '#9ad8ff');
+        else { h.hp -= 12; efecto(h.x, 78, '-12', '#ff8a8a'); }
+        return false;
+      }
+      return f.y < 104;
+    });
+    for (const s of S.shots) s.y -= 120 * dt;
+    S.shots = S.shots.filter(s => {
+      if (Math.abs(s.x - b.x) < 12 && s.y < 28) { b.hp -= 4; b.hit = .1; efecto(s.x, 20, '-4', '#fff'); return false; }
+      return s.y > -5;
+    });
+
+    if (b.hp <= 0) { S.ph = 'win'; anota('¡VICTORIA!'); $('panel').classList.add('grande'); }
+    else if (h.hp <= 0) { S.ph = 'lose'; anota('Derrota…'); $('panel').classList.add('grande'); }
+  }
+
+  const r1 = v => Math.round(v * 10) / 10;
+  function foto() {
+    return { ph: S.ph, t: r1(S.t), bx: r1(S.boss.x), bhp: r1(S.boss.hp), hit: S.boss.hit,
+      hx: r1(S.hero.x), hhp: S.hero.hp, sh: r1(S.hero.sh),
+      b: S.balls.map(f => [r1(f.x), r1(f.y)]), s: S.shots.map(s => [r1(s.x), r1(s.y)]),
+      f: S.fx.map(f => [r1(f.x), r1(f.y), f.txt, r1(f.a), f.col]),
+      log: S.log.slice(0, 3) };
+  }
+
+  let antes = performance.now(), envio = 0;
+  function bucle(ahora) {
+    const dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora;
+    actualizar(dt);
+    const s = foto();
+    draw3d($('lienzoTV'), $('hudTV'), s);
+    envio += dt;
+    if (envio > 1 / 30) { // ~30 envíos por segundo a todos los móviles
+      envio = 0;
+      for (const p of jugadores.values()) if (p.conn.open) p.conn.send({ t: 'st', s });
+    }
+    if (s.ph !== pintarPanel.ultimo) { pintarPanel.ultimo = s.ph; pintarPanel(); }
+    requestAnimationFrame(bucle);
+  }
+  requestAnimationFrame(bucle);
+}
+
+// ======================================================================
+//  MÓVIL (mando + pantalla espejo)
+// ======================================================================
+function iniciarMovil(sala) {
+  $('movil').classList.remove('oculto');
+  let conn = null, rol = null, ultimo = null;
+  try { $('nombre').value = localStorage.getItem('nombre') || ''; } catch {}
+  const enviar = m => { if (conn && conn.open) conn.send(m); };
+  const vibrar = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+  const estado = t => { $('estadoMovil').textContent = t; };
+
+  $('btnUnirme').onclick = () => {
+    const nombre = $('nombre').value.trim() || 'Anónimo';
+    try { localStorage.setItem('nombre', nombre); } catch {}
+    $('btnUnirme').disabled = true; estado('Conectando…');
+    const peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(sala, { reliable: true });
+      conn.on('open', () => { conn.send({ t: 'hola', n: nombre }); $('entrar').classList.add('oculto'); });
+      conn.on('data', alRecibir);
+      conn.on('close', () => { $('info').innerHTML = '❌ Desconectado<small>Recarga la página para volver</small>'; });
+    });
+    peer.on('error', e => {
+      $('btnUnirme').disabled = false;
+      estado(e.type === 'peer-unavailable' ? 'No encuentro la partida. ¿Sigue abierta en la tele?' : 'Error: ' + e.type);
+    });
+  };
+
+  function alRecibir(m) {
+    if (m.t === 'rol') {
+      rol = m.r; vibrar(80);
+      $('mandoHeroe').classList.toggle('oculto', rol !== 'heroe');
+      $('mandoAyuda').classList.toggle('oculto', rol !== 'ayudante');
+      $('info').innerHTML = rol === 'heroe'
+        ? '⭐ Eres la PROTAGONISTA<small>Muévete, esquiva el fuego y ataca</small>'
+        : '🤝 Eres AYUDANTE<small>Protege y cura a la protagonista</small>';
+    }
+    if (m.t === 'st') {
+      ultimo = m.s;
+      $('btnEmpezar').classList.toggle('oculto', !(rol === 'heroe' && ultimo.ph !== 'play'));
+    }
+  }
+
+  // Dibujar lo último recibido
+  (function pinta() { draw3d($('lienzoMovil'), $('hudMovil'), ultimo); requestAnimationFrame(pinta); })();
+
+  // Botones de moverse: mantener pulsado
+  document.querySelectorAll('#mandoHeroe [data-d]').forEach(b => {
+    const d = +b.dataset.d;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); enviar({ t: 'mover', d }); vibrar(10); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => enviar({ t: 'mover', d: 0 })));
+  });
+
+  // Botones de acción con tiempo de recarga visible
+  function accion(btn, tipo, cd, txt) {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault(); if (btn.disabled) return;
+      enviar({ t: tipo }); vibrar(25);
+      if (cd >= 1) {
+        btn.disabled = true; let r = cd;
+        btn.textContent = `${txt} (${r})`;
+        const iv = setInterval(() => { r--; btn.textContent = r > 0 ? `${txt} (${r})` : txt; if (r <= 0) { clearInterval(iv); btn.disabled = false; } }, 1000);
+      }
+    });
+  }
+  accion($('bAtk'), 'atk', 0, '⚔️ ATACAR');
+  accion($('bEscudo'), 'escudo', 7, '🛡️ Escudo');
+  accion($('bCurar'), 'curar', 9, '💚 Curar');
+  accion($('bAnimo'), 'animo', 0, '✨ ¡Ánimo! (spam)');
+  $('btnEmpezar').onclick = () => enviar({ t: 'empezar' });
+}
+</script>
+</body>
+</html>
