@@ -5,7 +5,7 @@ import { crearEscapeTele } from '../escape/tele.ts';
 import { crearLluviaTele } from '../lluvia/tele.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { Reproductor } from './reproductor.ts';
-import { activarSonido, pitido } from './sonidos.ts';
+import { activarSonido, musica, pitido, precargarMusica } from './sonidos.ts';
 import { esEscena, esRol, idTele, SIN_LATIDO_MS, limpiarCodigo, nuevoCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // La tele: se abre una vez y no se recarga. Crea la sesión, muestra la pantalla de inicio con
@@ -242,6 +242,9 @@ export function iniciarTele(inicial: Escena) {
     if (f === 'menu') cine.precargar(videoInicio);
     if (f === 'lectura' && escena < 4) cine.precargar(batallas[(escena + 1) as 1 | 2 | 3 | 4].presentacion);
     if (entra) juego?.entrar();
+    // Banda sonora: el bucle de la batalla mientras se juega; se descarga durante la presentación.
+    musica(f === 'juego' ? b : 0);
+    if (f === 'presentacion' && b) precargarMusica(b);
     for (const j of jugadores.values()) {
       enviarTele(j, { t: 'escena', b, f });
       if (entra) juego?.alUnirse(j);

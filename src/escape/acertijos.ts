@@ -18,8 +18,12 @@ export const COLOR_HEX: Record<Color, string> = { roja: '#e63946', azul: '#2a7de
 // el sentido, el dado volcado que se usa la cara de abajo… Sin esas pistas no se puede acertar.
 // Todo cambia en cada partida nueva (si se reinicia, hay que volver a buscar).
 
-/** Orden de los colores alrededor del tablero de parchís clásico, en el sentido de las agujas del reloj. */
-export const ORDEN_PARCHIS: Color[] = ['amarilla', 'azul', 'roja', 'verde'];
+/**
+ * Orden de las casas alrededor del tablero de parchís clásico, en el sentido de las agujas del reloj.
+ * Se juega al revés (amarillo, azul, rojo, verde: salidas 5, 22, 39 y 56), así que en el sentido del
+ * reloj van amarillo, verde, rojo y azul. Enfrente: amarillo con rojo y azul con verde.
+ */
+export const ORDEN_PARCHIS: Color[] = ['amarilla', 'verde', 'roja', 'azul'];
 
 /** Azul: la palabra que forman los libros bien ordenados; dice dónde mirar después. */
 export const PALABRA = 'CUADRO';
@@ -390,7 +394,7 @@ function puzleBueno(ks: string[], partida: Partida) {
 }
 
 /** Casas del tablero final, en el mismo orden que el puzle: arriba-izq, arriba-der, abajo-der, abajo-izq. */
-export const CASAS_TABLERO: Color[] = ['amarilla', 'azul', 'roja', 'verde'];
+export const CASAS_TABLERO: Color[] = ORDEN_PARCHIS;
 
 /** Aplica lo que toca la protagonista. Devuelve true si con eso queda resuelto. */
 export function aplicar(id: string, p: Panel, ac: AccionPanel, fichas: Color[], partida: Partida): boolean {

@@ -92,6 +92,12 @@ Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas d
 la sesión de la tele; en un ordenador preguntan si esa pantalla es la tele. `?tele` y `?jugar`
 fuerzan una u otra. El código está en `src/sesion/` (sesión común) y `src/escape/` (batalla 1).
 
+### Banda sonora
+
+Mientras se juega una batalla, la tele pone su bucle de música (`public/assets/musica/bN-loop.mp3`)
+sin corte entre vueltas y con fundido al entrar y al salir. Se descarga durante la animación de
+presentación. Para cambiar una canción, basta con sustituir el MP3.
+
 ## Batalla 1 · Escape room
 
 Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/personajes.ts`; cómo
