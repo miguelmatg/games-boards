@@ -98,30 +98,38 @@ export function pitido(notas: number[], dur = 0.12) {
 }
 
 // ---------- Banda sonora ----------
-// Un bucle en el menú (menu-loop.mp3) y otro por batalla mientras se juega (bN-loop.mp3), en
-// public/assets/musica/. Va con Web Audio para que el bucle no tenga corte al volver a empezar.
+// En public/assets/musica/. En el menú suenan sus canciones enteras, una detrás de otra y vuelta a
+// empezar (si solo hay una, se repite desde el principio). En cada batalla, su bucle sin corte.
+// Va con Web Audio para que el bucle no tenga corte al volver a empezar.
 
 export type Pista = '' | 'menu' | 'b1' | 'b2' | 'b3' | 'b4';
+/** Archivos de cada pista. Para añadir una canción al menú, basta con ponerla aquí. */
+const ARCHIVOS: Record<Exclude<Pista, ''>, string[]> = {
+  menu: ['menu-1'],
+  b1: ['b1-loop'], b2: ['b2-loop'], b3: ['b3-loop'], b4: ['b4-loop'],
+};
 const FUNDIDO = 1.2;
-const bucles = new Map<Pista, Promise<AudioBuffer>>();
+const cargados = new Map<string, Promise<AudioBuffer>>();
 let sonando: { pista: Pista; fuente: AudioBufferSourceNode; volumen: GainNode } | undefined;
 let pedida: Pista = '';
+/** Por qué canción va el menú, para seguir con la siguiente. */
+const turno = new Map<Pista, number>();
 
-function cargarBucle(pista: Pista) {
-  if (!ac || !pista) return undefined;
-  if (!bucles.has(pista)) {
-    const p = fetch(`${import.meta.env.BASE_URL}assets/musica/${pista}-loop.mp3`)
-      .then((r) => { if (!r.ok) throw new Error(`música ${pista}`); return r.arrayBuffer(); })
+function cargar(archivo: string) {
+  if (!ac) return undefined;
+  if (!cargados.has(archivo)) {
+    const p = fetch(`${import.meta.env.BASE_URL}assets/musica/${archivo}.mp3`)
+      .then((r) => { if (!r.ok) throw new Error(`música ${archivo}`); return r.arrayBuffer(); })
       .then((ab) => ac!.decodeAudioData(ab));
-    p.catch(() => bucles.delete(pista));
-    bucles.set(pista, p);
+    p.catch(() => cargados.delete(archivo));
+    cargados.set(archivo, p);
   }
-  return bucles.get(pista);
+  return cargados.get(archivo);
 }
 
 /** Descarga una pista antes de que haga falta. */
 export function precargarMusica(pista: Pista) {
-  cargarBucle(pista)?.catch(() => { /* ya se reintentará */ });
+  if (pista) cargar(ARCHIVOS[pista][turno.get(pista) ?? 0])?.catch(() => { /* ya se reintentará */ });
 }
 
 /** Pone una pista (con fundido), o la quita con ''. */
@@ -130,23 +138,37 @@ export function musica(pista: Pista) {
   if (sonando?.pista === pista) return;
   if (sonando && ac) {
     const { fuente, volumen } = sonando, t = ac.currentTime;
+    fuente.onended = null;
     volumen.gain.cancelScheduledValues(t);
     volumen.gain.setValueAtTime(volumen.gain.value, t);
     volumen.gain.linearRampToValueAtTime(0, t + FUNDIDO);
     fuente.stop(t + FUNDIDO + 0.05);
   }
   sonando = undefined;
-  if (!pista) return;
-  cargarBucle(pista)?.then((buf) => {
+  if (pista) tocar(pista, true);
+}
+
+function tocar(pista: Exclude<Pista, ''>, fundido: boolean) {
+  const lista = ARCHIVOS[pista], i = (turno.get(pista) ?? 0) % lista.length;
+  cargar(lista[i])?.then((buf) => {
     // Si mientras cargaba se ha pedido otra cosa, no suena.
     if (!ac || !salidaMusica || pedida !== pista || sonando) return;
     const fuente = ac.createBufferSource(), volumen = ac.createGain(), t = ac.currentTime;
     fuente.buffer = buf;
-    fuente.loop = true;
-    volumen.gain.setValueAtTime(0, t);
-    volumen.gain.linearRampToValueAtTime(1, t + FUNDIDO);
+    // Una sola canción: en bucle. Varias: al acabar una, la siguiente.
+    fuente.loop = lista.length === 1;
+    volumen.gain.setValueAtTime(fundido ? 0 : 1, t);
+    if (fundido) volumen.gain.linearRampToValueAtTime(1, t + FUNDIDO);
     fuente.connect(volumen).connect(salidaMusica);
+    fuente.onended = () => {
+      if (sonando?.fuente !== fuente) return;
+      sonando = undefined;
+      turno.set(pista, i + 1);
+      tocar(pista, false);
+    };
     fuente.start(t);
     sonando = { pista, fuente, volumen };
+    // La siguiente, descargándose ya.
+    if (lista.length > 1) cargar(lista[(i + 1) % lista.length])?.catch(() => {});
   }).catch(() => { /* sin música */ });
 }

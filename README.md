@@ -94,10 +94,10 @@ fuerzan una u otra. El código está en `src/sesion/` (sesión común) y `src/es
 
 ### Banda sonora y ajustes
 
-La tele pone un bucle de música en el menú (y, si se quiere, mientras se lee el cómic) y otro por
-batalla mientras se juega (`public/assets/musica/menu-loop.mp3` y `bN-loop.mp3`), sin corte entre
-vueltas y con fundido al cambiar. En las animaciones no suena, que ya llevan la suya. Para cambiar
-una canción, basta con sustituir el MP3. La del menú se genera con `scripts/musica-menu.cjs`.
+En el menú (y, si se quiere, mientras se lee el cómic) la tele pone sus canciones enteras, una detrás
+de otra (`public/assets/musica/menu-N.mp3`, listadas en `ARCHIVOS` de `src/sesion/sonidos.ts`); con
+una sola, se repite desde el principio. En cada batalla suena su bucle (`bN-loop.mp3`) sin corte entre
+vueltas. Al cambiar, hay fundido; en las animaciones no suena, que ya llevan la suya.
 
 ⚙️ **Ajustes**: en la tele (abajo a la izquierda; la tecla M silencia) y en el móvil (abajo a la
 derecha). Volumen de la música y de las animaciones y efectos, silenciar, música mientras se lee y,
