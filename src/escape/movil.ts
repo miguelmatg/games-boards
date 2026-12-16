@@ -1,6 +1,6 @@
 import type { Rol } from '../sesion/protocolo.ts';
 import type { AccionPanel } from './acertijos.ts';
-import { htmlPanel } from './paneles.ts';
+import { htmlOculta, htmlPanel } from './paneles.ts';
 import { COLORES, type AccionMaster, type Color, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El mando del escape room en el móvil, en vertical.
@@ -12,12 +12,12 @@ import { COLORES, type AccionMaster, type Color, type EstadoAdmin, type EstadoMo
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
 const PRUEBA = new URLSearchParams(location.search).has('prueba');
-const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
+const vibrar = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 const ROTULO: Record<Rol, string> = { protagonista: '⭐ Protagonista', ayudante: '🤝 Ayudante', master: '🎩 Máster' };
 const ESTADO = { hecho: '✅ Resuelto', pendiente: '🔓 Pendiente', bloqueado: '🔒 Aún no' } as const;
 
 export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: () => void) {
-  let rol: Rol | undefined, ultimo: EstadoMovil | undefined, ultimaSala = '', ultimoPanel = '', ultimasPistas = '';
+  let rol: Rol | undefined, ultimo: EstadoMovil | undefined, ultimaSala = '', ultimoPanel = '', ultimasPistas = '', ultimosOcultos = '';
   let ultimoAdmin: EstadoAdmin | undefined, claveAdmin = '', estados = new Map<string, string>();
 
   function cabecera(sala: string, salaNombre: string, color: string, fichas: Color[]) {
@@ -52,6 +52,19 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
         if (tapa) montarRascar(tapa, () => enviar({ t: 'panel', ac: { a: 'rascado' } }));
       }
     }
+
+    // Los objetos ocultos que le han llegado a este móvil: imágenes animadas, sin texto.
+    const ocultos = e.ocultos ?? [];
+    const claveOcultos = ocultos.map((o) => o.id).join();
+    if (claveOcultos !== ultimosOcultos) {
+      const nuevo = claveOcultos.length > ultimosOcultos.length;
+      ultimosOcultos = claveOcultos;
+      const html = ocultos.map((o) => `<figure><figcaption>${escapar(o.nombre)}</figcaption>${htmlOculta(o.pista)}</figure>`).join('');
+      $('ocultosAyuda').innerHTML = html;
+      document.querySelector('#ocultosMaria .ocultos')!.innerHTML = html;
+      if (nuevo) vibrar([120, 60, 120]);
+    }
+    $('ocultosMaria').hidden = !ocultos.length;
 
     // Las pistas que el máster ha mandado a este móvil.
     const pistas = e.misPistas ?? [];
@@ -112,7 +125,10 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
     const abiertos = new Set([...document.querySelectorAll<HTMLDetailsElement>('#masterAcertijos details[open]')].map((d) => d.dataset.id));
     const nuevos = a.acertijos.filter((o) => o.estado === 'pendiente' && estados.get(o.id) !== 'pendiente').map((o) => o.id);
     estados = new Map(a.acertijos.map((o) => [o.id, o.estado]));
-    $('masterAcertijos').innerHTML = a.acertijos.map((o) => {
+    // Los objetos ocultos de la sala: si ya los han encontrado y qué significan esta partida.
+    const ocultos = a.ocultos.length ? `<div class="masterOcultos"><b>🔎 Objetos ocultos</b>${a.ocultos.map((o) =>
+      `<p class="${o.encontrado ? 'hecho' : ''}">${o.encontrado ? '✅' : '⬜'} ${escapar(o.nombre)}: <i>${escapar(o.significado)}</i></p>`).join('')}</div>` : '';
+    $('masterAcertijos').innerHTML = ocultos + a.acertijos.map((o) => {
       const abrir = abiertos.has(o.id) || nuevos.includes(o.id);
       return `<details data-id="${o.id}" class="${o.estado}"${abrir ? ' open' : ''}>
         <summary><b>${escapar(o.nombre)}</b><span>${ESTADO[o.estado]}</span></summary>

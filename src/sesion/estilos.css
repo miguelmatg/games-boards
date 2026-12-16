@@ -258,3 +258,64 @@ button.enlace { margin-top: 8px; }
 #version { position: fixed; left: 8px; bottom: 6px; z-index: 100; font: 600 12px/1 system-ui, sans-serif;
   color: #fff; opacity: .45; text-shadow: 0 1px 2px #000; pointer-events: none; user-select: none; }
 body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
+
+/* ---------- Objetos ocultos: lo que le llega al ayudante (imágenes animadas, sin texto) ---------- */
+.ocultos { display: flex; flex-direction: column; gap: 12px; }
+.ocultos figure { margin: 0; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.08); border-left: 6px solid var(--sala, #ffe66d);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; animation: aparece .3s ease-out; }
+.ocultos figcaption { align-self: flex-start; font-weight: 800; font-size: 15px; opacity: .85; }
+@keyframes aparece { from { transform: scale(.9); opacity: 0; } }
+@keyframes giro { to { transform: rotate(360deg); } }
+@keyframes latir { 50% { transform: scale(1.15); } }
+#ocultosMaria summary { padding: 10px; font-weight: 800; }
+#ocultosMaria .ocultos { max-height: 34vh; overflow: auto; }
+
+.oc-reloj { position: relative; width: 140px; height: 140px; border-radius: 50%; background: #f4efe2; border: 8px solid #5b3a1e;
+  box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+.oc-reloj::before { content: '12'; position: absolute; top: 6px; left: 0; right: 0; text-align: center; color: #2a0e5c; font-weight: 900; font-size: 16px; }
+.oc-reloj::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #2a0e5c; }
+.oc-reloj i { position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%; background: #2a0e5c; border-radius: 4px; }
+.oc-reloj .hora { width: 8px; height: 34px; margin-left: -4px; animation: giro 16s linear infinite; }
+.oc-reloj .min { width: 5px; height: 54px; margin-left: -2.5px; animation: giro 2.4s linear infinite; }
+.oc-reloj.alreves i { animation-direction: reverse; }
+
+.oc-tachado span { position: relative; display: inline-block; font-size: 72px; padding: 12px; background: #f4efe2; border: 8px solid #8a5a2b; }
+.oc-tachado span::after { content: ''; position: absolute; inset: -4px; animation: latir 1.2s ease-in-out infinite;
+  background: linear-gradient(45deg, transparent 45%, #e63946 45% 53%, transparent 53%), linear-gradient(-45deg, transparent 45%, #e63946 45% 53%, transparent 53%); }
+
+.oc-volcado { display: flex; align-items: center; gap: 12px; }
+.oc-volcado span { font-size: 84px; display: inline-block; animation: botar 1.6s ease-in-out infinite; }
+.oc-volcado.abajo span { animation: volcar 2.4s ease-in-out infinite; }
+.oc-volcado b { font-size: 48px; }
+@keyframes botar { 50% { transform: translateY(-10px); } }
+@keyframes volcar { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(180deg) scaleX(-1); } }
+
+.oc-espejo { display: flex; gap: 4px; padding: 10px 14px; border-radius: 14px; font-size: 40px; color: #2a0e5c;
+  background: linear-gradient(135deg, #e6f3ff, #9cc3e8); box-shadow: inset 0 0 0 4px rgba(255,255,255,.7); }
+.oc-espejo span { animation: uno 3.6s linear infinite; animation-delay: calc(var(--i) * .4s); opacity: .25; }
+@keyframes uno { 0%, 100% { opacity: .25; } 8%, 70% { opacity: 1; } }
+
+.oc-simbolo span { display: inline-block; font-size: 100px; animation: latir 1.2s ease-in-out infinite; }
+
+.oc-arriba { display: grid; grid-template-columns: 64px 64px; gap: 6px; }
+.oc-arriba i { height: 64px; border: 4px solid #f4efe2; border-radius: 8px; }
+.oc-arriba i:first-child { background: var(--c); animation: latir 1.2s ease-in-out infinite; }
+
+.oc-huellas { display: grid; grid-template-columns: repeat(3, 54px); gap: 4px; padding: 6px; border-radius: 10px; background: #1f5f8a; }
+.oc-huellas i { height: 42px; border-radius: 6px; background: #2f8fd0; display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 26px; }
+
+.oc-empezar { display: flex; align-items: center; gap: 14px; }
+.oc-empezar span { font-size: 72px; }
+.oc-empezar b { width: 72px; height: 72px; border-radius: 50%; background: var(--c); border: 4px solid #fff; animation: latir 1.2s ease-in-out infinite; }
+
+.oc-escalera { display: flex; align-items: center; gap: 12px; }
+.oc-escalera span { font-size: 72px; display: inline-block; animation: subir 1.6s ease-in-out infinite; }
+.oc-escalera.baja span { animation-direction: reverse; }
+.oc-escalera b { font-size: 40px; }
+@keyframes subir { 0% { transform: translateY(14px); } 100% { transform: translateY(-14px); } }
+
+/* Máster: los objetos ocultos de la sala. */
+.masterOcultos { background: rgba(255,255,255,.07); border-radius: 12px; padding: 8px 10px; }
+.masterOcultos p { margin: 6px 0 0; font-size: 14px; }
+.masterOcultos p.hecho { opacity: .6; }

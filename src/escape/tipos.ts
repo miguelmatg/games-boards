@@ -1,4 +1,4 @@
-import type { AccionPanel, Panel } from './acertijos.ts';
+import type { AccionPanel, Panel, PistaOculta } from './acertijos.ts';
 import type { Motor } from './motor.ts';
 // Tipos del motor del escape room. Todo lo que cambia entre habitaciones o personajes
 // vive en datos (salas.ts y personajes.ts); el motor no sabe nada de cada sala concreta.
@@ -57,6 +57,11 @@ export type TipoObjeto =
   | 'pista'
   /** Mueble o decorado sin interacción. */
   | 'decorado'
+  /**
+   * Parece decorado, pero al tocarlo le llega a un ayudante una pista con imágenes (o a la
+   * protagonista, si juega sola). Lo que significa cada uno está en acertijos.ts (pistaOculta).
+   */
+  | 'oculto'
   /** Puerta a la sala siguiente: pide la ficha de la sala. */
   | 'puerta'
   /** Tablero final: pide las 4 fichas. */
@@ -82,8 +87,6 @@ export interface DefObjeto {
   solido?: boolean;
   /** Acertijos que hay que tener resueltos antes de usarlo. */
   requiere?: string[];
-  /** Reloj de pared cuyas agujas giran hacia atrás: pista del sentido en que se ordenan los colores. */
-  reloj?: boolean;
   /** Ficha que se consigue al resolver este acertijo. */
   da?: Color;
   /** Texto de una pista. */
@@ -172,6 +175,8 @@ export interface EstadoMovil {
   pista?: string;
   /** Las pistas que el máster ha mandado a este móvil (la más nueva primero). */
   misPistas?: string[];
+  /** Los objetos ocultos de la sala que le han tocado a este móvil (el más nuevo primero). */
+  ocultos?: { id: string; nombre: string; pista: PistaOculta }[];
 }
 
 export type MensajeTele = { t: 'estado'; e: EstadoMovil } | { t: 'admin'; a: EstadoAdmin };

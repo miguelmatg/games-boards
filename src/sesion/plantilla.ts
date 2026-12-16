@@ -97,6 +97,7 @@ export const plantilla = /* html */ `
     <div id="mandoMaria" hidden>
       <div id="joystick"><div id="mandoBase"><div id="mandoBola"></div></div><span>Arrastra para mover a María<br>✋ Toca para mirar lo que tiene delante</span></div>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
+      <details id="ocultosMaria" hidden open><summary>🔎 Lo que has encontrado</summary><div class="ocultos"></div></details>
       <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>
     </div>
     <div id="panelMovil" hidden>
@@ -105,7 +106,8 @@ export const plantilla = /* html */ `
       <button id="btnResolverPanel">✔ Resolver (prueba)</button>
     </div>
     <div id="mandoAyuda" hidden>
-      <p class="tenue">Mira la tele y ayuda a María hablando. Si el máster te da una pista, saldrá aquí: solo la tienes tú.</p>
+      <p class="tenue">Mira la tele y ayuda a María hablando. Cuando toque algo escondido, puede que te llegue aquí: solo lo tienes tú. ¡Cuéntaselo!</p>
+      <div id="ocultosAyuda" class="ocultos"></div>
       <ul id="misPistas" class="pistas"></ul>
       <p id="pistaAyuda" hidden></p>
     </div>

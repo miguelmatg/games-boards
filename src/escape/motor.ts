@@ -1,5 +1,6 @@
 import {
-  alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, panelInicial, panelPista, pistasDe, solucion,
+  alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, ordenAlfombra, panelInicial, panelPista, pistaOculta, pistasDe,
+  significado, solucion,
   type AccionPanel, type Panel, type Partida,
 } from './acertijos.ts';
 import { lucas, madre, movimientoMadre, seguimientoLucas } from './personajes.ts';
@@ -47,6 +48,12 @@ export class Motor {
   private desdeCasilla = 0;
   /** Último avance (acertijo resuelto o sala nueva), para las pistas de la tele. */
   private ultimoAvance = 0;
+  /** Objetos ocultos encontrados, en el orden en que se encontraron (se reparten así entre los ayudantes). */
+  encontrados: string[] = [];
+  /** Lo avisa la tele, que sabe a quién le ha llegado. */
+  alEncontrar?: (o: DefObjeto) => void;
+  /** Filas del camino verde que María ya ha pisado bien (se ven iluminadas). */
+  caminoPisado = 0;
 
   constructor() {
     this.entrarEn('roja');
@@ -114,6 +121,13 @@ export class Motor {
     if (!o) return this.decir('Aquí no hay nada');
     const faltan = this.faltan(o);
     switch (o.tipo) {
+      case 'oculto':
+        if (this.encontrados.includes(o.id)) return this.decir(`${o.emoji} Esto ya lo habéis encontrado`);
+        if (!pistaOculta(o.id, this.partida)) return;
+        this.encontrados.push(o.id);
+        if (this.alEncontrar) this.alEncontrar(o);
+        else this.decir('🔔 ¡Has encontrado algo!', 4);
+        return;
       case 'pista':
         // Cuadros, dados…: se enseñan con imágenes en el móvil y en la tele.
         if (panelPista(o.id, this.partida)) return this.abrir(o.id);
@@ -201,6 +215,8 @@ export class Motor {
     this.alfombraLevantada = false;
     this.pisadas = [];
     this.casillaAntes = -1;
+    this.encontrados = [];
+    this.caminoPisado = 0;
   }
 
   // ---------- Pistas y máster ----------
@@ -272,6 +288,9 @@ export class Motor {
       acertijos: this.sala.objetos
         .filter((o) => o.tipo === 'acertijo' || o.tipo === 'tablero')
         .map((o) => ({ id: o.id, nombre: o.nombre, estado: this.estadoDe(o), solucion: solucion(o.id, this.partida), pistas: pistasDe(o.id, this.partida) })),
+      ocultos: this.sala.objetos
+        .filter((o) => o.tipo === 'oculto')
+        .map((o) => ({ id: o.id, nombre: `${o.emoji} ${o.nombre}`, encontrado: this.encontrados.includes(o.id), significado: significado(o.id, this.partida) })),
     };
   }
 
@@ -288,7 +307,7 @@ export class Motor {
     if (casilla !== this.casillaPisando) { this.casillaPisando = casilla; this.desdeCasilla = this.t; return; }
     if (casilla < 0 || casilla === this.casillaAntes || this.t - this.desdeCasilla < 0.3) return;
     this.casillaAntes = casilla;
-    const color = this.partida.casillas[casilla], orden = this.partida.cuadros;
+    const color = this.partida.casillas[casilla], orden = ordenAlfombra(this.partida);
     if (color === orden[this.pisadas.length]) {
       this.pisadas.push(color);
       if (this.pisadas.length === orden.length) this.resolverAcertijo(o.id);
@@ -305,7 +324,8 @@ export class Motor {
     const cel = celdaCamino(o, this.madre.x, this.madre.z), camino = this.partida.camino;
     if (!cel) return;
     const abierto = this.resueltos.has('verde-puzle');
-    if (abierto && camino[cel.fila] === cel.col) {
+    if (abierto && camino[cel.fila] === cel.col && cel.fila <= this.caminoPisado) {
+      this.caminoPisado = Math.max(this.caminoPisado, cel.fila + 1);
       if (cel.fila === camino.length - 1) this.resolverAcertijo(o.id);
       return;
     }
@@ -314,6 +334,7 @@ export class Motor {
     Object.assign(this.madre, { x: o.x - o.ancho / 3, z, vx: 0, vz: 0 });
     Object.assign(this.lucas, { x: o.x - o.ancho / 3 - 0.8, z: z - 0.2, vx: 0, vz: 0 });
     this.seguidor.reiniciar();
+    this.caminoPisado = 0;
     this.decir(abierto ? '¡Plof! Al agua' : '¡Plof! Es agua', 3);
   }
 

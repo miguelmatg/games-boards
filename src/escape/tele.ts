@@ -1,9 +1,13 @@
+import { pitido } from '../sesion/sonidos.ts';
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
+import { pistaOculta } from './acertijos.ts';
 import { dibujar } from './dibujo.ts';
 import { htmlPanel } from './paneles.ts';
 import { Motor } from './motor.ts';
 import { seguimientoLucas } from './personajes.ts';
 import { COLORES, type AccionMaster, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
+
+type Ocultos = NonNullable<EstadoMovil['ocultos']>;
 
 // El escape room en la tele: simula, pinta y manda el estado a los móviles de la sesión.
 
@@ -17,6 +21,32 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
   /** Pistas que el máster ha mandado al móvil de cada jugador (la más nueva primero). */
   const pistasDe = new Map<string, string[]>();
   const enviar = (j: JugadorTele, msg: MensajeTele) => sesion.enviar(j, msg);
+
+  /**
+   * Reparto de los objetos ocultos de la sala: por turnos entre los ayudantes (si hay menos
+   * ayudantes que objetos, alguno recibe varios); sin ayudantes, todos a la protagonista.
+   * Se calcula cada vez, así que si alguien entra o se va, el reparto se rehace solo.
+   */
+  function repartoOcultos() {
+    const jugadores = sesion.jugadores(), reparto = new Map<string, Ocultos>();
+    const ayudantes = jugadores.filter((j) => j.rol === 'ayudante');
+    const destino = ayudantes.length ? ayudantes : jugadores.filter((j) => j.rol === 'protagonista');
+    const deLaSala = m.encontrados.filter((id) => m.sala.objetos.some((o) => o.id === id));
+    deLaSala.forEach((id, i) => {
+      const o = m.sala.objetos.find((x) => x.id === id)!, pista = pistaOculta(id, m.partida), j = destino[i % destino.length];
+      if (!pista || !j) return;
+      reparto.set(j.id, [{ id, nombre: `${o.emoji} ${o.nombre}`, pista }, ...(reparto.get(j.id) ?? [])]);
+    });
+    return reparto;
+  }
+  /** Al encontrar un objeto oculto: suena y la tele dice a quién le ha llegado. */
+  const alEncontrar = (o: { id: string }) => {
+    pitido([880, 1175, 1568], 0.1);
+    const quien = [...repartoOcultos()].find(([, xs]) => xs.some((x) => x.id === o.id))?.[0];
+    const j = sesion.jugadores().find((x) => x.id === quien);
+    m.decir(!j ? '🔔 ¡Algo ha sonado!' : j.rol === 'protagonista' ? '🔔 ¡Mira tu móvil!' : `🔔 ¡A ${j.nombre} le ha llegado algo!`, 4);
+  };
+  m.alEncontrar = alEncontrar;
 
   // ---- Teclado para probar sin móvil ----
   const teclas = new Set<string>();
@@ -49,10 +79,11 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
     m.conMaster = jugadores.some((j) => j.rol === 'master');
     const base = m.estadoMovil();
     pintarTele(base);
+    const ocultos = repartoOcultos();
     for (const j of jugadores) {
       const msg: MensajeTele = j.rol === 'master'
         ? { t: 'admin', a: { ...m.admin(), jugadores: jugadores.filter((x) => x.rol !== 'master').map((x) => ({ id: x.id, nombre: x.nombre, rol: x.rol })) } satisfies EstadoAdmin }
-        : { t: 'estado', e: { ...base, misPistas: pistasDe.get(j.id) ?? [] } };
+        : { t: 'estado', e: { ...base, misPistas: pistasDe.get(j.id) ?? [], ocultos: ocultos.get(j.id) ?? [] } };
       const json = JSON.stringify(msg);
       if (ultimos.get(j.id) === json) continue;
       ultimos.set(j.id, json);
@@ -94,7 +125,7 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
     entrar() {
       activo = true;
       // Se empieza al llegar; si se vuelve a esta batalla sin acabarla, se sigue donde se dejó.
-      if (m.fase === 'victoria') m = new Motor();
+      if (m.fase === 'victoria') { m = new Motor(); m.alEncontrar = alEncontrar; }
       if (m.fase === 'lobby') m.empezar();
       avisado = false;
       ultimos.clear();
