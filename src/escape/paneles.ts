@@ -24,8 +24,8 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
     case 'rascar':
       // Un parchís con la esquina de abajo a la derecha tapada de negro. En el móvil la tapa es un
       // lienzo que se rasca con el dedo.
-      return `<div class="rascar"><i style="--c:${COLOR_HEX.amarilla}"></i><i style="--c:${COLOR_HEX.azul}"></i>` +
-        `<i style="--c:${COLOR_HEX.verde}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' · ')}</span>` +
+      return `<div class="rascar"><i style="--c:${COLOR_HEX.amarilla}"></i><i style="--c:${COLOR_HEX.verde}"></i>` +
+        `<i style="--c:${COLOR_HEX.azul}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' · ')}</span>` +
         `${p.rascado ? '' : '<span class="tapa"></span>'}</i></div>`;
     case 'secuencia':
       return `<div class="entrada">${p.entrada.map((n) => CARAS[n - 1]).join(' ') || '·'}</div>` +
@@ -33,9 +33,10 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
     case 'ver':
       return `<div class="ver${p.marco ? ' marcos' : ''}${p.dado ? ' grande' : ''}">${p.piezas.map((x) => `<span>${x.txt}</span>`).join('')}</div>`;
     case 'tablero': {
+      // Las casas van en el sentido del reloj y la rejilla, por filas: abajo, primero la izquierda.
       const puestas = new Set(p.casas.filter(Boolean));
-      return `<div class="tablero">${CASAS_TABLERO.map((c, i) => {
-          const f = p.casas[i];
+      return `<div class="tablero">${[0, 1, 3, 2].map((i) => {
+          const c = CASAS_TABLERO[i], f = p.casas[i];
           return `<button class="casa" style="--c:${COLOR_HEX[c]}" ${ac({ a: 'tocar', i })}>${f ? `<span class="ficha" style="--c:${COLOR_HEX[f]}"></span>` : ''}</button>`;
         }).join('')}<div class="centro">🏁</div></div>` +
         `<div class="fichasMano">${COLORES.filter((c) => op.fichas.includes(c) && !puestas.has(c)).map((c) =>
