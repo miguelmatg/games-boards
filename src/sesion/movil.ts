@@ -5,7 +5,7 @@ import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
 import { montarMandoLluvia } from '../lluvia/movil.ts';
 import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
-import { esRol, idTele, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { esRol, idTele, LATIDO_MS, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
@@ -86,6 +86,8 @@ export function iniciarMovil(quiere?: Escena) {
         enviar({ t: 'hola', id, n, quiere, r: esRol(r) && (r !== 'master' || esMaster) ? r : undefined });
         quiere = undefined; // la petición de ir a la batalla solo se hace una vez
       });
+      const latido = setInterval(() => (conn === c && c.open ? c.send({ t: 'latido' }) : undefined), LATIDO_MS);
+      c.on('close', () => clearInterval(latido));
       c.on('data', (d) => recibir(d as MsgTele));
       c.on('close', () => { if (conn === c && !fuera) reintentar('Se ha perdido la conexión con la tele. Reconectando…'); });
     };
