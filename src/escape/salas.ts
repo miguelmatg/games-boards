@@ -110,6 +110,7 @@ export const salas: Record<Color, DefSala> = {
     color: '#2a7de1',
     colorPared: '#1b2c55',
     colorSuelo: '#34507f',
+    fondo: 'assets/escape/sala-azul.webp',
     suelo: SUELO,
     ancho: ANCHO,
     fondoM: FONDO,
