@@ -288,6 +288,7 @@ function tumbado(ctx: CanvasRenderingContext2D, p: Proyeccion, img: HTMLImageEle
 }
 
 function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {
+  if (dibujoFijo(ctx, o.enSuelo)) return;
   const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
   const ancho = o.ancho * e, y = base.y - (o.elevacion ?? 0) * e;
   const img = imagen(o.imagen?.src);

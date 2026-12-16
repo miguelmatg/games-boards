@@ -101,7 +101,7 @@ export interface DefObjeto {
   /** Texto de una pista. */
   texto?: string;
   imagen?: ImagenObjeto;
-  /** Dibujo de algo plano (alfombra…), ya en perspectiva: dónde va en el lienzo de 1920 × 1080. */
+  /** Dibujo ya en perspectiva (alfombra, tablero, escalera apoyada…): dónde va en el lienzo de 1920 × 1080. */
   enSuelo?: DibujoFijo;
   /** Puerta encajada en la pared, también en perspectiva: con candado y abierta. */
   enPared?: { cerrada: DibujoFijo; abierta: DibujoFijo };
