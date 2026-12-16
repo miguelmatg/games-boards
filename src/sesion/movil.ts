@@ -2,6 +2,8 @@ import { Peer, type DataConnection } from 'peerjs';
 import { findBattle } from '../battles.ts';
 import { montarMandoEscape } from '../escape/movil.ts';
 import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
+import { montarMandoLluvia } from '../lluvia/movil.ts';
+import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
 import { opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
@@ -20,6 +22,7 @@ export function iniciarMovil(quiere?: Escena) {
   let rol: Rol | null | undefined, protagonista: string | null = null, eligiendo = false, miNombre = '';
   const enviar = (m: MsgMovil) => conn?.open && conn.send(m);
   const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }));
+  const lluvia = montarMandoLluvia((m) => enviar({ t: 'juego', m }));
 
   // Un id fijo por móvil, para que la tele lo reconozca si vuelve a entrar.
   let id = leer('jugadorId');
@@ -88,11 +91,13 @@ export function iniciarMovil(quiere?: Escena) {
       rol = m.r;
       if (rol) { guardar('rol', rol); eligiendo = false; }
       escape.rol(rol);
+      lluvia.rol(rol);
     }
     if (m.t === 'protagonista') protagonista = m.n;
     if (m.t === 'escena') { if (escena !== m.b || fase !== m.f) vibrar(60); escena = m.b; fase = m.f; }
     if (m.t !== 'juego') pintarVista();
     if (m.t === 'juego' && escena === 1 && fase === 'juego') escape.recibir(m.m as MsgEscape);
+    if (m.t === 'juego' && escena === 2 && fase === 'juego') lluvia.recibir(m.m as MsgLluvia);
   }
 
   /** Elegir rol si hace falta; si no, la pantalla de la escena. */
@@ -102,6 +107,7 @@ export function iniciarMovil(quiere?: Escena) {
     $('rolElegir').hidden = !elige;
     if (elige) {
       $('mandoEscape').hidden = true;
+      $('mandoLluvia').hidden = true;
       $('espera').hidden = true;
       const ocupado = protagonista !== null && rol !== 'protagonista';
       const btn = $('btnProta') as HTMLButtonElement;
@@ -120,6 +126,7 @@ export function iniciarMovil(quiere?: Escena) {
   function esperar(html: string) {
     $('rolElegir').hidden = true;
     $('mandoEscape').hidden = true;
+    $('mandoLluvia').hidden = true;
     $('espera').hidden = false;
     $('esperaRol').textContent = '⏳';
     $('esperaTexto').innerHTML = html;
@@ -129,8 +136,9 @@ export function iniciarMovil(quiere?: Escena) {
 
   function mostrar(b: Escena, f: Fase) {
     document.body.style.setProperty('--sala', '#ffe66d');
-    const mando = f === 'juego' && b === 1;
-    $('mandoEscape').hidden = !mando;
+    const mando = f === 'juego' && (b === 1 || b === 2);
+    $('mandoEscape').hidden = !(mando && b === 1);
+    $('mandoLluvia').hidden = !(mando && b === 2);
     $('espera').hidden = mando;
     if (mando) return;
     const soyProta = rol === 'protagonista';

@@ -64,7 +64,7 @@ for (const nombre of elegidas) {
     '-f', 'mjpeg', '-framerate', String(FPS), '-i', imagenes,
     '-ss', recorte.toFixed(3), '-i', sonido,
     '-map', '0:v', '-map', '1:a', '-t', duracion.toFixed(3),
-    '-c:v', 'libx264', '-profile:v', 'main', '-level', '4.0', '-preset', 'slow', '-crf', '24',
+    '-c:v', 'libx264', '-profile:v', 'main', '-level', '4.0', '-preset', 'slow', '-tune', 'animation', '-crf', '24',
     '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', String(FPS * 2),
     '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-af', 'apad',
     '-movflags', '+faststart', join(salida, `${nombre}.mp4`),

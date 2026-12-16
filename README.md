@@ -65,11 +65,18 @@ npm run videos             # todas (necesita ffmpeg y Playwright con Chromium)
 npm run videos -- b1-fin   # solo las nombradas
 ```
 
-Para usar un vídeo hecho a mano, basta con sustituir el MP4 con el mismo nombre. Las viñetas y
+Para usar un vídeo hecho a mano, conviértelo con el mismo nombre y quedará en el formato que la
+tele reproduce sin tirones (cualquier tamaño o formato de entrada; necesita ffmpeg):
+
+```bash
+npm run video -- mi-video.mov b1-presentacion
+```
+
+Las viñetas y
 canciones de las cinemáticas están en `public/assets/cine/` (publicadas con permiso del autor).
 
 En la tele, además, el juego se pinta a 1280 × 720 y como mucho a 30 fotogramas por segundo, el
-decorado de cada sala se pinta una sola vez, y el lector de QR solo se descarga en el móvil que
+decorado de cada sala y los objetos, emojis y textos se pintan una sola vez, y el lector de QR solo se descarga en el móvil que
 lo usa.
 
 Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas direcciones unen a
@@ -80,6 +87,19 @@ fuerzan una u otra. El código está en `src/sesion/` (sesión común) y `src/es
 
 Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/personajes.ts`; cómo
 poner fondos y sprites está en [`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
+
+## Batalla 2 · Lluvia de recursos
+
+Caen cartas de madera, piedra, ovejas y trigo. La protagonista arrastra el dedo por el móvil,
+como en un trackpad, para mover el carro y completar pedidos (camino 1 punto, poblado 2,
+ciudad 3). Caben 6 cartas y el ladrón roba 2. Meta: 12 puntos en 2 minutos; si se acaba el
+tiempo se vuelve a intentar con 15 segundos más. Cada ayudante recibe al entrar una ayuda con
+recarga: perro pastor, carro grande o imán. En la tele, las flechas mueven el carro y 1, 2 y 3
+usan las ayudas, para probar sin móviles.
+
+- Las reglas (tiempos, velocidades, recargas) están en `src/lluvia/reglas.ts`.
+- **Arte:** basta con sustituir las imágenes de `public/assets/lluvia/` por otras con el mismo
+  nombre. Tamaños y proporciones en `public/assets/lluvia/LEEME.md`.
 
 ## Desarrollo
 

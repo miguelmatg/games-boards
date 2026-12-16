@@ -70,6 +70,23 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #mandoBola.activo { opacity: .9; }
 #btnUsar { padding: 22px; font-size: 20px; background: var(--sala, #ffe66d); color: #fff; text-shadow: 0 1px 2px #0008; }
 #btnResolver { padding: 14px; font-size: 16px; background: #2bb673; color: #fff; }
+#mandoLluvia { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#lluviaRotulo { font-weight: 800; font-size: 18px; }
+#lluviaRotulo small { display: block; font-weight: 400; opacity: .7; font-size: 14px; }
+#lluviaPuntos { font-weight: 800; font-size: 18px; color: #ffe66d; }
+#lluviaMaria, #lluviaAyuda { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#trackpad { flex: 1; border-radius: 22px; background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.2);
+  touch-action: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center;
+  justify-content: center; text-align: center; padding: 20px; font-size: 18px; }
+#trackpad span { opacity: .5; pointer-events: none; }
+#trackpad.activo { background: rgba(255,230,109,.12); border-color: #ffe66d; }
+#btnAyuda { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 28px; background: #ffe66d; color: #2a0e5c; font-size: 28px; transition: transform .1s, opacity .2s; }
+#btnAyuda:active { transform: scale(.96); }
+#btnAyuda:disabled { opacity: .45; }
+#ayudaEmoji { font-size: 96px; line-height: 1; }
+#ayudaEspera { font-size: 18px; font-weight: 700; min-height: 1.2em; }
+#ayudaTexto { text-align: center; font-size: 16px; opacity: .85; margin: 0; }
 #mandoAyuda { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 18px; }
 
 /* ---------- Elegir tele o jugador ---------- */
