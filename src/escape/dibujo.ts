@@ -87,7 +87,7 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
   type Pieza = { z: number; pintar: () => void };
   const piezas: Pieza[] = sala.objetos
     .filter((o) => !o.plano)
-    .map((o) => ({ z: o.z, pintar: () => objeto(ctx, p, o, m.resueltos.has(o.id)) }));
+    .map((o) => ({ z: o.z, pintar: () => (o.reloj ? relojPared(ctx, p, o, m.t) : objeto(ctx, p, o, m.resueltos.has(o.id))) }));
   for (const c of [m.madre, m.lucas]) piezas.push({ z: c.z, pintar: () => personaje(ctx, p, c) });
   piezas.sort((a, b) => b.z - a.z).forEach((x) => x.pintar());
 
@@ -280,6 +280,41 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resu
     g.stroke();
     emoji(g, o.emoji, base.x, y - alto / 2, tam);
   });
+}
+
+/** Reloj de pared con las agujas girando hacia atrás (la pista del sentido de los colores). */
+function relojPared(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, t: number) {
+  const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
+  const r = (o.ancho * e) / 2, cx = base.x, cy = base.y - (o.elevacion ?? 0) * e - (o.alto * e) / 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#f4efe2';
+  ctx.fill();
+  ctx.lineWidth = Math.max(3, r * 0.12);
+  ctx.strokeStyle = '#5b3a1e';
+  ctx.stroke();
+  ctx.strokeStyle = '#2a0e5c';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, l = i % 3 ? 0.1 : 0.2;
+    ctx.lineWidth = i % 3 ? 2 : 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.sin(a) * r * 0.85, cy - Math.cos(a) * r * 0.85);
+    ctx.lineTo(cx + Math.sin(a) * r * (0.85 - l), cy - Math.cos(a) * r * (0.85 - l));
+    ctx.stroke();
+  }
+  // Hacia atrás: el minutero da una vuelta cada 8 s en sentido contrario a las agujas del reloj.
+  const minuto = -(t / 8) * Math.PI * 2, hora = minuto / 12 - 1;
+  const aguja = (a: number, largo: number, grosor: number) => {
+    ctx.lineWidth = grosor;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.sin(a) * r * largo, cy - Math.cos(a) * r * largo);
+    ctx.stroke();
+  };
+  aguja(hora, 0.45, Math.max(4, r * 0.1));
+  aguja(minuto, 0.7, Math.max(3, r * 0.06));
+  ctx.lineCap = 'butt';
 }
 
 // ---------- Personajes ----------

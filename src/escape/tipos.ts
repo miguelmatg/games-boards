@@ -82,6 +82,8 @@ export interface DefObjeto {
   solido?: boolean;
   /** Acertijos que hay que tener resueltos antes de usarlo. */
   requiere?: string[];
+  /** Reloj de pared cuyas agujas giran hacia atrás: pista del sentido en que se ordenan los colores. */
+  reloj?: boolean;
   /** Ficha que se consigue al resolver este acertijo. */
   da?: Color;
   /** Texto de una pista. */
