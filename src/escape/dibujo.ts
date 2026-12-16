@@ -74,20 +74,20 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
   ctx.save();
   if (!fondo) decorado(ctx, sala, p);
 
-  const cerca = m.cerca();
+  // Lo cercano no brilla ni dice su nombre: hay que tocarlo para descubrir qué es.
   // Lo plano (alfombras, casillas) va pegado al suelo, debajo de todo.
   for (const o of sala.objetos) {
     if (!o.plano) continue;
     if (o.id === 'roja-alfombra' && m.alfombraLevantada) casillasAlfombra(ctx, p, o, m);
     else if (o.id === 'verde-camino') caminoVerde(ctx, p, o, m);
-    else objetoPlano(ctx, p, o, o === cerca, m.resueltos.has(o.id));
+    else objetoPlano(ctx, p, o, m.resueltos.has(o.id));
   }
 
   // El resto, del fondo hacia delante para que lo cercano tape lo lejano.
   type Pieza = { z: number; pintar: () => void };
   const piezas: Pieza[] = sala.objetos
     .filter((o) => !o.plano)
-    .map((o) => ({ z: o.z, pintar: () => objeto(ctx, p, o, o === cerca, m.resueltos.has(o.id)) }));
+    .map((o) => ({ z: o.z, pintar: () => objeto(ctx, p, o, m.resueltos.has(o.id)) }));
   for (const c of [m.madre, m.lucas]) piezas.push({ z: c.z, pintar: () => personaje(ctx, p, c) });
   piezas.sort((a, b) => b.z - a.z).forEach((x) => x.pintar());
 
@@ -177,28 +177,7 @@ function medir(texto: string, fuente: string): number {
   return w;
 }
 
-/** Texto blanco centrado, pintado una vez a 48 px y luego copiado al tamaño pedido. */
-function textoEscalado(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, tam: number) {
-  const fuente = '800 48px system-ui, sans-serif';
-  const ancho = Math.ceil(medir(texto, fuente)) + 8, alto = 60;
-  let c = cache.get('txt|' + texto);
-  if (!c) {
-    c = document.createElement('canvas');
-    c.width = ancho;
-    c.height = alto;
-    const g = c.getContext('2d')!;
-    g.font = fuente;
-    g.textAlign = 'center';
-    g.textBaseline = 'alphabetic';
-    g.fillStyle = '#fff';
-    g.fillText(texto, ancho / 2, 48);
-    cache.set('txt|' + texto, c);
-  }
-  const f = tam / 48;
-  ctx.drawImage(c, x - (ancho / 2) * f, y - 48 * f, ancho * f, alto * f);
-}
-
-/** Cartel con un texto (nombre del objeto cercano, mensajes). */
+/** Cartel con un texto (los mensajes de la habitación). */
 function cartel(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, tam: number, color: string) {
   const w = Math.ceil(medir(texto, `700 ${tam}px system-ui, sans-serif`) + tam * 1.4), h = Math.ceil(tam * 1.7);
   cacheado(ctx, `cartel|${tam}|${color}|${texto}`, x - w / 2, y - h / 2, w, h, (c) => {
@@ -216,21 +195,20 @@ function cartel(ctx: CanvasRenderingContext2D, texto: string, x: number, y: numb
 
 // ---------- Objetos ----------
 
-function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resaltado: boolean, resuelto: boolean) {
+function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {
   const a = o.ancho / 2, b = o.alto / 2;
   const esquinas = [p.aPantalla(o.x - a, o.z + b), p.aPantalla(o.x + a, o.z + b), p.aPantalla(o.x + a, o.z - b), p.aPantalla(o.x - a, o.z - b)];
   const xs = esquinas.map((q) => q.x), ys = esquinas.map((q) => q.y);
   const x0 = Math.min(...xs) - 8, y0 = Math.min(...ys) - 8, w = Math.max(...xs) + 8 - x0, h = Math.max(...ys) + 8 - y0;
   const c = p.aPantalla(o.x, o.z), tam = p.escala(o.x, o.z) * 0.6;
-  cacheado(ctx, `plano|${o.id}|${resaltado}|${resuelto}`, x0, y0, w, h, (g) => {
+  cacheado(ctx, `plano|${o.id}|${resuelto}`, x0, y0, w, h, (g) => {
     g.fillStyle = resuelto ? 'rgba(80,220,120,.55)' : 'rgba(255,255,255,.16)';
     poligono(g, esquinas);
-    g.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.35)';
-    g.lineWidth = resaltado ? 6 : 3;
+    g.strokeStyle = 'rgba(0,0,0,.35)';
+    g.lineWidth = 3;
     g.stroke();
     emoji(g, o.emoji, c.x, c.y, tam);
   });
-  if (resaltado) cartel(ctx, o.nombre, c.x, c.y - Math.max(tam, 30) / 2 - 34, 28, '#ffe66d');
 }
 
 // ---------- Acertijos de suelo ----------
@@ -279,7 +257,7 @@ function caminoVerde(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto,
   }
 }
 
-function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resaltado: boolean, resuelto: boolean) {
+function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {
   const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
   const ancho = o.ancho * e, y = base.y - (o.elevacion ?? 0) * e;
   const img = imagen(o.imagen?.src);
@@ -287,23 +265,21 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resa
     if (!o.elevacion) sombraSuelo(ctx, base.x, base.y, ancho * 0.55, ancho * 0.12);
     const w = o.imagen.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
     ctx.drawImage(img, base.x - w / 2, y - h, w, h);
-    if (resaltado) cartel(ctx, o.nombre, base.x, y - h - 30, 28, '#ffe66d');
     return;
   }
   const alto = o.alto * e, tam = Math.min(alto, ancho) * 0.6;
   const x0 = base.x - ancho * 0.6 - 6, y0 = y - alto - 6, w = ancho * 1.2 + 12, h = base.y + ancho * 0.12 + 6 - y0;
-  cacheado(ctx, `obj|${o.id}|${resaltado}|${resuelto}`, x0, y0, w, h, (g) => {
+  cacheado(ctx, `obj|${o.id}|${resuelto}`, x0, y0, w, h, (g) => {
     if (!o.elevacion) sombraSuelo(g, base.x, base.y, ancho * 0.55, ancho * 0.12);
     g.fillStyle = o.tipo === 'puerta' ? '#6b4423' : resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
-    g.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.5)';
-    g.lineWidth = resaltado ? 6 : 3;
+    g.strokeStyle = 'rgba(0,0,0,.5)';
+    g.lineWidth = 3;
     g.beginPath();
     g.roundRect(base.x - ancho / 2, y - alto, ancho, alto, Math.min(14, ancho / 6));
     g.fill();
     g.stroke();
     emoji(g, o.emoji, base.x, y - alto / 2, tam);
   });
-  if (resaltado) cartel(ctx, o.nombre, base.x, y - alto / 2 - Math.max(tam, 30) / 2 - 34, 28, '#ffe66d');
 }
 
 // ---------- Personajes ----------
@@ -325,7 +301,7 @@ function personaje(ctx: CanvasRenderingContext2D, p: Proyeccion, c: Cuerpo) {
     ctx.restore();
     return;
   }
-  // Placeholder: cuerpo, cabeza y nombre. Rebota un poco al andar.
+  // Placeholder: cuerpo y cabeza. Rebota un poco al andar.
   const bote = c.paso > 0 ? Math.abs(Math.sin(c.paso * 9)) * alto * 0.04 : 0;
   const y = pie.y - bote, cuerpoA = alto * 0.62, cabeza = alto * 0.19, ancho = alto * 0.34;
   ctx.fillStyle = c.def.color;
@@ -350,7 +326,6 @@ function personaje(ctx: CanvasRenderingContext2D, p: Proyeccion, c: Cuerpo) {
       ctx.fill();
     }
   }
-  textoEscalado(ctx, c.def.nombre, pie.x, y - alto - cabeza * 0.2, Math.max(16, e * 0.2));
 }
 
 // ---------- HUD ----------

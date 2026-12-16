@@ -158,7 +158,11 @@ export interface EstadoMovil {
   salaNombre: string;
   color: string;
   fichas: Color[];
-  cerca?: { nombre: string; tipo: TipoObjeto; resoluble: boolean };
+  /**
+   * Hay un acertijo sin resolver al alcance (solo para el botón de prueba). Nada más: lo que hay
+   * cerca no se dice, hay que tocarlo para descubrirlo.
+   */
+  resoluble?: boolean;
   mensaje: string;
   /** Acertijo abierto en el móvil de la protagonista (la tele también lo enseña). */
   abierto?: { id: string; nombre: string; panel: Panel; resuelto: boolean; secuencia?: number[] };

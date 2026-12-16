@@ -95,8 +95,7 @@ export const plantilla = /* html */ `
     <header><div id="rotulo">…</div><div id="fichas"></div></header>
     <div id="avisoMovil"></div>
     <div id="mandoMaria" hidden>
-      <div id="joystick"><div id="mandoBase"><div id="mandoBola"></div></div><span>Arrastra el dedo para mover a María</span></div>
-      <button id="btnUsar" hidden>✋ Usar</button>
+      <div id="joystick"><div id="mandoBase"><div id="mandoBola"></div></div><span>Arrastra para mover a María<br>✋ Toca para mirar lo que tiene delante</span></div>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
       <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>
     </div>

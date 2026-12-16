@@ -391,11 +391,7 @@ export class Motor {
       salaNombre: this.sala.nombre,
       color: this.sala.color,
       fichas: COLORES.filter((c) => this.fichas.has(c)),
-      cerca: o && {
-        nombre: o.nombre,
-        tipo: o.tipo,
-        resoluble: o.tipo === 'acertijo' && !this.resueltos.has(o.id) && !this.faltan(o).length,
-      },
+      resoluble: !!o && o.tipo === 'acertijo' && !this.resueltos.has(o.id) && !this.faltan(o).length,
       mensaje: this.mensaje,
       abierto: this.abierto ? {
         id: this.abierto,
