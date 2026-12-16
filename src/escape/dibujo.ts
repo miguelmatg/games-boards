@@ -1,0 +1,298 @@
+import type { Motor } from './motor.ts';
+import { crearProyeccion, type Proyeccion } from './perspectiva.ts';
+import type { Cuerpo, DefObjeto, DefSala } from './tipos.ts';
+
+// Pinta la escena en un lienzo de referencia de 1920 × 1080, escalado a la pantalla.
+// Con imágenes (fondo, sprites) las usa; si faltan o no han cargado, pinta placeholders.
+
+export const ANCHO_REF = 1920;
+export const ALTO_REF = 1080;
+
+const imagenes = new Map<string, HTMLImageElement>();
+/** Imagen ya cargada o undefined (y empieza a cargarla). Rutas relativas a public/. */
+function imagen(src?: string): HTMLImageElement | undefined {
+  if (!src) return undefined;
+  let img = imagenes.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = import.meta.env.BASE_URL + src;
+    imagenes.set(src, img);
+  }
+  return img.complete && img.naturalWidth ? img : undefined;
+}
+
+const proyecciones = new WeakMap<DefSala, Proyeccion>();
+function proyeccion(sala: DefSala) {
+  let p = proyecciones.get(sala);
+  if (!p) proyecciones.set(sala, (p = crearProyeccion(sala)));
+  return p;
+}
+
+export interface OpcionesDibujo {
+  /** Muestra el rastro de Lucas y el área de choque (tecla D). */
+  depurar?: boolean;
+}
+
+export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo = {}) {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  const w = lienzo.clientWidth, h = lienzo.clientHeight;
+  if (lienzo.width !== Math.round(w * dpr) || lienzo.height !== Math.round(h * dpr)) {
+    lienzo.width = Math.round(w * dpr);
+    lienzo.height = Math.round(h * dpr);
+  }
+  const ctx = lienzo.getContext('2d')!;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  const k = Math.min(lienzo.width / ANCHO_REF, lienzo.height / ALTO_REF);
+  ctx.setTransform(k, 0, 0, k, (lienzo.width - ANCHO_REF * k) / 2, (lienzo.height - ALTO_REF * k) / 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, ANCHO_REF, ALTO_REF);
+  ctx.clip();
+
+  const sala = m.sala, p = proyeccion(sala);
+  const fondo = imagen(sala.fondo);
+  if (fondo) ctx.drawImage(fondo, 0, 0, ANCHO_REF, ALTO_REF);
+  else decorado(ctx, sala, p);
+
+  const cerca = m.cerca();
+  // Lo plano (alfombras, casillas) va pegado al suelo, debajo de todo.
+  for (const o of sala.objetos) if (o.plano) objetoPlano(ctx, p, o, o === cerca, m.resueltos.has(o.id));
+
+  // El resto, del fondo hacia delante para que lo cercano tape lo lejano.
+  type Pieza = { z: number; pintar: () => void };
+  const piezas: Pieza[] = sala.objetos
+    .filter((o) => !o.plano)
+    .map((o) => ({ z: o.z, pintar: () => objeto(ctx, p, o, o === cerca, m.resueltos.has(o.id)) }));
+  for (const c of [m.madre, m.lucas]) piezas.push({ z: c.z, pintar: () => personaje(ctx, p, c) });
+  piezas.sort((a, b) => b.z - a.z).forEach((x) => x.pintar());
+
+  if (op.depurar) depuracion(ctx, p, m);
+  hud(ctx, m);
+
+  if (m.fundido > 0) {
+    ctx.fillStyle = `rgba(0,0,0,${m.fundido})`;
+    ctx.fillRect(0, 0, ANCHO_REF, ALTO_REF);
+  }
+  ctx.restore();
+}
+
+// ---------- Decorado placeholder ----------
+
+function decorado(ctx: CanvasRenderingContext2D, s: DefSala, p: Proyeccion) {
+  const [fi, fd, dd, di] = s.suelo;
+  const techo = 90;
+  // Paredes laterales y techo.
+  ctx.fillStyle = sombra(s.colorPared, -0.25);
+  ctx.fillRect(0, 0, ANCHO_REF, ALTO_REF);
+  ctx.fillStyle = sombra(s.colorPared, -0.4);
+  poligono(ctx, [{ x: 0, y: 0 }, { x: ANCHO_REF, y: 0 }, { x: fd.x, y: techo }, { x: fi.x, y: techo }]);
+  // Pared del fondo.
+  ctx.fillStyle = s.colorPared;
+  ctx.fillRect(fi.x, techo, fd.x - fi.x, fi.y - techo);
+  // Suelo con baldosas en perspectiva.
+  ctx.fillStyle = s.colorSuelo;
+  poligono(ctx, [fi, fd, dd, di]);
+  ctx.strokeStyle = 'rgba(0,0,0,.18)';
+  ctx.lineWidth = 2;
+  for (let x = 1; x < s.ancho; x++) linea(ctx, p.aPantalla(x, 0), p.aPantalla(x, s.fondoM));
+  for (let z = 1; z < s.fondoM; z++) linea(ctx, p.aPantalla(0, z), p.aPantalla(s.ancho, z));
+  // Aristas de la habitación.
+  ctx.strokeStyle = 'rgba(0,0,0,.45)';
+  ctx.lineWidth = 4;
+  linea(ctx, fi, { x: fi.x, y: techo });
+  linea(ctx, fd, { x: fd.x, y: techo });
+  linea(ctx, fi, di);
+  linea(ctx, fd, dd);
+  linea(ctx, { x: fi.x, y: techo }, { x: 0, y: 0 });
+  linea(ctx, { x: fd.x, y: techo }, { x: ANCHO_REF, y: 0 });
+  // Rótulo de la sala en la pared.
+  ctx.fillStyle = s.color;
+  ctx.globalAlpha = 0.25;
+  ctx.font = '900 64px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(s.nombre.toUpperCase(), (fi.x + fd.x) / 2, techo + 90);
+  ctx.globalAlpha = 1;
+}
+
+// ---------- Objetos ----------
+
+function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resaltado: boolean, resuelto: boolean) {
+  const a = o.ancho / 2, b = o.alto / 2;
+  const esquinas = [p.aPantalla(o.x - a, o.z + b), p.aPantalla(o.x + a, o.z + b), p.aPantalla(o.x + a, o.z - b), p.aPantalla(o.x - a, o.z - b)];
+  ctx.fillStyle = resuelto ? 'rgba(80,220,120,.55)' : 'rgba(255,255,255,.16)';
+  poligono(ctx, esquinas);
+  ctx.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.35)';
+  ctx.lineWidth = resaltado ? 6 : 3;
+  ctx.stroke();
+  const c = p.aPantalla(o.x, o.z);
+  etiqueta(ctx, c.x, c.y, o.emoji, p.escala(o.x, o.z) * 0.6, resaltado ? o.nombre : '');
+}
+
+function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resaltado: boolean, resuelto: boolean) {
+  const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
+  const ancho = o.ancho * e, y = base.y - (o.elevacion ?? 0) * e;
+  const img = imagen(o.imagen?.src);
+  if (!o.elevacion) sombraSuelo(ctx, base.x, base.y, ancho * 0.55, ancho * 0.12);
+  if (img && o.imagen) {
+    const w = o.imagen.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
+    ctx.drawImage(img, base.x - w / 2, y - h, w, h);
+    if (resaltado) etiqueta(ctx, base.x, y - h - 20, '', 0, o.nombre);
+    return;
+  }
+  const alto = o.alto * e;
+  ctx.fillStyle = o.tipo === 'puerta' ? '#6b4423' : resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
+  ctx.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.5)';
+  ctx.lineWidth = resaltado ? 6 : 3;
+  ctx.beginPath();
+  ctx.roundRect(base.x - ancho / 2, y - alto, ancho, alto, Math.min(14, ancho / 6));
+  ctx.fill();
+  ctx.stroke();
+  etiqueta(ctx, base.x, y - alto / 2, o.emoji, Math.min(alto, ancho) * 0.6, resaltado ? o.nombre : '');
+}
+
+// ---------- Personajes ----------
+
+function personaje(ctx: CanvasRenderingContext2D, p: Proyeccion, c: Cuerpo) {
+  const pie = p.aPantalla(c.x, c.z), e = p.escala(c.x, c.z);
+  const alto = c.def.altura * e;
+  sombraSuelo(ctx, pie.x, pie.y, c.def.radio * e * 1.3, c.def.radio * e * 0.4);
+  const sp = c.def.sprite, img = imagen(sp?.src);
+  if (sp && img) {
+    const fila = c.dir === 'izquierda' ? (sp.filas.izquierda ?? sp.filas.derecha) : sp.filas[c.dir];
+    const espejo = c.dir === 'izquierda' && sp.filas.izquierda === undefined;
+    const frame = c.paso > 0 ? Math.floor(c.paso * sp.fps * 2) % sp.frames : (sp.quieto ?? 0);
+    const w = (alto * sp.frameAncho) / sp.frameAlto;
+    ctx.save();
+    ctx.translate(pie.x, pie.y);
+    if (espejo) ctx.scale(-1, 1);
+    ctx.drawImage(img, frame * sp.frameAncho, fila * sp.frameAlto, sp.frameAncho, sp.frameAlto, -w / 2, -alto, w, alto);
+    ctx.restore();
+    return;
+  }
+  // Placeholder: cuerpo, cabeza y nombre. Rebota un poco al andar.
+  const bote = c.paso > 0 ? Math.abs(Math.sin(c.paso * 9)) * alto * 0.04 : 0;
+  const y = pie.y - bote, cuerpoA = alto * 0.62, cabeza = alto * 0.19, ancho = alto * 0.34;
+  ctx.fillStyle = c.def.color;
+  ctx.strokeStyle = 'rgba(0,0,0,.6)';
+  ctx.lineWidth = Math.max(2, e * 0.03);
+  ctx.beginPath();
+  ctx.roundRect(pie.x - ancho / 2, y - cuerpoA, ancho, cuerpoA, ancho / 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffe0c2';
+  ctx.beginPath();
+  ctx.arc(pie.x, y - cuerpoA - cabeza * 0.9, cabeza, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Ojos hacia donde mira.
+  const mx = c.dir === 'derecha' ? 0.4 : c.dir === 'izquierda' ? -0.4 : 0;
+  if (c.dir !== 'arriba') {
+    ctx.fillStyle = '#222';
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(pie.x + (mx + s * 0.32) * cabeza, y - cuerpoA - cabeza, cabeza * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = '#fff';
+  ctx.font = `800 ${Math.max(16, e * 0.2)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(c.def.nombre, pie.x, y - alto - cabeza * 0.2);
+}
+
+// ---------- HUD ----------
+
+function hud(ctx: CanvasRenderingContext2D, m: Motor) {
+  // Fichas conseguidas, arriba a la izquierda.
+  const colores = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
+  (Object.keys(colores) as (keyof typeof colores)[]).forEach((c, i) => {
+    ctx.beginPath();
+    ctx.arc(60 + i * 70, 60, 26, 0, Math.PI * 2);
+    ctx.fillStyle = m.fichas.has(c) ? colores[c] : 'rgba(255,255,255,.12)';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = colores[c];
+    ctx.stroke();
+  });
+  if (m.mensaje) {
+    ctx.font = '700 38px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const w = ctx.measureText(m.mensaje).width + 60;
+    ctx.fillStyle = 'rgba(10,5,30,.85)';
+    ctx.beginPath();
+    ctx.roundRect(ANCHO_REF / 2 - w / 2, 120, w, 70, 20);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(m.mensaje, ANCHO_REF / 2, 168);
+  }
+}
+
+function depuracion(ctx: CanvasRenderingContext2D, p: Proyeccion, m: Motor) {
+  ctx.strokeStyle = '#0ff';
+  ctx.lineWidth = 2;
+  for (const c of [m.madre, m.lucas]) {
+    const a = p.aPantalla(c.x - c.def.radio, c.z), b = p.aPantalla(c.x + c.def.radio, c.z), q = p.aPantalla(c.x, c.z);
+    ctx.beginPath();
+    ctx.ellipse(q.x, q.y, (b.x - a.x) / 2, (b.x - a.x) / 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#0ff';
+  ctx.font = '600 24px ui-monospace, monospace';
+  ctx.textAlign = 'left';
+  const v = Math.hypot(m.lucas.vx, m.lucas.vz).toFixed(2);
+  const d = Math.hypot(m.madre.x - m.lucas.x, m.madre.z - m.lucas.z).toFixed(2);
+  ctx.fillText(`Lucas: v=${v} m/s · distancia=${d} m`, 30, ALTO_REF - 30);
+}
+
+// ---------- Utilidades ----------
+
+function etiqueta(ctx: CanvasRenderingContext2D, x: number, y: number, emoji: string, tam: number, texto: string) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (emoji && tam > 4) {
+    ctx.font = `${tam}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+    ctx.fillText(emoji, x, y);
+  }
+  if (texto) {
+    ctx.font = '700 28px system-ui, sans-serif';
+    const w = ctx.measureText(texto).width + 28;
+    const ty = y - Math.max(tam, 30) / 2 - 34;
+    ctx.fillStyle = 'rgba(10,5,30,.85)';
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, ty - 22, w, 44, 12);
+    ctx.fill();
+    ctx.fillStyle = '#ffe66d';
+    ctx.fillText(texto, x, ty);
+  }
+  ctx.textBaseline = 'alphabetic';
+}
+
+function sombraSuelo(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number) {
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function poligono(ctx: CanvasRenderingContext2D, pts: { x: number; y: number }[]) {
+  ctx.beginPath();
+  pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function linea(ctx: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }) {
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+}
+
+/** Aclara (k > 0) u oscurece (k < 0) un color #rrggbb. */
+function sombra(hex: string, k: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
