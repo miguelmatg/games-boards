@@ -43,6 +43,15 @@ export interface DefPersonaje {
   sprite?: HojaSprites;
 }
 
+/** Imagen ya en perspectiva, con su sitio en el lienzo de 1920 × 1080. */
+export interface DibujoFijo {
+  src: string;
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
 /** Imagen fija de un objeto (mueble, cofre…). Se pinta apoyada en el suelo, centrada. */
 export interface ImagenObjeto {
   src: string;
@@ -93,7 +102,9 @@ export interface DefObjeto {
   texto?: string;
   imagen?: ImagenObjeto;
   /** Dibujo de algo plano (alfombra…), ya en perspectiva: dónde va en el lienzo de 1920 × 1080. */
-  enSuelo?: { src: string; x: number; y: number; ancho: number; alto: number };
+  enSuelo?: DibujoFijo;
+  /** Puerta encajada en la pared, también en perspectiva: con candado y abierta. */
+  enPared?: { cerrada: DibujoFijo; abierta: DibujoFijo };
 }
 
 export interface DefSala {

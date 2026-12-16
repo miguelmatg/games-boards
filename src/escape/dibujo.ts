@@ -2,7 +2,7 @@ import { AGUA } from './acertijos.ts';
 import type { Motor } from './motor.ts';
 import { salas } from './salas.ts';
 import { crearProyeccion, type Proyeccion } from './perspectiva.ts';
-import type { Cuerpo, DefObjeto, DefSala } from './tipos.ts';
+import type { Cuerpo, DefObjeto, DibujoFijo, DefSala } from './tipos.ts';
 
 // Pinta la escena en un lienzo de referencia de 1920 × 1080, escalado a la pantalla.
 // Con imágenes (fondo, sprites) las usa; si faltan o no han cargado, pinta placeholders.
@@ -87,10 +87,17 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
     else objetoPlano(ctx, p, o, m.resueltos.has(o.id));
   }
 
+  // La puerta es parte de la pared: todo lo demás pasa por delante.
+  for (const o of sala.objetos) {
+    if (!o.enPared) continue;
+    imagen(o.enPared.abierta.src);
+    dibujoFijo(ctx, m.fichas.has(sala.id) ? o.enPared.abierta : o.enPared.cerrada);
+  }
+
   // El resto, del fondo hacia delante para que lo cercano tape lo lejano.
   type Pieza = { z: number; pintar: () => void };
   const piezas: Pieza[] = sala.objetos
-    .filter((o) => !o.plano)
+    .filter((o) => !o.plano && !o.enPared)
     .map((o) => ({ z: o.z, pintar: () => objeto(ctx, p, o, m.resueltos.has(o.id)) }));
   for (const c of [m.madre, m.lucas]) piezas.push({ z: c.z, pintar: () => personaje(ctx, p, c) });
   piezas.sort((a, b) => b.z - a.z).forEach((x) => x.pintar());
@@ -199,12 +206,15 @@ function cartel(ctx: CanvasRenderingContext2D, texto: string, x: number, y: numb
 
 // ---------- Objetos ----------
 
+function dibujoFijo(ctx: CanvasRenderingContext2D, d?: DibujoFijo) {
+  const img = imagen(d?.src);
+  if (!d || !img) return false;
+  ctx.drawImage(img, d.x, d.y, d.ancho, d.alto);
+  return true;
+}
+
 function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {
-  const e = o.enSuelo, img = imagen(e?.src);
-  if (e && img) {
-    ctx.drawImage(img, e.x, e.y, e.ancho, e.alto);
-    return;
-  }
+  if (dibujoFijo(ctx, o.enSuelo)) return;
   const a = o.ancho / 2, b = o.alto / 2;
   const esquinas = [p.aPantalla(o.x - a, o.z + b), p.aPantalla(o.x + a, o.z + b), p.aPantalla(o.x + a, o.z - b), p.aPantalla(o.x - a, o.z - b)];
   const xs = esquinas.map((q) => q.x), ys = esquinas.map((q) => q.y);
@@ -279,7 +289,7 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resu
   const x0 = base.x - ancho * 0.6 - 6, y0 = y - alto - 6, w = ancho * 1.2 + 12, h = base.y + ancho * 0.12 + 6 - y0;
   cacheado(ctx, `obj|${o.id}|${resuelto}`, x0, y0, w, h, (g) => {
     if (!o.elevacion) sombraSuelo(g, base.x, base.y, ancho * 0.55, ancho * 0.12);
-    g.fillStyle = o.tipo === 'puerta' ? '#6b4423' : resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
+    g.fillStyle = resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
     g.strokeStyle = 'rgba(0,0,0,.5)';
     g.lineWidth = 3;
     g.beginPath();

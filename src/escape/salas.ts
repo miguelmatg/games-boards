@@ -15,17 +15,23 @@ const SUELO: [Punto, Punto, Punto, Punto] = [
 const ANCHO = 10;
 const FONDO = 6;
 
-/** Puerta a la siguiente sala, en la pared derecha (como la cerradura del boceto). */
+/**
+ * Puerta a la siguiente sala, encajada en la pared derecha (como la cerradura del boceto).
+ * Está a ras de pared, así que no estorba al andar. Se abre al conseguir la ficha de la sala.
+ */
 const puerta = (siguiente: string) => ({
   id: 'puerta',
   nombre: `Puerta a la habitación ${siguiente}`,
   tipo: 'puerta' as const,
   emoji: '🔒',
-  x: ANCHO - 0.35,
-  z: 3.6,
-  ancho: 0.7,
-  alto: 2.1,
-  solido: true,
+  x: ANCHO - 0.15,
+  z: 3.55,
+  ancho: 0.3,
+  alto: 3,
+  enPared: {
+    cerrada: { src: 'assets/escape/puerta.webp', x: 1439, y: 237, ancho: 175, alto: 498 },
+    abierta: { src: 'assets/escape/puerta-abierta.webp', x: 1331, y: 237, ancho: 283, alto: 498 },
+  },
 });
 
 /**
@@ -56,7 +62,6 @@ const ANCHOS: Record<string, number> = {
   'amarilla-llaves': 1.25,
   'amarilla-rascar': 1.75,
   'amarilla-caja': 1.55,
-  'puerta': 1.3,
 };
 
 export const salas: Record<Color, DefSala> = {
