@@ -1,4 +1,3 @@
-import jsQR from 'jsqr';
 import type { Escena } from './protocolo.ts';
 
 // Escáner de QR dentro de la web, para que la protagonista no tenga que salir a la cámara.
@@ -44,6 +43,8 @@ export function abrirEscaner(alLeer: (b: Escena) => void) {
     lienzo.width = w;
     lienzo.height = h;
     ctx.drawImage(video, 0, 0, w, h);
+    // jsQR solo se descarga si el navegador no trae su propio lector de QR.
+    const jsQR = (await import('jsqr')).default;
     return jsQR(ctx.getImageData(0, 0, w, h).data, w, h)?.data;
   };
 

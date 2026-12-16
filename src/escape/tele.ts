@@ -11,7 +11,7 @@ const $ = (id: string) => document.getElementById(id)!;
 export function crearEscapeTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
   let m = new Motor();
-  let activo = false, avisado = false, depurar = false, ultimoEstado = '', envio = 0, usaTeclado = false;
+  let activo = false, avisado = false, pintura = 0, depurar = false, ultimoEstado = '', envio = 0, usaTeclado = false;
   const enviar = (j: JugadorTele, msg: MensajeTele) => sesion.enviar(j, msg);
 
   // ---- Teclado para probar sin móvil ----
@@ -66,7 +66,10 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       if (tk.x || tk.y) { m.entrada = tk; usaTeclado = true; }
       else if (usaTeclado) { m.entrada = { x: 0, y: 0 }; usaTeclado = false; }
       m.actualizar(dt);
-      dibujar(lienzo, m, { depurar });
+      // Se simula en cada fotograma pero se pinta como mucho a 30 por segundo: en una tele
+      // lenta se nota más pintar de más que ir a 30.
+      pintura += dt;
+      if (pintura >= 1 / 31) { pintura = 0; dibujar(lienzo, m, { depurar }); }
       // Al ganar, la tele pasa a la animación de fin de batalla.
       if (m.fase === 'victoria' && !avisado) { avisado = true; sesion.terminar(); }
       envio += dt;

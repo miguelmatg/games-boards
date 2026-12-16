@@ -2,9 +2,9 @@ import { Peer, type DataConnection } from 'peerjs';
 import QRCode from 'qrcode';
 import { findBattle } from '../battles.ts';
 import { crearEscapeTele } from '../escape/tele.ts';
-import { Reproductor } from './animaciones.ts';
-import { CINEMATICS, playSound, preload, unlockAudio } from './cine.js';
-import { animacionInicio, batallas } from './batallas.ts';
+import { batallas, videoInicio } from './batallas.ts';
+import { Reproductor } from './reproductor.ts';
+import { activarSonido, pitido } from './sonidos.ts';
 import { esEscena, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // La tele: se abre una vez y no se recarga. Crea la sesión, muestra la pantalla de inicio con
@@ -59,7 +59,7 @@ export function iniciarTele(inicial: Escena) {
   let escena: Escena = 0, fase: Fase = 'menu';
   // Si la tele se abre directamente en una batalla, no se repite el inicio del cómic.
   let inicioVisto = inicial !== 0;
-  const cine = new Reproductor($('cine') as HTMLCanvasElement, $('cineVideo') as HTMLVideoElement, $('cineComic') as HTMLCanvasElement);
+  const cine = new Reproductor($('cineVideo') as HTMLVideoElement);
 
   // ---- QR para unirse: siempre la dirección principal con ?jugar ----
   const url = `${location.origin}${import.meta.env.BASE_URL}?jugar`;
@@ -202,7 +202,8 @@ export function iniciarTele(inicial: Escena) {
         '<p class="tenue">La protagonista puede darla por terminada desde su móvil.</p>';
     if (f === 'lectura') pintarLectura();
     // Precarga la cinemática de la siguiente batalla mientras se lee.
-    if (f === 'lectura' || f === 'menu') { const sig = CINEMATICS[f === 'menu' ? 0 : escena]; if (sig) preload(sig).catch(() => {}); }
+    if (f === 'menu') cine.precargar(videoInicio);
+    if (f === 'lectura' && escena < 4) cine.precargar(batallas[(escena + 1) as 1 | 2 | 3 | 4].presentacion);
     if (entra) juego?.entrar();
     for (const j of jugadores.values()) {
       enviarTele(j, { t: 'escena', b, f });
@@ -224,14 +225,14 @@ export function iniciarTele(inicial: Escena) {
     // Si aún no se ha visto el inicio del cómic, va primero.
     if (!inicioVisto) return empezar(b);
     ponerFase(b, 'presentacion');
-    cine.reproducir(batallas[b].presentacion(), () => ponerFase(b, 'juego'));
+    cine.reproducir(batallas[b].presentacion, () => ponerFase(b, 'juego'));
   }
 
   /** Animación de inicio del cómic. */
   function empezar(despues?: Escena) {
     if (fase === 'inicio') return;
     ponerFase(0, 'inicio');
-    cine.reproducir(animacionInicio(), () => {
+    cine.reproducir(videoInicio, () => {
       inicioVisto = true;
       if (despues) irA(despues);
       else ponerFase(0, 'lectura');
@@ -243,7 +244,7 @@ export function iniciarTele(inicial: Escena) {
     if (fase !== 'juego' || escena === 0) return;
     const b = escena;
     ponerFase(b, 'final');
-    cine.reproducir(batallas[b].fin(), () => ponerFase(b, 'lectura'));
+    cine.reproducir(batallas[b].fin, () => ponerFase(b, 'lectura'));
   }
 
   function pintarJugadores() {
@@ -257,7 +258,7 @@ export function iniciarTele(inicial: Escena) {
 
   // ---- Checks antes de empezar: cámaras, luces, sonido y acción ----
   let sonidoListo = false;
-  const sonidos: Record<string, string> = { chkCamaras: 'whoosh', chkLuces: 'sparkle', chkSonido: 'dice', chkAccion: 'boing' };
+  const notas: Record<string, number[]> = { chkCamaras: [523, 659], chkLuces: [587, 784], chkSonido: [659, 880], chkAccion: [698, 1047] };
   function marcar(id: string, ok: boolean) {
     const li = $(id);
     if (li.classList.contains('ok') === ok) return;
@@ -265,7 +266,7 @@ export function iniciarTele(inicial: Escena) {
     li.classList.toggle('nuevo', ok);
     const todos = ['chkCamaras', 'chkLuces', 'chkSonido', 'chkAccion'].every((x) => $(x).classList.contains('ok'));
     $('todoListo').hidden = !todos;
-    if (ok && sonidoListo) playSound(todos ? 'fanfare' : sonidos[id]);
+    if (ok && sonidoListo) pitido(todos ? [523, 659, 784, 1047] : notas[id], todos ? 0.14 : 0.1);
   }
 
   // ---- Que la pantalla no se apague (sobre todo si la tele es un móvil o una tablet) ----
@@ -280,7 +281,7 @@ export function iniciarTele(inicial: Escena) {
   // Los navegadores solo dejan entrar en pantalla completa tras pulsar algo, así que la primera
   // tecla o clic en la tele la activa. El ratón se esconde si no se mueve.
   const pantallaCompleta = () => {
-    unlockAudio(); // el sonido de las cinemáticas también necesita un primer toque
+    activarSonido(); // el sonido de los vídeos también necesita un primer toque
     if (!sonidoListo) { sonidoListo = true; marcar('chkSonido', true); }
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
   };
@@ -308,7 +309,6 @@ export function iniciarTele(inicial: Escena) {
   const bucle = (ahora: number) => {
     const dt = Math.min(0.05, (ahora - antes) / 1000);
     antes = ahora;
-    cine.frame(dt);
     if (fase === 'juego') juegos[escena]?.frame(dt);
     requestAnimationFrame(bucle);
   };

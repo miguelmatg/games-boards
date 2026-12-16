@@ -33,28 +33,46 @@ export interface OpcionesDibujo {
   depurar?: boolean;
 }
 
-export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo = {}) {
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  const w = lienzo.clientWidth, h = lienzo.clientHeight;
-  if (lienzo.width !== Math.round(w * dpr) || lienzo.height !== Math.round(h * dpr)) {
-    lienzo.width = Math.round(w * dpr);
-    lienzo.height = Math.round(h * dpr);
-  }
-  const ctx = lienzo.getContext('2d')!;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
-  const k = Math.min(lienzo.width / ANCHO_REF, lienzo.height / ALTO_REF);
-  ctx.setTransform(k, 0, 0, k, (lienzo.width - ANCHO_REF * k) / 2, (lienzo.height - ALTO_REF * k) / 2);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, ANCHO_REF, ALTO_REF);
-  ctx.clip();
+/**
+ * Resolución interna del lienzo. Se pinta siempre a 1280 × 720 y el navegador lo escala a la
+ * pantalla: en un Firestick o una tele antigua, pintar a 1080p (o al doble por la densidad de
+ * píxeles) es lo que más cuesta.
+ */
+export const ANCHO_LIENZO = 1280;
+export const ALTO_LIENZO = 720;
+const K = ANCHO_LIENZO / ANCHO_REF;
 
+/** El fondo de cada sala (decorado o imagen) se pinta una vez y se guarda. */
+const fondos = new Map<DefSala, HTMLCanvasElement>();
+function fondoDeSala(sala: DefSala, p: Proyeccion) {
+  let c = fondos.get(sala);
+  if (c) return c;
+  const img = imagen(sala.fondo);
+  if (sala.fondo && !img) return undefined; // la imagen aún no ha cargado: se pinta en directo
+  c = document.createElement('canvas');
+  c.width = ANCHO_LIENZO;
+  c.height = ALTO_LIENZO;
+  const g = c.getContext('2d')!;
+  g.setTransform(K, 0, 0, K, 0, 0);
+  if (img) g.drawImage(img, 0, 0, ANCHO_REF, ALTO_REF);
+  else decorado(g, sala, p);
+  fondos.set(sala, c);
+  return c;
+}
+
+export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo = {}) {
+  if (lienzo.width !== ANCHO_LIENZO || lienzo.height !== ALTO_LIENZO) {
+    lienzo.width = ANCHO_LIENZO;
+    lienzo.height = ALTO_LIENZO;
+  }
+  const ctx = lienzo.getContext('2d', { alpha: false })!;
   const sala = m.sala, p = proyeccion(sala);
-  const fondo = imagen(sala.fondo);
-  if (fondo) ctx.drawImage(fondo, 0, 0, ANCHO_REF, ALTO_REF);
-  else decorado(ctx, sala, p);
+  const fondo = fondoDeSala(sala, p);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (fondo) ctx.drawImage(fondo, 0, 0);
+  ctx.setTransform(K, 0, 0, K, 0, 0);
+  ctx.save();
+  if (!fondo) decorado(ctx, sala, p);
 
   const cerca = m.cerca();
   // Lo plano (alfombras, casillas) va pegado al suelo, debajo de todo.

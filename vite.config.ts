@@ -7,6 +7,8 @@ const root = import.meta.dirname;
 export default defineConfig({
   base: '/games-boards/',
   build: {
+    // Navegadores de tele y Firestick (Silk) pueden ir algo atrasados.
+    target: ['es2020', 'chrome87'],
     rolldownOptions: {
       input: {
         main: resolve(root, 'index.html'),

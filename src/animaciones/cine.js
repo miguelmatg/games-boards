@@ -188,6 +188,16 @@ let AC = null, OUT = null;
 /** Toca uno de los sonidos de las cinemáticas (thud, boing, sparkle, fanfare, dice…). */
 export function playSound(name) { unlockAudio(); if (AC && SOUNDS[name]) SOUNDS[name](); }
 
+/** Para grabar a vídeo: todo lo que suena sale también por este MediaStream. */
+export function grabarAudio() {
+  unlockAudio();
+  const dest = AC.createMediaStreamDestination();
+  OUT.connect(dest);
+  return dest.stream;
+}
+/** Reloj del audio (segundos), para alinear la grabación. */
+export function relojAudio() { return AC ? AC.currentTime : 0; }
+
 export function unlockAudio() {
   try {
     if (!AC) {
@@ -744,6 +754,20 @@ export function playCinematic(canvas, cine, opts = {}) {
 
   return {
     stop() { stopped = true; cancelAnimationFrame(raf); music && music.stop(); stopSong(); },
+    // grabación a vídeo: prepara el dibujo fotograma a fotograma, sin reloj ni sonido
+    async prepararGrabacion() {
+      stopped = true; cancelAnimationFrame(raf); music && music.stop(); stopSong();
+      imgs = imgs || await preload(cine);
+      T = 0; fired.clear(); P.length = 0; st.lastShot = -1; st.titleHit = st.endHit = false;
+    },
+    // avanza el dibujo hasta el instante t (en pasos de 1/30 s) sin volver a empezar
+    avanzarHasta(t) {
+      const was = AC; AC = null; const step = 1 / 30;
+      while (T < t - 1e-6) { T += step; draw(T, step); }
+      AC = was;
+    },
+    // momento del reloj de audio en el que T = 0 (para alinear el sonido grabado)
+    inicioAudio() { return audioT0; },
     // pruebas: dibuja el instante t sin reloj ni sonido
     async seek(t) {
       stopped = true; music && music.stop();
