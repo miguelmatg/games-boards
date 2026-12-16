@@ -88,11 +88,13 @@ export const plantilla = /* html */ `
     <p id="escanerTexto">Apunta al QR del cómic</p>
     <button id="btnCerrarEscaner">✕ Cerrar</button>
   </div>
+  <div id="girar"><div class="movilGira">📱</div><p>Gira el móvil para jugar</p><button id="btnGirar">⛶ Pantalla completa y girar</button></div>
   <div id="mandoEscape" hidden>
     <header><div id="rotulo">…</div><div id="fichas"></div></header>
     <div id="avisoMovil"></div>
     <div id="mandoMaria" hidden>
-      <div id="joystick"><canvas id="minimapa"></canvas><div id="mandoBola"></div></div>
+      <div id="joystick"><canvas id="minimapa"></canvas><div id="mandoBase"><div id="mandoBola"></div></div></div>
+      <button id="btnCompleta" hidden>⛶</button>
       <p class="ayudaMapa">Arrastra el dedo para mover a María · toca lo que brilla para usarlo</p>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
       <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>

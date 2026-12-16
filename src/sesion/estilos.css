@@ -41,7 +41,7 @@ body.sin-cursor, body.sin-cursor * { cursor: none !important; }
 /* ---------- Móvil ---------- */
 #movil { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 12px;
   border-top: 8px solid var(--sala, #ffe66d); }
-#mandoEscape { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#mandoEscape { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 #espera { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 12px; }
 #esperaRol { font-size: 24px; font-weight: 900; }
 #esperaTexto { font-size: 18px; line-height: 1.4; margin: 0; }
@@ -64,11 +64,43 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #joystick { position: relative; flex: 1; min-height: 0; border-radius: 22px; background: rgba(255,255,255,.04); touch-action: none; user-select: none; -webkit-user-select: none;
   display: flex; align-items: center; justify-content: center; }
 #joystick span { opacity: .4; pointer-events: none; }
-#mandoBola { position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; border-radius: 50%;
-  transform: translate(-50%, -50%); background: var(--sala, #ffe66d); opacity: 0; pointer-events: none; transition: opacity .15s; }
-#mandoBola.activo { opacity: .55; }
+/* Joystick: aparece donde se pone el dedo; aro de base y bola que se arrastra. */
+#mandoBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.55); background: radial-gradient(circle, rgba(255,255,255,.05) 40%, rgba(255,255,255,.18));
+  box-shadow: 0 0 24px rgba(0,0,0,.35), inset 0 0 18px rgba(255,255,255,.12); opacity: 0; transform: scale(.7);
+  transition: opacity .12s, transform .12s; pointer-events: none; }
+#mandoBase.activo { opacity: 1; transform: scale(1); }
+#mandoBola { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0, var(--sala, #ffe66d) 45%, color-mix(in srgb, var(--sala, #ffe66d) 70%, #000) 100%);
+  box-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 -4px 8px rgba(0,0,0,.25); }
+#btnCompleta { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 44px; height: 44px; padding: 0; font-size: 22px;
+  background: rgba(0,0,0,.55); color: #fff; }
+#mandoMaria { position: relative; }
 #minimapa { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ayudaMapa { margin: 0; text-align: center; font-size: 13px; opacity: .6; }
+
+/* Girar el móvil: el mapa del escape room se juega en horizontal. */
+#girar { display: none; position: fixed; inset: 0; z-index: 40; background: #0b0620; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 22px; font-weight: 800; padding: 24px; }
+#girar .movilGira { font-size: 90px; animation: girar 1.8s ease-in-out infinite; }
+#girar button { padding: 14px 22px; font-size: 18px; background: #ffe66d; color: #2a0e5c; }
+@keyframes girar { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) {
+  body:has(#mandoEscape:not([hidden]) #mandoMaria:not([hidden])) #girar { display: flex; }
+}
+/* En horizontal, el mapa ocupa todo y lo demás flota encima. */
+@media (orientation: landscape) {
+  #movil:has(#mandoEscape:not([hidden]) #mandoMaria:not([hidden])) { padding: 6px; border-top-width: 0; border-left: 6px solid var(--sala, #ffe66d); }
+  #mandoEscape:has(#mandoMaria:not([hidden])) > header { position: absolute; top: 10px; left: 18px; right: 18px; z-index: 2; pointer-events: none; }
+  #mandoEscape:has(#mandoMaria:not([hidden])) #rotulo { font-size: 14px; }
+  #mandoEscape:has(#mandoMaria:not([hidden])) #rotulo small { font-size: 12px; }
+  #mandoEscape:has(#mandoMaria:not([hidden])) #avisoMovil { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
+    max-width: 75%; min-height: 0; padding: 6px 12px; border-radius: 12px; background: rgba(0,0,0,.65); pointer-events: none; }
+  #mandoEscape:has(#mandoMaria:not([hidden])) #avisoMovil:empty { display: none; }
+  #mandoMaria .ayudaMapa { display: none; }
+  #pistasMaria { position: absolute; top: 44px; right: 12px; z-index: 3; max-width: 45%; background: rgba(11,6,32,.92); border-radius: 12px; }
+  #mandoMaria #btnResolver { position: absolute; left: 12px; bottom: 12px; z-index: 3; padding: 8px 12px; }
+}
 #btnResolver { padding: 14px; font-size: 16px; background: #2bb673; color: #fff; }
 #mandoLluvia { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 #lluviaRotulo { font-weight: 800; font-size: 18px; }

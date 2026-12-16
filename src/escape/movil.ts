@@ -71,7 +71,7 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   $('btnResolverPanel').onclick = () => enviar({ t: 'resolver' });
 
   const mapa = montarMinimapa($('minimapa') as HTMLCanvasElement, (id) => { enviar({ t: 'objeto', id }); vibrar(25); });
-  addEventListener('resize', () => mapa.repintar());
+  montarHorizontal(() => mapa.repintar());
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
   montarJoystick((x, y) => enviar({ t: 'mover', x, y }), (x, y) => mapa.tocar(x, y));
 
@@ -93,8 +93,8 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
  * se pasa a `alTocar` (para usar lo que brilla en el mapa).
  */
 function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: number, y: number) => void) {
-  const zona = $('joystick'), mando = $('mandoBola');
-  const RADIO = 70, ARRASTRE = 12;
+  const zona = $('joystick'), base = $('mandoBase'), bola = $('mandoBola');
+  const RADIO = 60, ARRASTRE = 12;
   let origen: { x: number; y: number } | undefined, arrastrando = false, ultimo = 0;
   const mandar = (x: number, y: number, ya = false) => {
     const ahora = performance.now();
@@ -106,8 +106,8 @@ function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: nu
     const r = zona.getBoundingClientRect();
     origen = { x: e.clientX, y: e.clientY };
     arrastrando = false;
-    mando.style.left = `${e.clientX - r.left}px`;
-    mando.style.top = `${e.clientY - r.top}px`;
+    base.style.left = `${e.clientX - r.left}px`;
+    base.style.top = `${e.clientY - r.top}px`;
   });
   zona.addEventListener('pointermove', (e) => {
     if (!origen) return;
@@ -115,22 +115,44 @@ function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: nu
     const d = Math.hypot(dx, dy);
     if (!arrastrando && d < ARRASTRE) return;
     arrastrando = true;
-    mando.classList.add('activo');
+    base.classList.add('activo');
     if (d > RADIO) { dx *= RADIO / d; dy *= RADIO / d; }
-    mando.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    bola.style.transform = `translate(${dx}px, ${dy}px)`;
     // Arriba en la pantalla = hacia el fondo de la sala.
     mandar(dx / RADIO, -dy / RADIO);
   });
   const soltar = (e: PointerEvent) => {
     if (origen && !arrastrando && e.type === 'pointerup') alTocar(e.clientX, e.clientY);
     origen = undefined;
-    mando.style.transform = 'translate(-50%, -50%)';
-    mando.classList.remove('activo');
+    bola.style.transform = '';
+    base.classList.remove('activo');
     if (arrastrando) mandar(0, 0, true);
     arrastrando = false;
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
+}
+
+/**
+ * El mapa se juega con el móvil en horizontal y a pantalla completa. En Android, un toque pone
+ * pantalla completa y gira solo; en iPhone (que no deja) basta con girar el móvil.
+ */
+function montarHorizontal(alCambiar: () => void) {
+  const completa = async () => {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+    } catch { /* el navegador no deja: se gira a mano */ }
+  };
+  const puede = !!document.documentElement.requestFullscreen;
+  const boton = $('btnCompleta') as HTMLButtonElement;
+  const pintar = () => { boton.hidden = !puede || !!document.fullscreenElement; setTimeout(alCambiar, 50); };
+  $('btnGirar').onclick = completa;
+  $('btnGirar').hidden = !puede;
+  boton.onclick = completa;
+  document.addEventListener('fullscreenchange', pintar);
+  addEventListener('resize', pintar);
+  pintar();
 }
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
