@@ -2,7 +2,8 @@ import type { Color, DefSala, Punto } from './tipos.ts';
 
 // Las 4 habitaciones. Cada una es solo datos: para cambiar el decorado, pon `fondo` con una
 // imagen de 1920 × 1080 y ajusta `suelo` a las esquinas del suelo pintado en esa imagen.
-// Los objetos se colocan en metros sobre el suelo; los acertijos aún son placeholders.
+// Los objetos se colocan en metros sobre el suelo. Cómo se juega cada acertijo, sus soluciones y
+// sus pistas están en acertijos.ts.
 
 /** Suelo por defecto: mismo encuadre en las 4 salas mientras no haya fondos. */
 const SUELO: [Punto, Punto, Punto, Punto] = [
@@ -45,12 +46,12 @@ export const salas: Record<Color, DefSala> = {
         x: 4.5, z: 2.6, ancho: 3.2, alto: 2.0, plano: true },
       { id: 'roja-cuadros', nombre: 'Cuadros colgados', tipo: 'pista', emoji: '🖼️',
         x: 4.5, z: FONDO - 0.1, ancho: 2.2, alto: 0.8, elevacion: 1.3,
-        texto: 'Pista del orden de las casillas (pendiente).' },
+        texto: 'Cuatro cuadros.' },
       { id: 'roja-escritorio', nombre: 'Escritorio', tipo: 'pista', emoji: '🎲',
         x: 1.6, z: 4.6, ancho: 1.8, alto: 0.8, solido: true,
-        texto: 'Bajo la mesa hay un dado (pendiente).' },
+        texto: 'Bajo la mesa hay un dado.' },
       { id: 'roja-dado', nombre: 'Dado en el suelo', tipo: 'pista', emoji: '🎲',
-        x: 8.2, z: 0.9, ancho: 0.3, alto: 0.3, texto: 'Otro dado (pendiente).' },
+        x: 8.2, z: 0.9, ancho: 0.3, alto: 0.3, texto: 'Otro dado.' },
       { id: 'roja-cofre', nombre: 'Cofre con candado', tipo: 'acertijo', emoji: '🧰',
         x: 7.6, z: 4.8, ancho: 1.1, alto: 0.7, solido: true,
         requiere: ['roja-alfombra'], da: 'roja' },
@@ -78,7 +79,7 @@ export const salas: Record<Color, DefSala> = {
         requiere: ['azul-estanteria'], da: 'azul' },
       { id: 'azul-mesa', nombre: 'Mesa de lectura', tipo: 'pista', emoji: '🎲',
         x: 4.8, z: 2.4, ancho: 1.6, alto: 0.8, solido: true,
-        texto: 'Los dados marcan el orden de los libros (pendiente).' },
+        texto: 'Una nota: «Cada libro tiene un dado en el lomo. La palabra os dirá dónde buscar».' },
       puerta('verde'),
     ],
   },

@@ -1,8 +1,10 @@
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
+import { PISTAS_AYUDANTES } from './acertijos.ts';
 import { dibujar } from './dibujo.ts';
+import { htmlPanel } from './paneles.ts';
 import { Motor } from './motor.ts';
 import { seguimientoLucas } from './personajes.ts';
-import { COLORES, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El escape room en la tele: simula, pinta y manda el estado a los móviles de la sesión.
 
@@ -11,7 +13,8 @@ const $ = (id: string) => document.getElementById(id)!;
 export function crearEscapeTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
   let m = new Motor();
-  let activo = false, avisado = false, pintura = 0, depurar = false, ultimoEstado = '', envio = 0, usaTeclado = false;
+  let activo = false, avisado = false, pintura = 0, depurar = false, envio = 0, usaTeclado = false, ultimaTele = '';
+  const ultimos = new Map<string, string>();
   const enviar = (j: JugadorTele, msg: MensajeTele) => sesion.enviar(j, msg);
 
   // ---- Teclado para probar sin móvil ----
@@ -33,6 +36,45 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
     y: (teclas.has('arrowup') || teclas.has('w') ? 1 : 0) - (teclas.has('arrowdown') || teclas.has('s') ? 1 : 0),
   });
   montarAjustes();
+  // Con ?prueba en la dirección, la consola puede tocar el motor (para probar sin andar).
+  if (new URLSearchParams(location.search).has('prueba')) Object.assign(window, { motorEscape: () => m });
+
+  /**
+   * Manda a cada móvil su estado (solo si ha cambiado). Las pistas de la habitación se reparten
+   * por turnos entre los ayudantes; si no hay ayudantes, las ve la protagonista.
+   */
+  function mandarEstados() {
+    const base = m.estadoMovil();
+    pintarTele(base);
+    const pistas = m.fase === 'juego' ? PISTAS_AYUDANTES[m.sala.id] : [];
+    const jugadores = sesion.jugadores(), ayudantes = jugadores.filter((j) => j.rol === 'ayudante');
+    for (const j of jugadores) {
+      let mias: string[] = [];
+      if (!ayudantes.length && j.rol === 'protagonista') mias = pistas;
+      const k = ayudantes.indexOf(j);
+      if (k >= 0 && pistas.length)
+        mias = ayudantes.length <= pistas.length ? pistas.filter((_, i) => i % ayudantes.length === k) : [pistas[k % pistas.length]];
+      const e: EstadoMovil = { ...base, misPistas: mias }, json = JSON.stringify(e);
+      if (ultimos.get(j.id) === json) continue;
+      ultimos.set(j.id, json);
+      enviar(j, { t: 'estado', e });
+    }
+  }
+
+  /** En la tele: el panel del acertijo abierto (para que todos lo vean) y la pista general. */
+  function pintarTele(e: EstadoMovil) {
+    const clave = JSON.stringify([e.abierto, e.pista, e.fichas]);
+    if (clave === ultimaTele) return;
+    ultimaTele = clave;
+    $('pistaTele').hidden = !e.pista;
+    $('pistaTele').textContent = e.pista ?? '';
+    $('panelTele').hidden = !e.abierto;
+    if (!e.abierto) return;
+    $('panelTeleTitulo').textContent = e.abierto.nombre;
+    const cuerpo = $('panelTeleCuerpo');
+    cuerpo.innerHTML = htmlPanel(e.abierto.panel, { resuelto: e.abierto.resuelto, fichas: e.fichas, secuencia: e.abierto.secuencia });
+    cuerpo.classList.toggle('resuelto', e.abierto.resuelto);
+  }
 
   return {
     entrar() {
@@ -41,17 +83,21 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       if (m.fase === 'victoria') m = new Motor();
       if (m.fase === 'lobby') m.empezar();
       avisado = false;
-      ultimoEstado = '';
+      ultimos.clear();
+      ultimaTele = '';
     },
     salir() {
       activo = false;
       teclas.clear();
       m.entrada = { x: 0, y: 0 };
       $('ajustes').hidden = true;
+      $('panelTele').hidden = true;
+      $('pistaTele').hidden = true;
     },
     alUnirse(j) {
       // El estado solo se manda cuando cambia: al que llega se le manda ya.
-      enviar(j, { t: 'estado', e: m.estadoMovil() });
+      ultimos.delete(j.id);
+      mandarEstados();
     },
     recibir(j, dato) {
       const msg = dato as MensajeMovil;
@@ -60,6 +106,8 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       if (msg.t === 'mover') m.entrada = { x: limitar(msg.x), y: limitar(msg.y) };
       if (msg.t === 'usar') m.usar();
       if (msg.t === 'resolver') m.resolver();
+      if (msg.t === 'panel' && msg.ac && typeof msg.ac === 'object') m.accion(msg.ac);
+      if (msg.t === 'cerrar') m.cerrar();
     },
     frame(dt) {
       const tk = ejeTeclado();
@@ -73,14 +121,7 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       // Al ganar, la tele pasa a la animación de fin de batalla.
       if (m.fase === 'victoria' && !avisado) { avisado = true; sesion.terminar(); }
       envio += dt;
-      if (envio > 0.1) {
-        envio = 0;
-        const e = m.estadoMovil(), json = JSON.stringify(e);
-        if (json !== ultimoEstado) {
-          ultimoEstado = json;
-          for (const j of sesion.jugadores()) enviar(j, { t: 'estado', e });
-        }
-      }
+      if (envio > 0.1) { envio = 0; mandarEstados(); }
     },
   };
 }

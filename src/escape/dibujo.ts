@@ -76,7 +76,12 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
 
   const cerca = m.cerca();
   // Lo plano (alfombras, casillas) va pegado al suelo, debajo de todo.
-  for (const o of sala.objetos) if (o.plano) objetoPlano(ctx, p, o, o === cerca, m.resueltos.has(o.id));
+  for (const o of sala.objetos) {
+    if (!o.plano) continue;
+    if (o.id === 'roja-alfombra' && m.alfombraLevantada) casillasAlfombra(ctx, p, o, m);
+    else if (o.id === 'verde-camino') caminoVerde(ctx, p, o, m);
+    else objetoPlano(ctx, p, o, o === cerca, m.resueltos.has(o.id));
+  }
 
   // El resto, del fondo hacia delante para que lo cercano tape lo lejano.
   type Pieza = { z: number; pintar: () => void };
@@ -226,6 +231,52 @@ function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto,
     emoji(g, o.emoji, c.x, c.y, tam);
   });
   if (resaltado) cartel(ctx, o.nombre, c.x, c.y - Math.max(tam, 30) / 2 - 34, 28, '#ffe66d');
+}
+
+// ---------- Acertijos de suelo ----------
+
+const HEX: Record<string, string> = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' };
+
+/** Cuadrilátero de una celda del suelo, de (x0, z0) a (x1, z1) en metros. */
+function celda(ctx: CanvasRenderingContext2D, p: Proyeccion, x0: number, z0: number, x1: number, z1: number, relleno: string, borde?: string) {
+  ctx.fillStyle = relleno;
+  poligono(ctx, [p.aPantalla(x0, z1), p.aPantalla(x1, z1), p.aPantalla(x1, z0), p.aPantalla(x0, z0)]);
+  if (borde) { ctx.strokeStyle = borde; ctx.lineWidth = 4; ctx.stroke(); }
+}
+
+/** La alfombra levantada: 4 casillas de colores; las bien pisadas brillan. */
+function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, m: Motor) {
+  const resuelto = m.resueltos.has(o.id), x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / 2, h = o.alto / 2;
+  m.partida.casillas.forEach((c, i) => {
+    const cx = x0 + (i % 2) * w, cz = z0 + Math.floor(i / 2) * h;
+    const encendida = resuelto || m.pisadas.includes(c);
+    ctx.globalAlpha = encendida ? 1 : 0.55;
+    celda(ctx, p, cx + 0.06, cz + 0.06, cx + w - 0.06, cz + h - 0.06, HEX[c], encendida ? '#fff' : 'rgba(0,0,0,.4)');
+  });
+  ctx.globalAlpha = 1;
+}
+
+/** El camino de la habitación verde: agua y, cuando está el puzle, cuadros verdes en zigzag. */
+function caminoVerde(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, m: Motor) {
+  const abierto = m.resueltos.has('verde-puzle'), camino = m.partida.camino;
+  const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / 3, h = o.alto / camino.length;
+  celda(ctx, p, x0, z0, x0 + o.ancho, z0 + o.alto, '#2f8fd0', 'rgba(0,0,0,.35)');
+  if (!abierto) return;
+  camino.forEach((col, fila) => {
+    const cx = x0 + col * w, cz = z0 + fila * h;
+    celda(ctx, p, cx + 0.05, cz + 0.04, cx + w - 0.05, cz + h - 0.04, '#4ad66d', '#1d6b3a');
+  });
+  // La ficha verde espera al final del camino.
+  if (!m.resueltos.has(o.id)) {
+    const q = p.aPantalla(x0 + camino[camino.length - 1] * w + w / 2, z0 + o.alto - h / 2);
+    ctx.beginPath();
+    ctx.arc(q.x, q.y - 30, 26, 0, Math.PI * 2);
+    ctx.fillStyle = HEX.verde;
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+  }
 }
 
 function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resaltado: boolean, resuelto: boolean) {
