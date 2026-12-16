@@ -17,6 +17,9 @@ const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } 
 
 export function iniciarMovil(quiere?: Escena) {
   $('movil').hidden = false;
+  // Sin zoom: Safari de iPhone no hace caso a user-scalable=no. El doble toque lo quita
+  // touch-action: manipulation (en el CSS) sin frenar los toques rápidos; aquí, el pellizco.
+  for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   // El máster entra una vez con ?master en la dirección; el móvil lo recuerda.
   if (new URLSearchParams(location.search).has('master')) guardar('master', '1');
   const esMaster = leer('master') === '1';

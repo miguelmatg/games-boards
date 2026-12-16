@@ -1,28 +1,19 @@
-import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const root = import.meta.dirname;
 
 /**
- * Versión que se ve abajo a la izquierda: commit y hora de la compilación (hora de España).
- * Sirve para saber si la tele o el móvil ya tienen lo último o se han quedado con la caché.
+ * Versión que se ve abajo a la izquierda: el número de package.json, que sube release-please al
+ * fusionar su PR de versión. Sirve para saber si la tele o el móvil ya tienen lo último.
  */
-function version() {
-  let commit = (process.env.GITHUB_SHA ?? '').slice(0, 7);
-  if (!commit) {
-    try { commit = execSync('git rev-parse --short=7 HEAD', { cwd: root }).toString().trim(); } catch { commit = 'local'; }
-  }
-  const hora = new Intl.DateTimeFormat('es-ES', {
-    timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-  }).format(new Date());
-  return `${commit} · ${hora}`;
-}
+const version = (JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { version: string }).version;
 
 // Las rutas /1/ a /4/ van impresas en los QR del cómic: no se cambian (ADR-0002).
 export default defineConfig({
   base: '/games-boards/',
-  define: { __VERSION__: JSON.stringify(version()) },
+  define: { __VERSION__: JSON.stringify(version) },
   build: {
     // Navegadores de tele y Firestick (Silk) pueden ir algo atrasados.
     target: ['es2020', 'chrome87'],

@@ -4,7 +4,7 @@ import { htmlPanel } from './paneles.ts';
 import { COLORES, type AccionMaster, type Color, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El mando del escape room en el móvil, en vertical.
-// - Protagonista: joystick en toda la zona y botón «✋ …» solo cuando tiene algo al lado.
+// - Protagonista: arrastra en cualquier sitio para mover a María y toca para usar lo que tenga delante.
 //   Al usar un acertijo o una pista, lo ve en un panel (con imágenes, sin explicaciones).
 // - Ayudante: ve las pistas que el máster le manda solo a él.
 // - Máster: ve todos los acertijos con su solución y sus pistas, y decide cuándo darlas.
@@ -31,11 +31,8 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
   function pintar(e: EstadoMovil) {
     cabecera(e.sala, e.salaNombre, e.color, e.fichas);
     $('avisoMovil').textContent = e.mensaje;
-    const usar = $('btnUsar');
-    usar.hidden = !e.cerca;
-    if (e.cerca) usar.textContent = `✋ ${e.cerca.nombre}`;
     // El botón de resolver es solo para probar: sale con ?prueba en la dirección.
-    $('btnResolver').hidden = !PRUEBA || !e.cerca?.resoluble;
+    $('btnResolver').hidden = !PRUEBA || !e.resoluble;
 
     // Panel del acertijo (solo la protagonista). Se rehace solo si cambia, para no cortar el rascado.
     const abierto = rol === 'protagonista' ? e.abierto : undefined;
@@ -171,9 +168,9 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
   });
   $('btnCerrarPanel').onclick = () => enviar({ t: 'cerrar' });
   $('btnResolverPanel').onclick = () => enviar({ t: 'resolver' });
-  $('btnUsar').onclick = () => { enviar({ t: 'usar' }); vibrar(25); };
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
-  montarJoystick((x, y) => enviar({ t: 'mover', x, y }));
+  // Arrastrar mueve a María; un toque en cualquier sitio usa lo que tenga delante (si hay algo).
+  montarJoystick((x, y) => enviar({ t: 'mover', x, y }), () => { enviar({ t: 'usar' }); vibrar(25); });
 
   return {
     rol(r: Rol | null) {
@@ -192,8 +189,8 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
   };
 }
 
-/** Joystick que aparece donde se pone el dedo: al arrastrar mueve a María. */
-function montarJoystick(alMover: (x: number, y: number) => void) {
+/** Joystick que aparece donde se pone el dedo: al arrastrar mueve a María. Un toque sin arrastrar es `alTocar`. */
+function montarJoystick(alMover: (x: number, y: number) => void, alTocar: () => void) {
   const zona = $('joystick'), base = $('mandoBase'), bola = $('mandoBola');
   const RADIO = 60, ARRASTRE = 12;
   let origen: { x: number; y: number } | undefined, arrastrando = false, ultimo = 0;
@@ -222,7 +219,8 @@ function montarJoystick(alMover: (x: number, y: number) => void) {
     // Arriba en la pantalla = hacia el fondo de la sala.
     mandar(dx / RADIO, -dy / RADIO);
   });
-  const soltar = () => {
+  const soltar = (e: PointerEvent) => {
+    if (origen && !arrastrando && e.type === 'pointerup') alTocar();
     origen = undefined;
     bola.style.transform = '';
     base.classList.remove('activo');
