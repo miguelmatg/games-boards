@@ -58,8 +58,13 @@ export const plantilla = /* html */ `
     <div class="grande">🎲</div>
     <b>¡Únete al tablero de María!</b>
     <input id="nombre" placeholder="Tu nombre" maxlength="14" autocomplete="off" />
-    <input id="codigo" placeholder="Código de la tele" maxlength="6" autocomplete="off" autocapitalize="characters" />
-    <small id="codigoAyuda" class="tenue">Está en la tele, debajo del QR. Si escaneas el QR de la tele, se pone solo.</small>
+    <label class="codigoTitulo" for="codigo">Código de la tele</label>
+    <div class="codigoCajas">
+      <input id="codigo" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-label="Código de la tele" />
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <button id="btnEscanearTele" class="secundario">📷 Escanear el QR de la tele</button>
+    <small id="codigoAyuda" class="tenue">El código sale en la tele, debajo del QR.</small>
     <button id="btnUnirme">Unirme</button>
     <a id="soyTele" href="?tele">📺 ¿Esta pantalla es la tele? Ábrela aquí</a>
   </div>

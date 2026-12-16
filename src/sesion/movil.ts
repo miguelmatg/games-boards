@@ -38,8 +38,28 @@ export function iniciarMovil(quiere?: Escena) {
 
   const nombre = $('nombre') as HTMLInputElement, codigo = $('codigo') as HTMLInputElement;
   nombre.value = leer('nombre');
+  // El código se escribe en 6 casillas: un solo campo (para poder pegarlo) pintado encima de ellas.
+  const casillas = [...document.querySelectorAll<HTMLElement>('.codigoCajas span')];
+  const pintarCodigo = () => {
+    codigo.value = codigo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const v = codigo.value, activo = document.activeElement === codigo;
+    casillas.forEach((c, i) => {
+      c.textContent = v[i] ?? '';
+      c.classList.toggle('llena', !!v[i]);
+      c.classList.toggle('actual', activo && i === Math.min(v.length, 5));
+    });
+    document.querySelector('.codigoCajas')!.classList.toggle('mal', v.length === 6 && !limpiarCodigo(v));
+  };
   codigo.value = sala;
-  codigo.oninput = () => (codigo.value = codigo.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  for (const ev of ['input', 'focus', 'blur']) codigo.addEventListener(ev, pintarCodigo);
+  pintarCodigo();
+  $('btnEscanearTele').onclick = () => abrirEscaner(null, (c) => {
+    codigo.value = c;
+    pintarCodigo();
+    // Con nombre y código, entra solo.
+    if (nombre.value.trim()) $('btnUnirme').click();
+    else nombre.focus();
+  });
   $('btnUnirme').onclick = () => {
     const n = nombre.value.trim(), c = limpiarCodigo(codigo.value);
     if (!n) return nombre.focus();
