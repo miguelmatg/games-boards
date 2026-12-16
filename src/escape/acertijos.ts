@@ -16,8 +16,18 @@ export const COLOR_HEX: Record<Color, string> = { roja: '#e63946', azul: '#2a7de
 // Los números, órdenes y el camino cambian en cada partida nueva (si se reinicia, hay que volver a
 // pensar). La palabra CUADRO es fija porque es la que lleva al cuadro de la habitación azul.
 
-/** Orden de los colores alrededor del tablero de parchís (llaves, puzle de la pared y tablero). */
+/** Orden de los colores alrededor del tablero de parchís clásico, en el sentido de las agujas del reloj. */
 export const ORDEN_PARCHIS: Color[] = ['amarilla', 'azul', 'roja', 'verde'];
+
+/**
+ * Los acertijos de ordenar colores (llaves y puzle de la pared) siguen una misma regla:
+ * se empieza por el color de la habitación y se da la vuelta al parchís como marca el reloj de
+ * la pared, que va hacia atrás (al revés que las agujas del reloj).
+ */
+export function ordenAlReves(desde: Color): Color[] {
+  const al = [...ORDEN_PARCHIS].reverse(), i = al.indexOf(desde);
+  return [...al.slice(i), ...al.slice(0, i)];
+}
 
 /** Azul: la palabra de los libros; cada letra lleva en el lomo el dado de su posición. */
 export const PALABRA = 'CUADRO';
@@ -107,9 +117,9 @@ export function pistasDe(id: string, p: Partida): string[] {
     'roja-cofre': ['Hay dos dados escondidos en la habitación.', 'En un dado, las caras de arriba y de abajo siempre suman 7.', 'Candado: dado de la mesa, su cara de abajo, dado del suelo, su cara de abajo.', `Código: ${codigoCofre(p).join(' ')}.`],
     'azul-estanteria': ['Fijaos en el lomo de los libros.', 'Cada libro tiene un dado: ordenadlos del 1 al 6.', `La palabra es ${PALABRA}.`],
     'azul-cuadro': ['La palabra de los libros dice dónde mirar.', 'Los dados del cuadro están unidos: al girar uno, gira también el de su derecha.', `Empezad por la izquierda y poned cada dado en ${ICONO} antes de pasar al siguiente.`],
-    'verde-puzle': ['Es un tablero de parchís visto desde arriba.', 'Toca una pieza y luego otra para cambiarlas de sitio. La meta 🏁 va en el centro y las blancas forman una cruz.', 'Los colores van en las esquinas: el amarillo enfrente del rojo y el azul enfrente del verde.'],
+    'verde-puzle': ['Es un tablero de parchís visto desde arriba.', 'Toca una pieza y luego otra para cambiarlas de sitio. La meta 🏁 va en el centro y las blancas forman una cruz.', '¿Habéis visto el reloj? Va hacia atrás.', 'Empezad por el color de esta habitación arriba a la izquierda y seguid las esquinas al revés que las agujas del reloj.', `Esquinas: ${nombres(ordenAlReves('verde'))}, empezando arriba a la izquierda y bajando por la izquierda.`],
     'verde-camino': ['No todo el suelo aguanta.', 'Solo se pisan los cuadros verdes.', 'Id despacio: el camino va en zigzag.'],
-    'amarilla-llaves': ['Las llaves tienen los colores del parchís.', 'Van en el orden de los colores alrededor del tablero.', `${nombres(ORDEN_PARCHIS)}.`],
+    'amarilla-llaves': ['Las llaves tienen los colores del parchís.', '¿Habéis visto el reloj? Va hacia atrás, como en la habitación verde.', 'Empezad por el color de esta habitación y dad la vuelta al parchís al revés que las agujas del reloj.', `${nombres(ordenAlReves('amarilla'))}.`],
     'amarilla-rascar': ['La moneda sirve para algo de esta habitación.', 'Hay un cuadro con una esquina negra: rascadla.'],
     'amarilla-caja': ['Los números del cuadro rascado sirven para algo.', `Pulsad ${p.secuencia.join(', ')}.`],
     tablero: ['Cada ficha tiene su casa.', 'Cada ficha va a la casa de su color.'],
@@ -125,9 +135,9 @@ export function solucion(id: string, p: Partida): string {
     'roja-cofre': `${codigoCofre(p).join(' ')} (mesa ${p.dadoMesa}, suelo ${p.dadoSuelo})`,
     'azul-estanteria': PALABRA,
     'azul-cuadro': `Todos en ${ICONO}, de izquierda a derecha`,
-    'verde-puzle': 'Meta en el centro, blancas en cruz y colores en las esquinas, amarillo frente a rojo y azul frente a verde (p. ej. amarillo ↖ azul ↗ rojo ↘ verde ↙; vale girado o en espejo)',
+    'verde-puzle': 'Meta en el centro, blancas en cruz; esquinas verde ↖, rojo ↙, azul ↘, amarillo ↗',
     'verde-camino': `De delante al fondo: ${cols}`,
-    'amarilla-llaves': nombres(ORDEN_PARCHIS),
+    'amarilla-llaves': nombres(ordenAlReves('amarilla')),
     'amarilla-rascar': `Rascar la esquina: sale ${p.secuencia.join(' ')}`,
     'amarilla-caja': p.secuencia.join(' '),
     tablero: 'Cada ficha en la casa de su color',
@@ -221,15 +231,13 @@ function puzleSolucion(): Pieza[] {
 }
 
 /**
- * El puzle está bien si la meta va en el centro, las blancas en cruz y los colores en las esquinas
- * en el orden del parchís. Vale girado o en espejo: sin un tablero de referencia en la sala, no hay
- * forma de saber qué color va arriba, solo cuál va enfrente de cuál.
+ * El puzle está bien con la meta en el centro, las blancas en cruz y las esquinas empezando por
+ * el verde (el color de la sala) arriba a la izquierda y siguiendo al revés que las agujas del
+ * reloj (como el reloj de la pared): ↖ ↙ ↘ ↗. Es el tablero clásico, con el verde arriba.
  */
 function puzleBueno(ks: string[]) {
   if (ks[4] !== 'meta' || [1, 3, 5, 7].some((i) => ks[i] !== 'cruz')) return false;
-  const esquinas = [0, 2, 8, 6].map((i) => ks[i]).join(); // en el sentido de las agujas del reloj
-  const giros = (o: string[]) => o.map((_, i) => [...o.slice(i), ...o.slice(0, i)].join());
-  return [...giros(ORDEN_PARCHIS), ...giros([...ORDEN_PARCHIS].reverse())].includes(esquinas);
+  return [0, 6, 8, 2].map((i) => ks[i]).join() === ordenAlReves('verde').join();
 }
 
 /** Casas del tablero final, en el mismo orden que el puzle: arriba-izq, arriba-der, abajo-der, abajo-izq. */
@@ -288,7 +296,7 @@ export function aplicar(id: string, p: Panel, ac: AccionPanel, fichas: Color[], 
 function ordenBueno(id: string, piezas: Pieza[]) {
   const ks = piezas.map((x) => x.k);
   if (id === 'azul-estanteria') return ks.join('') === PALABRA;
-  if (id === 'amarilla-llaves') return ks.join() === ORDEN_PARCHIS.join();
+  if (id === 'amarilla-llaves') return ks.join() === ordenAlReves('amarilla').join();
   if (id === 'verde-puzle') return puzleBueno(ks);
   return false;
 }

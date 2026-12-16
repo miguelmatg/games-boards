@@ -99,6 +99,9 @@ export const salas: Record<Color, DefSala> = {
     objetos: [
       { id: 'verde-puzle', nombre: 'Puzle de la pared', tipo: 'acertijo', emoji: '🧩',
         x: 2.4, z: FONDO - 0.1, ancho: 1.8, alto: 1.2, elevacion: 1.0 },
+      // Reloj que va hacia atrás: los colores se ordenan al revés que las agujas del reloj.
+      { id: 'verde-reloj', nombre: 'Reloj de pared', tipo: 'decorado', emoji: '🕰️', reloj: true,
+        x: 4.6, z: FONDO - 0.1, ancho: 0.9, alto: 0.9, elevacion: 1.7 },
       { id: 'verde-camino', nombre: 'Camino de cuadros verdes', tipo: 'acertijo', emoji: '🟩',
         x: 6.0, z: 2.8, ancho: 3.0, alto: 3.4, plano: true,
         requiere: ['verde-puzle'], da: 'verde' },
@@ -120,6 +123,9 @@ export const salas: Record<Color, DefSala> = {
     fondoM: FONDO,
     inicio: { x: 0.9, z: 3.2 },
     objetos: [
+      // Reloj que va hacia atrás: los colores se ordenan al revés que las agujas del reloj.
+      { id: 'amarilla-reloj', nombre: 'Reloj de pared', tipo: 'decorado', emoji: '🕰️', reloj: true,
+        x: 2.6, z: FONDO - 0.1, ancho: 0.9, alto: 0.9, elevacion: 1.7 },
       { id: 'amarilla-llaves', nombre: 'Cuatro llaves', tipo: 'acertijo', emoji: '🗝️',
         x: 2.2, z: 4.4, ancho: 1.2, alto: 1.0, solido: true },
       { id: 'amarilla-rascar', nombre: 'Cuadro con esquina negra', tipo: 'acertijo', emoji: '🪙',
