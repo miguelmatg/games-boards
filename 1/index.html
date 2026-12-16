@@ -4,59 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <meta name="robots" content="noindex" />
-    <title>Batalla 1 · Escape room</title>
-    <script type="module" src="/src/escape/main.ts"></script>
+    <meta name="theme-color" content="#0b0620" />
+    <title>Batalla 1</title>
+    <script type="module" src="/src/sesion/main.ts"></script>
   </head>
-  <body data-batalla="1" data-sala-fija="comic-maria-batalla-1">
-    <!-- En un ordenador se elige qué es; en el móvil se entra directamente como jugador -->
-    <div id="elegir" hidden>
-      <div class="grande">🔑</div>
-      <b>Batalla 1 · Escape room</b>
-      <button id="btnSoyTele">📺 Esta pantalla es la tele</button>
-      <button id="btnSoyJugador" class="secundario">📱 Unirme como jugador</button>
-    </div>
-
-    <!-- Tele / portátil: escena + QR -->
-    <div id="tele" hidden>
-      <canvas id="lienzo"></canvas>
-      <div id="panel" class="grande">
-        <b>📱 Escanea para unirte</b>
-        <div id="qr">Creando sala…</div>
-        <div id="url"></div>
-        <div id="aviso"></div>
-        <div id="estado">Conectando…</div>
-        <ul id="jugadores"></ul>
-        <button id="btnEmpezar">▶ Empezar</button>
-        <p class="ayuda">Sin móvil: flechas o WASD para mover, E para usar, R para resolver (prueba),
-          1–4 para saltar de sala, T para ajustar a Lucas, Mayús+D para depurar.</p>
-      </div>
-      <div id="ajustes" hidden></div>
-    </div>
-
-    <!-- Móvil: mando -->
-    <div id="movil" hidden>
-      <div id="entrar">
-        <div class="grande">🔑</div>
-        <b>¡Únete al escape room!</b>
-        <input id="nombre" placeholder="Tu nombre" maxlength="14" autocomplete="off" />
-        <button id="btnUnirme">Unirme</button>
-        <div id="estadoMovil"></div>
-      </div>
-      <header>
-        <div id="rotulo">…</div>
-        <div id="fichas"></div>
-      </header>
-      <div id="avisoMovil"></div>
-      <div id="mandoMaria" hidden>
-        <div id="joystick"><div id="mandoBola"></div><span>Arrastra para mover a María</span></div>
-        <button id="btnUsar" disabled>✋ Acércate a algo</button>
-        <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
-      </div>
-      <div id="mandoAyuda" hidden>
-        <p>Mira la tele y ayuda a María hablando.</p>
-        <p class="tenue">Las ayudas desde el móvil están por decidir.</p>
-      </div>
-      <button id="btnEmpezarMovil" hidden>▶ ¡Empezar!</button>
-    </div>
+  <body data-batalla="1">
+    <noscript>Esta página necesita JavaScript.</noscript>
   </body>
 </html>

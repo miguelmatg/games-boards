@@ -1,0 +1,75 @@
+// Pantallas de la tele y del móvil. Es la misma en la página principal y en /1/ a /4/:
+// cada una solo cambia en qué escena empieza.
+
+export const plantilla = /* html */ `
+<!-- En un ordenador que abre una batalla directamente se elige qué es -->
+<div id="elegir" hidden>
+  <div class="grande">🎲</div>
+  <b id="elegirTitulo"></b>
+  <button id="btnSoyTele">📺 Esta pantalla es la tele</button>
+  <button id="btnSoyJugador" class="secundario">📱 Unirme como jugador</button>
+</div>
+
+<!-- ===== Tele ===== -->
+<div id="tele" hidden>
+  <canvas id="lienzo" hidden></canvas>
+  <section id="inicio">
+    <h1>🎲 El tablero de María</h1>
+    <div class="cols">
+      <div id="qrGrande" class="qr">Preparando…</div>
+      <div class="texto">
+        <p class="paso"><b>1.</b> Escanead este QR con el móvil para uniros y elegid quién es la protagonista.</p>
+        <p class="paso"><b>2.</b> ⭐ Protagonista: cuando el cómic lo diga, escanea su QR y la tele irá sola a la batalla.</p>
+        <p id="avisoHost" class="tenue" hidden>Esta pantalla hace de tele: déjala encendida y con esta página delante.</p>
+        <ul id="jugadores"></ul>
+        <p id="url" class="tenue"></p>
+        <p id="estado" class="tenue">Conectando…</p>
+        <p id="aviso"></p>
+      </div>
+    </div>
+  </section>
+  <section id="cartel" hidden></section>
+  <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><span id="cuantos"></span></aside>
+  <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa</button>
+  <div id="ajustes" hidden></div>
+</div>
+
+<!-- ===== Móvil ===== -->
+<div id="movil" hidden>
+  <div id="entrar" hidden>
+    <div class="grande">🎲</div>
+    <b>¡Únete al tablero de María!</b>
+    <input id="nombre" placeholder="Tu nombre" maxlength="14" autocomplete="off" />
+    <button id="btnUnirme">Unirme</button>
+    <a id="soyTele" href="?tele">📺 ¿Esta pantalla es la tele? Ábrela aquí</a>
+  </div>
+  <div id="rolElegir" hidden>
+    <b id="rolSaludo"></b>
+    <button id="btnProta">⭐ Protagonista<small id="protaNota"></small></button>
+    <button id="btnAyudante">🤝 Ayudante<small>Ayuda a la protagonista a resolver los acertijos</small></button>
+  </div>
+  <div id="espera" hidden>
+    <div id="esperaRol"></div>
+    <p id="esperaTexto"></p>
+    <div id="elegirBatalla" hidden>
+      <p class="tenue">O elige a mano a dónde va la tele:</p>
+      <button data-b="0">🏠</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button>
+    </div>
+    <button id="cambiarRol" class="enlace">Cambiar de rol</button>
+    <button id="cambiarNombre" class="enlace">Cambiar de nombre</button>
+  </div>
+  <div id="mandoEscape" hidden>
+    <header><div id="rotulo">…</div><div id="fichas"></div></header>
+    <div id="avisoMovil"></div>
+    <div id="mandoMaria" hidden>
+      <div id="joystick"><div id="mandoBola"></div><span>Arrastra para mover a María</span></div>
+      <button id="btnUsar" disabled>✋ Acércate a algo</button>
+      <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
+    </div>
+    <div id="mandoAyuda" hidden>
+      <p>Mira la tele y ayuda a María hablando.</p>
+      <p class="tenue">Las ayudas desde el móvil están por decidir.</p>
+    </div>
+  </div>
+</div>
+`;
