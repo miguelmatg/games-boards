@@ -10,21 +10,27 @@ import type { PeerOptions } from 'peerjs';
 /** Nombre fijo de la sala de la tele en el servidor de PeerJS. */
 export const SALA_TELE = 'comic-maria-tele';
 
-export type Rol = 'maria' | 'ayudante';
+/** La protagonista (una sola) mueve a María y decide a qué batalla va la tele. */
+export type Rol = 'protagonista' | 'ayudante';
 
 /** 0 = pantalla de inicio; 1–4 = batallas. */
 export type Escena = 0 | 1 | 2 | 3 | 4;
 
 export type MsgMovil =
   /** Al entrar. `id` es fijo por móvil (localStorage) para reconocerlo si vuelve a entrar. */
-  | { t: 'hola'; id: string; n: string; quiere?: Escena }
+  | { t: 'hola'; id: string; n: string; r?: Rol; quiere?: Escena }
+  /** Cada jugador elige su rol. */
+  | { t: 'elegir'; r: Rol }
   /** María pide ir a una escena. */
   | { t: 'ir'; b: Escena }
   /** Mensaje para el juego de la escena actual. */
   | { t: 'juego'; m: unknown };
 
 export type MsgTele =
-  | { t: 'rol'; r: Rol }
+  /** El rol de este móvil; null si aún no ha elegido. */
+  | { t: 'rol'; r: Rol | null }
+  /** Quién es la protagonista ahora (null si nadie), para saber si se puede elegir. */
+  | { t: 'protagonista'; n: string | null }
   | { t: 'escena'; b: Escena }
   /** Este móvil ha vuelto a entrar desde otra pestaña: la antigua se queda quieta. */
   | { t: 'fuera' }

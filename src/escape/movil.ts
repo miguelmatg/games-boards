@@ -13,7 +13,7 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
 
   function pintar(e: EstadoMovil) {
     document.body.style.setProperty('--sala', e.color);
-    $('rotulo').innerHTML = `${rol === 'maria' ? '⭐ Eres María' : '🤝 Ayudante'}<small>${e.salaNombre}</small>`;
+    $('rotulo').innerHTML = `${rol === 'protagonista' ? '⭐ Protagonista' : '🤝 Ayudante'}<small>${e.salaNombre}</small>`;
     $('fichas').innerHTML = COLORES.map((c) =>
       `<span style="--c:${COLOR_FICHA[c]}" class="${e.fichas.includes(c) ? 'tiene' : ''}"></span>`).join('');
     $('avisoMovil').textContent = e.mensaje;
@@ -29,9 +29,9 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   montarJoystick((x, y) => enviar({ t: 'mover', x, y }));
 
   return {
-    rol(r: Rol) {
-      rol = r;
-      $('mandoMaria').hidden = r !== 'maria';
+    rol(r: Rol | null) {
+      rol = r ?? undefined;
+      $('mandoMaria').hidden = r !== 'protagonista';
       $('mandoAyuda').hidden = r !== 'ayudante';
       if (ultimo) pintar(ultimo);
     },

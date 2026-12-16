@@ -54,8 +54,8 @@ export function crearEscapeTele(sesion: Sesion, op: { textoFinal?: string } = {}
     },
     recibir(j, dato) {
       const msg = dato as MensajeMovil;
-      // Por ahora solo María mueve y toca. Las ayudas de los demás están por decidir.
-      if (j.rol !== 'maria') return;
+      // Por ahora solo la protagonista mueve a María y toca. Las ayudas de los demás están por decidir.
+      if (j.rol !== 'protagonista') return;
       if (msg.t === 'mover') m.entrada = { x: limitar(msg.x), y: limitar(msg.y) };
       if (msg.t === 'usar') m.usar();
       if (msg.t === 'resolver') m.resolver();

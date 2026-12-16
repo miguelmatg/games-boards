@@ -18,8 +18,9 @@ export const plantilla = /* html */ `
     <div class="cols">
       <div id="qrGrande" class="qr">Preparando…</div>
       <div class="texto">
-        <p class="paso"><b>1.</b> Escanead este QR con el móvil para uniros.</p>
-        <p class="paso"><b>2.</b> ⭐ María: cuando el cómic lo diga, escanea su QR y la tele irá sola a la batalla.</p>
+        <p class="paso"><b>1.</b> Escanead este QR con el móvil para uniros y elegid quién es la protagonista.</p>
+        <p class="paso"><b>2.</b> ⭐ Protagonista: cuando el cómic lo diga, escanea su QR y la tele irá sola a la batalla.</p>
+        <p id="avisoHost" class="tenue" hidden>Esta pantalla hace de tele: déjala encendida y con esta página delante.</p>
         <ul id="jugadores"></ul>
         <p id="url" class="tenue"></p>
         <p id="estado" class="tenue">Conectando…</p>
@@ -42,6 +43,11 @@ export const plantilla = /* html */ `
     <button id="btnUnirme">Unirme</button>
     <a id="soyTele" href="?tele">📺 ¿Esta pantalla es la tele? Ábrela aquí</a>
   </div>
+  <div id="rolElegir" hidden>
+    <b id="rolSaludo"></b>
+    <button id="btnProta">⭐ Protagonista<small id="protaNota"></small></button>
+    <button id="btnAyudante">🤝 Ayudante<small>Ayuda a la protagonista a resolver los acertijos</small></button>
+  </div>
   <div id="espera" hidden>
     <div id="esperaRol"></div>
     <p id="esperaTexto"></p>
@@ -49,6 +55,7 @@ export const plantilla = /* html */ `
       <p class="tenue">O elige a mano a dónde va la tele:</p>
       <button data-b="0">🏠</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button>
     </div>
+    <button id="cambiarRol" class="enlace">Cambiar de rol</button>
     <button id="cambiarNombre" class="enlace">Cambiar de nombre</button>
   </div>
   <div id="mandoEscape" hidden>

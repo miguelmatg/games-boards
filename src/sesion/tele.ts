@@ -11,7 +11,9 @@ export interface JugadorTele {
   id: string;
   conn: DataConnection;
   nombre: string;
-  rol: Rol;
+  rol: Rol | null;
+  /** Batalla del QR que escaneó antes de elegir rol: se va allí si elige protagonista. */
+  quiere?: Escena;
 }
 
 /** Lo que una batalla puede hacer con la sesión. */
@@ -36,6 +38,8 @@ export function iniciarTele(inicial: Escena) {
   $('tele').hidden = false;
   document.body.classList.add('es-tele');
   const jugadores = new Map<string, JugadorTele>();
+  /** Rol de quien se fue, por si vuelve a entrar (se le cae la conexión, recarga…). */
+  const recordados = new Map<string, Rol>();
   const enviarTele = (j: JugadorTele, m: MsgTele) => j.conn.open && j.conn.send(m);
 
   const sesion: Sesion = {
@@ -105,39 +109,59 @@ export function iniciarTele(inicial: Escena) {
       j.conn = conn;
       j.nombre = nombre;
     } else {
-      const hayMaria = [...jugadores.values()].some((x) => x.rol === 'maria');
-      j = { id, conn, nombre, rol: hayMaria ? 'ayudante' : 'maria' };
+      j = { id, conn, nombre, rol: null };
       jugadores.set(id, j);
+      // Vuelve con el rol que tenía o el que eligió la última vez, si sigue libre.
+      const r = recordados.get(id) ?? (m.r === 'protagonista' || m.r === 'ayudante' ? m.r : null);
+      if (r && (r === 'ayudante' || !protagonista())) j.rol = r;
     }
-    // Quien entra llamándose María es la protagonista, aunque otro haya entrado antes.
-    if (esMaria(nombre) && j.rol !== 'maria') {
-      for (const otro of jugadores.values()) if (otro.rol === 'maria') cambiarRol(otro, 'ayudante');
-      j.rol = 'maria';
-    }
+    if (esEscena(m.quiere) && m.quiere !== 0) j.quiere = m.quiere;
     enviarTele(j, { t: 'rol', r: j.rol });
-    if (j.rol === 'maria' && esEscena(m.quiere) && m.quiere !== escena) irA(m.quiere);
-    else enviarTele(j, { t: 'escena', b: escena ?? 0 });
+    enviarTele(j, { t: 'protagonista', n: protagonista()?.nombre ?? null });
+    enviarTele(j, { t: 'escena', b: escena ?? 0 });
     if (escena !== undefined) juegos[escena]?.alUnirse(j);
+    if (j.rol) alElegir(j);
     pintarJugadores();
     return j;
   }
 
-  function cambiarRol(j: JugadorTele, r: Rol) {
+  const protagonista = () => [...jugadores.values()].find((x) => x.rol === 'protagonista');
+
+  /** Cambia el rol de un jugador. Solo puede haber una protagonista. */
+  function elegir(j: JugadorTele, r: Rol) {
+    const otra = protagonista();
+    if (r === 'protagonista' && otra && otra !== j) {
+      enviarTele(j, { t: 'rol', r: j.rol }); // ocupado: se queda como estaba
+      return;
+    }
     j.rol = r;
     enviarTele(j, { t: 'rol', r });
+    avisarProtagonista();
+    alElegir(j);
+    pintarJugadores();
   }
+
+  /** Si la protagonista llegó desde el QR de una batalla, la tele va allí. */
+  function alElegir(j: JugadorTele) {
+    if (j.rol === 'protagonista' && j.quiere !== undefined) irA(j.quiere);
+    j.quiere = undefined;
+  }
+
+  const avisarProtagonista = () => {
+    const n = protagonista()?.nombre ?? null;
+    for (const x of jugadores.values()) enviarTele(x, { t: 'protagonista', n });
+  };
 
   function salir(j: JugadorTele) {
     jugadores.delete(j.id);
-    if (j.rol === 'maria') {
-      const siguiente = jugadores.values().next().value;
-      if (siguiente) cambiarRol(siguiente, 'maria');
-    }
+    if (j.rol) recordados.set(j.id, j.rol);
+    if (j.rol === 'protagonista') avisarProtagonista();
     pintarJugadores();
   }
 
   function recibir(j: JugadorTele, m: MsgMovil) {
-    if (m.t === 'ir' && j.rol === 'maria' && esEscena(m.b)) irA(m.b);
+    if (m.t === 'elegir' && (m.r === 'protagonista' || m.r === 'ayudante')) elegir(j, m.r);
+    if (m.t === 'ir' && j.rol === 'protagonista' && esEscena(m.b)) irA(m.b);
     if (m.t === 'juego' && escena !== undefined) juegos[escena]?.recibir(j, m.m);
   }
 
@@ -166,10 +190,18 @@ export function iniciarTele(inicial: Escena) {
   function pintarJugadores() {
     const lista = [...jugadores.values()];
     $('jugadores').innerHTML =
-      lista.map((j) => `<li>${j.rol === 'maria' ? '⭐' : '🤝'} ${escapar(j.nombre)}</li>`).join('') ||
+      lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
       '<li class="tenue">Nadie conectado aún</li>';
     $('cuantos').textContent = lista.length === 1 ? '1 jugador' : `${lista.length} jugadores`;
   }
+
+  // ---- Que la pantalla no se apague (sobre todo si la tele es un móvil o una tablet) ----
+  const mantenerEncendida = () => {
+    if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {});
+  };
+  mantenerEncendida();
+  document.addEventListener('visibilitychange', mantenerEncendida);
+  $('avisoHost').hidden = !matchMedia('(pointer: coarse)').matches;
 
   // ---- Pantalla completa ----
   // Los navegadores solo dejan entrar en pantalla completa tras pulsar algo, así que la primera
@@ -200,5 +232,4 @@ export function iniciarTele(inicial: Escena) {
   requestAnimationFrame(bucle);
 }
 
-const esMaria = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase() === 'maria';
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

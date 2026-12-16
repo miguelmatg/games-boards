@@ -35,10 +35,12 @@ optimizadas de `public/assets/`. El `.gitignore` bloquea el resto.
 1. En la tele (o el portátil que se envía al Chromecast) se abre **una sola vez** la dirección
    principal, https://miguelmatg.github.io/games-boards/. La primera tecla o clic la pone en
    pantalla completa.
+   Cualquier aparato puede hacer de tele (PC, tablet o móvil): en un móvil o tablet la principal
+   pregunta si esa pantalla es la tele. La tele es la anfitriona: ejecuta el juego y no juega.
 2. La pantalla de inicio muestra un QR nuevo (solo en pantalla, no va impreso). Cada móvil lo
-   escanea y se une con su nombre. Quien entra llamándose María es la protagonista.
-3. Cuando María escanea el QR impreso de una batalla, su móvil avisa a la tele y la tele lleva
-   a todos los móviles a esa batalla, sin recargar. Si otro escanea el QR, la tele no se mueve.
+   escanea, pone su nombre y elige rol: **protagonista** (solo una) o **ayudante**.
+3. Cuando la protagonista escanea el QR impreso de una batalla, su móvil avisa a la tele y la tele
+   lleva a todos los móviles a esa batalla, sin recargar. Si otro escanea el QR, la tele no se mueve.
 
 Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas direcciones unen a
 la sesión de la tele; en un ordenador preguntan si esa pantalla es la tele. `?tele` y `?jugar`
