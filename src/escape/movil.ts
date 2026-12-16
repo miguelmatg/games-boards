@@ -1,93 +1,54 @@
-import { Peer, type DataConnection } from 'peerjs';
-import { opcionesPeer } from './red.ts';
-import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele, type Rol } from './tipos.ts';
+import type { Rol } from '../sesion/protocolo.ts';
+import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
-// El móvil es el mando: joystick para mover a María y botón de usar. Los ayudantes de momento
-// solo ven el estado; sus ayudas están por decidir.
+// El mando del escape room en el móvil: joystick para mover a María y botón de usar.
+// Los ayudantes de momento solo ven el estado; sus ayudas están por decidir.
 
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
+const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
-export function iniciarMovil(sala: string) {
-  $('movil').hidden = false;
-  let conn: DataConnection | undefined, rol: Rol | undefined;
-  const enviar = (m: MensajeMovil) => conn?.open && conn.send(m);
-  const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
-  const nombre = $('nombre') as HTMLInputElement;
-  try { nombre.value = localStorage.getItem('nombre') ?? ''; } catch { /* sin almacenamiento */ }
+export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
+  let rol: Rol | undefined, ultimo: EstadoMovil | undefined, ultimaSala = '';
 
-  $('btnUnirme').onclick = () => {
-    const n = nombre.value.trim() || 'Anónimo';
-    try { localStorage.setItem('nombre', n); } catch { /* sin almacenamiento */ }
-    ($('btnUnirme') as HTMLButtonElement).disabled = true;
-    $('estadoMovil').textContent = 'Conectando…';
-    const peer = new Peer(opcionesPeer());
-    // Si la tele aún no ha abierto la partida, o se recarga, el móvil vuelve a entrar solo.
-    let reintento: ReturnType<typeof setTimeout> | undefined;
-    const reintentar = (texto: string) => {
-      $('estadoMovil').textContent = texto;
-      $('rotulo').innerHTML = `⏳ Esperando a la tele<small>${texto}</small>`;
-      clearTimeout(reintento);
-      reintento = setTimeout(conectar, 3000);
-    };
-    const conectar = () => {
-      if (peer.destroyed) return;
-      if (peer.disconnected) peer.reconnect();
-      const c = peer.connect(sala, { reliable: true });
-      c.on('open', () => { conn = c; enviar({ t: 'hola', n }); $('entrar').hidden = true; });
-      c.on('data', (d) => recibir(d as MensajeTele));
-      c.on('close', () => { if (conn === c) reintentar('Se ha perdido la conexión. Reconectando…'); });
-    };
-    peer.on('open', conectar);
-    peer.on('error', (e) => {
-      if (e.type === 'peer-unavailable') return reintentar('La partida aún no está abierta en la tele. Reintentando…');
-      if (e.type === 'network' || e.type === 'disconnected' || e.type === 'server-error') return reintentar('Sin conexión. Reintentando…');
-      ($('btnUnirme') as HTMLButtonElement).disabled = false;
-      $('estadoMovil').textContent = 'Error: ' + e.type;
-    });
-  };
-
-  function recibir(m: MensajeTele) {
-    if (m.t === 'rol') {
-      rol = m.r;
-      vibrar(80);
-      $('mandoMaria').hidden = rol !== 'maria';
-      $('mandoAyuda').hidden = rol !== 'ayudante';
-      if (ultimo) pintar(ultimo);
-    }
-    if (m.t === 'estado') pintar((ultimo = m.e));
-  }
-
-  let ultimaSala = '', ultimo: EstadoMovil | undefined;
   function pintar(e: EstadoMovil) {
     document.body.style.setProperty('--sala', e.color);
     $('rotulo').innerHTML = `${rol === 'maria' ? '⭐ Eres María' : '🤝 Ayudante'}<small>${e.salaNombre}</small>`;
     $('fichas').innerHTML = COLORES.map((c) =>
       `<span style="--c:${COLOR_FICHA[c]}" class="${e.fichas.includes(c) ? 'tiene' : ''}"></span>`).join('');
     $('avisoMovil').textContent = e.mensaje;
-    const usar = $('btnUsar') as HTMLButtonElement, resolver = $('btnResolver') as HTMLButtonElement;
+    const usar = $('btnUsar') as HTMLButtonElement;
     usar.disabled = !e.cerca;
     usar.textContent = e.cerca ? `✋ ${e.cerca.nombre}` : '✋ Acércate a algo';
-    resolver.hidden = !e.cerca?.resoluble;
-    ($('btnEmpezarMovil') as HTMLButtonElement).hidden = !(rol === 'maria' && e.fase !== 'juego');
+    $('btnResolver').hidden = !e.cerca?.resoluble;
     if (e.sala !== ultimaSala) { ultimaSala = e.sala; vibrar(60); }
   }
 
   $('btnUsar').onclick = () => { enviar({ t: 'usar' }); vibrar(20); };
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
-  $('btnEmpezarMovil').onclick = () => enviar({ t: 'empezar' });
   montarJoystick((x, y) => enviar({ t: 'mover', x, y }));
+
+  return {
+    rol(r: Rol) {
+      rol = r;
+      $('mandoMaria').hidden = r !== 'maria';
+      $('mandoAyuda').hidden = r !== 'ayudante';
+      if (ultimo) pintar(ultimo);
+    },
+    recibir(m: MensajeTele) {
+      if (m.t === 'estado') pintar((ultimo = m.e));
+    },
+  };
 }
 
 /** Joystick táctil: se toca en cualquier punto de la zona y se arrastra. */
 function montarJoystick(alMover: (x: number, y: number) => void) {
   const zona = $('joystick'), mando = $('mandoBola');
   const RADIO = 70;
-  let origen: { x: number; y: number } | undefined, ultimo = 0, pendiente: [number, number] = [0, 0];
+  let origen: { x: number; y: number } | undefined, ultimo = 0;
   const mandar = (x: number, y: number, ya = false) => {
-    pendiente = [x, y];
     const ahora = performance.now();
-    if (ya || ahora - ultimo > 50) { ultimo = ahora; alMover(...pendiente); }
+    if (ya || ahora - ultimo > 50) { ultimo = ahora; alMover(x, y); }
   };
   zona.addEventListener('pointerdown', (e) => {
     e.preventDefault();

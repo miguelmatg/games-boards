@@ -127,16 +127,9 @@ export interface Cuerpo {
   paso: number;
 }
 
-// ---- Mensajes entre la tele y los móviles ----
+// ---- Mensajes del escape room entre la tele y los móviles (van dentro de la sesión) ----
 
-export type Rol = 'maria' | 'ayudante';
-
-export type MensajeMovil =
-  | { t: 'hola'; n: string }
-  | { t: 'mover'; x: number; y: number }
-  | { t: 'usar' }
-  | { t: 'resolver' }
-  | { t: 'empezar' };
+export type MensajeMovil = { t: 'mover'; x: number; y: number } | { t: 'usar' } | { t: 'resolver' };
 
 export interface EstadoMovil {
   fase: 'lobby' | 'juego' | 'victoria';
@@ -148,4 +141,4 @@ export interface EstadoMovil {
   mensaje: string;
 }
 
-export type MensajeTele = { t: 'rol'; r: Rol } | { t: 'estado'; e: EstadoMovil };
+export type MensajeTele = { t: 'estado'; e: EstadoMovil };

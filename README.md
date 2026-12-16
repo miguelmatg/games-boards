@@ -30,14 +30,24 @@ Este repositorio es público. Nunca contiene fotos reales, el guion, las fichas 
 ni el arte completo del cómic. Las únicas imágenes permitidas son las estilizadas y
 optimizadas de `public/assets/`. El `.gitignore` bloquea el resto.
 
+## Cómo se juega: una sola tele para todo el cómic
+
+1. En la tele (o el portátil que se envía al Chromecast) se abre **una sola vez** la dirección
+   principal, https://miguelmatg.github.io/games-boards/. La primera tecla o clic la pone en
+   pantalla completa.
+2. La pantalla de inicio muestra un QR nuevo (solo en pantalla, no va impreso). Cada móvil lo
+   escanea y se une con su nombre. Quien entra llamándose María es la protagonista.
+3. Cuando María escanea el QR impreso de una batalla, su móvil avisa a la tele y la tele lleva
+   a todos los móviles a esa batalla, sin recargar. Si otro escanea el QR, la tele no se mueve.
+
+Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas direcciones unen a
+la sesión de la tele; en un ordenador preguntan si esa pantalla es la tele. `?tele` y `?jugar`
+fuerzan una u otra. El código está en `src/sesion/` (sesión común) y `src/escape/` (batalla 1).
+
 ## Batalla 1 · Escape room
 
-`/1/` es el escape room. La sala de juego es fija, así que el QR impreso del cómic sirve para
-todo: en el ordenador que hace de tele se pulsa «Esta pantalla es la tele» (o se abre
-`/1/?tele`), y cada móvil que escanea el QR entra solo en esa partida. Quien entra llamándose
-María, o si no el primero, mueve a María; Lucas la sigue. Las salas y los personajes son
-datos en `src/escape/salas.ts` y `src/escape/personajes.ts`; cómo poner fondos y sprites está en
-[`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
+Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/personajes.ts`; cómo
+poner fondos y sprites está en [`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
 
 ## Desarrollo
 
