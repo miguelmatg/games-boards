@@ -17,7 +17,12 @@ const salaUrl = params.get('sala');
 
 if (salaUrl) iniciarMovil(salaUrl);
 else if (params.has('tele') || !salaFija) tele();
-else if (matchMedia('(pointer: coarse)').matches) iniciarMovil(salaFija);
+else if (matchMedia('(pointer: coarse)').matches) {
+  // En móvil o tablet se entra directo como jugador, pero se puede abrir como tele (por ejemplo,
+  // para enviarla al Chromecast desde el móvil).
+  document.getElementById('soyTele')!.hidden = false;
+  iniciarMovil(salaFija);
+}
 else {
   const elegir = document.getElementById('elegir')!;
   elegir.hidden = false;

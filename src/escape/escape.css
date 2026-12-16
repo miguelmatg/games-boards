@@ -58,3 +58,4 @@ button:disabled { opacity: .4; }
 #elegir .grande { font-size: 56px; }
 #elegir button { width: 100%; max-width: 360px; padding: 18px; font-size: 20px; background: #ffe66d; color: #2a0e5c; }
 #elegir button.secundario { background: #3a2a7a; color: #fff; }
+#soyTele { margin-top: 18px; color: #ffe66d; opacity: .8; font-size: 15px; }
