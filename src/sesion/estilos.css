@@ -70,9 +70,11 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
   box-shadow: 0 0 24px rgba(0,0,0,.35), inset 0 0 18px rgba(255,255,255,.12); opacity: 0; transform: scale(.7);
   transition: opacity .12s, transform .12s; pointer-events: none; }
 #mandoBase.activo { opacity: 1; transform: scale(1); }
-/* Subaro: mitad del aro de base, hueco y del color de la sala; es lo que se arrastra. */
+/* Subaro: el mismo aro que la base (mismo degradado y sombras), a la mitad y del color de la sala. */
 #mandoBola { position: absolute; left: 50%; top: 50%; width: 65px; height: 65px; margin: -32.5px 0 0 -32.5px; border-radius: 50%;
-  border: 5px solid var(--sala, #ffe66d); background: rgba(255,255,255,.08); box-shadow: 0 0 12px rgba(0,0,0,.4); }
+  border: 3px solid var(--sala, #ffe66d); border-color: color-mix(in srgb, var(--sala, #ffe66d) 85%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--sala, #ffe66d) 8%, transparent) 40%, color-mix(in srgb, var(--sala, #ffe66d) 35%, transparent));
+  box-shadow: 0 0 24px rgba(0,0,0,.35), inset 0 0 18px color-mix(in srgb, var(--sala, #ffe66d) 25%, transparent); }
 #btnCompleta { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 44px; height: 44px; padding: 0; font-size: 22px;
   background: rgba(0,0,0,.55); color: #fff; }
 #mandoMaria { position: relative; }
