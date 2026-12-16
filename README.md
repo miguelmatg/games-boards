@@ -92,11 +92,17 @@ Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas d
 la sesión de la tele; en un ordenador preguntan si esa pantalla es la tele. `?tele` y `?jugar`
 fuerzan una u otra. El código está en `src/sesion/` (sesión común) y `src/escape/` (batalla 1).
 
-### Banda sonora
+### Banda sonora y ajustes
 
-Mientras se juega una batalla, la tele pone su bucle de música (`public/assets/musica/bN-loop.mp3`)
-sin corte entre vueltas y con fundido al entrar y al salir. Se descarga durante la animación de
-presentación. Para cambiar una canción, basta con sustituir el MP3.
+La tele pone un bucle de música en el menú (y, si se quiere, mientras se lee el cómic) y otro por
+batalla mientras se juega (`public/assets/musica/menu-loop.mp3` y `bN-loop.mp3`), sin corte entre
+vueltas y con fundido al cambiar. En las animaciones no suena, que ya llevan la suya. Para cambiar
+una canción, basta con sustituir el MP3. La del menú se genera con `scripts/musica-menu.cjs`.
+
+⚙️ **Ajustes**: en la tele (abajo a la izquierda; la tecla M silencia) y en el móvil (abajo a la
+derecha). Volumen de la música y de las animaciones y efectos, silenciar, música mientras se lee y,
+en cada móvil, la vibración. El sonido de la tele lo pueden tocar la protagonista y el máster desde
+su móvil; la tele lo recuerda.
 
 ## Batalla 1 · Escape room
 

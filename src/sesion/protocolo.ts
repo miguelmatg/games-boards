@@ -1,4 +1,5 @@
 import type { PeerOptions } from 'peerjs';
+import type { AjustesSonido } from './sonidos.ts';
 
 // Sesión común de la tele y los móviles para todo el cómic.
 //
@@ -59,6 +60,8 @@ export type MsgMovil =
   | { t: 'terminar' }
   /** Mensaje para el juego de la escena actual. */
   | { t: 'juego'; m: unknown }
+  /** La protagonista o el máster cambian el sonido de la tele. */
+  | { t: 'sonido'; a: Partial<AjustesSonido> }
   /** «Sigo aquí»: cada pocos segundos. Si un móvil deja de mandarlo, la tele lo da por ido. */
   | { t: 'latido' };
 
@@ -73,6 +76,8 @@ export type MsgTele =
   | { t: 'escena'; b: Escena; f: Fase }
   /** Este móvil ha vuelto a entrar desde otra pestaña: la antigua se queda quieta. */
   | { t: 'fuera' }
+  /** Los ajustes de sonido de la tele, para enseñarlos en el móvil. */
+  | { t: 'sonido'; a: AjustesSonido }
   | { t: 'juego'; m: unknown };
 
 export const esEscena = (v: unknown): v is Escena => [0, 1, 2, 3, 4].includes(v as number);

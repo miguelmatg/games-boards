@@ -1,4 +1,5 @@
 import type { Rol } from '../sesion/protocolo.ts';
+import { vibrar } from '../sesion/vibrar.ts';
 import { DEF_AYUDA } from './reglas.ts';
 import type { EstadoLluvia, MensajeMovil, MensajeTele } from './tipos.ts';
 
@@ -6,7 +7,6 @@ import type { EstadoLluvia, MensajeMovil, MensajeTele } from './tipos.ts';
 // mover el carro; cada ayudante tiene un botón con su ayuda, que luego tarda en recargarse.
 
 const $ = (id: string) => document.getElementById(id)!;
-const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
 export function montarMandoLluvia(enviar: (m: MensajeMovil) => void) {
   let rol: Rol | undefined, ultimo: EstadoLluvia | undefined, recarga = 0, cuenta: ReturnType<typeof setInterval> | undefined;
