@@ -1,5 +1,6 @@
 import type { Rol } from '../sesion/protocolo.ts';
 import type { AccionPanel } from './acertijos.ts';
+import { montarMinimapa } from './minimapa.ts';
 import { htmlPanel } from './paneles.ts';
 import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
@@ -9,6 +10,7 @@ import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from '
 
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
+const PRUEBA = new URLSearchParams(location.search).has('prueba');
 const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
 export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
@@ -20,15 +22,15 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
     $('fichas').innerHTML = COLORES.map((c) =>
       `<span style="--c:${COLOR_FICHA[c]}" class="${e.fichas.includes(c) ? 'tiene' : ''}"></span>`).join('');
     $('avisoMovil').textContent = e.mensaje;
-    const usar = $('btnUsar') as HTMLButtonElement;
-    usar.disabled = !e.cerca;
-    usar.textContent = e.cerca ? `✋ ${e.cerca.nombre}` : '✋ Acércate a algo';
-    $('btnResolver').hidden = !e.cerca?.resoluble;
+    // El botón de resolver es solo para probar: sale con ?prueba en la dirección.
+    $('btnResolver').hidden = !PRUEBA || !e.cerca?.resoluble;
+    if (rol === 'protagonista' && !e.abierto) mapa.pintar(e);
     if (e.sala !== ultimaSala) { ultimaSala = e.sala; vibrar(60); }
 
     // Panel del acertijo (solo la protagonista). Se rehace solo si cambia, para no cortar el rascado.
     const abierto = rol === 'protagonista' ? e.abierto : undefined;
     $('panelMovil').hidden = !abierto;
+    $('btnResolverPanel').hidden = !PRUEBA;
     $('mandoMaria').hidden = rol !== 'protagonista' || !!abierto;
     const clave = JSON.stringify(abierto ?? null) + e.fichas.join();
     if (clave !== ultimoPanel) {
@@ -68,9 +70,10 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   $('btnCerrarPanel').onclick = () => enviar({ t: 'cerrar' });
   $('btnResolverPanel').onclick = () => enviar({ t: 'resolver' });
 
-  $('btnUsar').onclick = () => { enviar({ t: 'usar' }); vibrar(20); };
+  const mapa = montarMinimapa($('minimapa') as HTMLCanvasElement, (id) => { enviar({ t: 'objeto', id }); vibrar(25); });
+  montarHorizontal(() => mapa.repintar());
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
-  montarJoystick((x, y) => enviar({ t: 'mover', x, y }));
+  montarJoystick((x, y) => enviar({ t: 'mover', x, y }), (x, y) => mapa.tocar(x, y));
 
   return {
     rol(r: Rol | null) {
@@ -85,11 +88,14 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   };
 }
 
-/** Joystick táctil: se toca en cualquier punto de la zona y se arrastra. */
-function montarJoystick(alMover: (x: number, y: number) => void) {
-  const zona = $('joystick'), mando = $('mandoBola');
-  const RADIO = 70;
-  let origen: { x: number; y: number } | undefined, ultimo = 0;
+/**
+ * Joystick que aparece donde se toca el mapa: al arrastrar mueve a María. Un toque sin arrastrar
+ * se pasa a `alTocar` (para usar lo que brilla en el mapa).
+ */
+function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: number, y: number) => void) {
+  const zona = $('joystick'), base = $('mandoBase'), bola = $('mandoBola');
+  const RADIO = 60, ARRASTRE = 12;
+  let origen: { x: number; y: number } | undefined, arrastrando = false, ultimo = 0;
   const mandar = (x: number, y: number, ya = false) => {
     const ahora = performance.now();
     if (ya || ahora - ultimo > 50) { ultimo = ahora; alMover(x, y); }
@@ -99,27 +105,54 @@ function montarJoystick(alMover: (x: number, y: number) => void) {
     zona.setPointerCapture(e.pointerId);
     const r = zona.getBoundingClientRect();
     origen = { x: e.clientX, y: e.clientY };
-    mando.style.left = `${e.clientX - r.left}px`;
-    mando.style.top = `${e.clientY - r.top}px`;
-    mando.classList.add('activo');
+    arrastrando = false;
+    base.style.left = `${e.clientX - r.left}px`;
+    base.style.top = `${e.clientY - r.top}px`;
   });
   zona.addEventListener('pointermove', (e) => {
     if (!origen) return;
     let dx = e.clientX - origen.x, dy = e.clientY - origen.y;
     const d = Math.hypot(dx, dy);
+    if (!arrastrando && d < ARRASTRE) return;
+    arrastrando = true;
+    base.classList.add('activo');
     if (d > RADIO) { dx *= RADIO / d; dy *= RADIO / d; }
-    mando.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    bola.style.transform = `translate(${dx}px, ${dy}px)`;
     // Arriba en la pantalla = hacia el fondo de la sala.
     mandar(dx / RADIO, -dy / RADIO);
   });
-  const soltar = () => {
+  const soltar = (e: PointerEvent) => {
+    if (origen && !arrastrando && e.type === 'pointerup') alTocar(e.clientX, e.clientY);
     origen = undefined;
-    mando.style.transform = 'translate(-50%, -50%)';
-    mando.classList.remove('activo');
-    mandar(0, 0, true);
+    bola.style.transform = '';
+    base.classList.remove('activo');
+    if (arrastrando) mandar(0, 0, true);
+    arrastrando = false;
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
+}
+
+/**
+ * El mapa se juega con el móvil en horizontal y a pantalla completa. En Android, un toque pone
+ * pantalla completa y gira solo; en iPhone (que no deja) basta con girar el móvil.
+ */
+function montarHorizontal(alCambiar: () => void) {
+  const completa = async () => {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+    } catch { /* el navegador no deja: se gira a mano */ }
+  };
+  const puede = !!document.documentElement.requestFullscreen;
+  const boton = $('btnCompleta') as HTMLButtonElement;
+  const pintar = () => { boton.hidden = !puede || !!document.fullscreenElement; setTimeout(alCambiar, 50); };
+  $('btnGirar').onclick = completa;
+  $('btnGirar').hidden = !puede;
+  boton.onclick = completa;
+  document.addEventListener('fullscreenchange', pintar);
+  addEventListener('resize', pintar);
+  pintar();
 }
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

@@ -27,7 +27,7 @@ export const plantilla = /* html */ `
             <li id="chkCamaras"><span>🎥</span> ¡Cámaras! <small>Pantalla completa</small></li>
             <li id="chkLuces"><span>💡</span> ¡Luces! <small>Tele conectada</small></li>
             <li id="chkSonido"><span>🔊</span> ¡Sonido! <small>Pulsa una tecla o haz clic aquí</small></li>
-            <li id="chkAccion"><span>🎬</span> ¡Botón de acción! <small>La protagonista está lista</small></li>
+            <li id="chkAccion"><span>🎬</span> ¡Acción! <small>La protagonista está lista</small></li>
           </ul>
           <p id="todoListo" hidden>✅ ¡Todo listo! La protagonista ya puede empezar el cómic.</p>
         </div>
@@ -88,12 +88,14 @@ export const plantilla = /* html */ `
     <p id="escanerTexto">Apunta al QR del cómic</p>
     <button id="btnCerrarEscaner">✕ Cerrar</button>
   </div>
+  <div id="girar"><div class="movilGira">📱</div><p>Gira el móvil para jugar</p><button id="btnGirar">⛶ Pantalla completa y girar</button></div>
   <div id="mandoEscape" hidden>
     <header><div id="rotulo">…</div><div id="fichas"></div></header>
     <div id="avisoMovil"></div>
     <div id="mandoMaria" hidden>
-      <div id="joystick"><div id="mandoBola"></div><span>Arrastra para mover a María</span></div>
-      <button id="btnUsar" disabled>✋ Acércate a algo</button>
+      <div id="joystick"><canvas id="minimapa"></canvas><div id="mandoBase"><div id="mandoBola"></div></div></div>
+      <button id="btnCompleta" hidden>⛶</button>
+      <p class="ayudaMapa">Arrastra el dedo para mover a María · toca lo que brilla para usarlo</p>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
       <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>
     </div>

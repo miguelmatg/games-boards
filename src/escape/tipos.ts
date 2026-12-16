@@ -136,7 +136,9 @@ export type MensajeMovil =
   | { t: 'resolver' }
   /** La protagonista toca el panel del acertijo abierto. */
   | { t: 'panel'; ac: AccionPanel }
-  | { t: 'cerrar' };
+  | { t: 'cerrar' }
+  /** Mini mapa: tocar algo que María alcanza para usarlo. */
+  | { t: 'objeto'; id: string };
 
 export interface EstadoMovil {
   fase: 'lobby' | 'juego' | 'victoria';
@@ -150,6 +152,19 @@ export interface EstadoMovil {
   abierto?: { id: string; nombre: string; panel: Panel; resuelto: boolean; secuencia?: number[] };
   /** Pista general de la tele, si llevan un rato sin avanzar. */
   pista?: string;
+  /** Para el mini mapa de la protagonista: posiciones (m) y lo que cambia del suelo. */
+  mapa?: {
+    m: [number, number];
+    l: [number, number];
+    resueltos: string[];
+    /** Objetos que María alcanza ahora (se pueden usar con un toque). */
+    cercanos: string[];
+    /** Casillas de la alfombra, si está levantada. */
+    alfombra?: Color[];
+    pisadas?: string[];
+    /** Columna verde de cada fila del camino, si ya está el puente. */
+    camino?: number[];
+  };
   /** Las pistas repartidas que le tocan a este móvil (cada uno recibe las suyas). */
   misPistas?: string[];
 }

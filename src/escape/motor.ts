@@ -87,13 +87,29 @@ export class Motor {
     let mejor: DefObjeto | undefined, dMejor = DIST_USAR;
     for (const o of this.sala.objetos) {
       if (o.tipo === 'decorado') continue;
-      // Distancia al borde del objeto, no a su centro, para que los muebles grandes se alcancen.
-      const dx = Math.max(0, Math.abs(this.madre.x - o.x) - o.ancho / 2);
-      const dz = Math.max(0, Math.abs(this.madre.z - o.z) - (o.plano ? o.alto / 2 : 0.3));
-      const d = Math.hypot(dx, dz);
+      const d = this.distancia(o);
       if (d < dMejor) { dMejor = d; mejor = o; }
     }
     return mejor;
+  }
+
+  /** Distancia de la madre al borde del objeto (no a su centro, para alcanzar los muebles grandes). */
+  distancia(o: DefObjeto) {
+    const dx = Math.max(0, Math.abs(this.madre.x - o.x) - o.ancho / 2);
+    const dz = Math.max(0, Math.abs(this.madre.z - o.z) - (o.plano ? o.alto / 2 : 0.3));
+    return Math.hypot(dx, dz);
+  }
+
+  /** Objetos que la madre alcanza desde donde está (se pueden tocar en el mini mapa). */
+  alcanzables(): DefObjeto[] {
+    return this.sala.objetos.filter((o) => o.tipo !== 'decorado' && this.distancia(o) < DIST_USAR);
+  }
+
+  /** La protagonista toca en el mini mapa algo que tiene al alcance: lo usa. */
+  tocarObjeto(id: string) {
+    if (this.fase !== 'juego' || this.abierto || this.salaPendiente) return;
+    const o = this.sala.objetos.find((x) => x.id === id);
+    if (o && o.tipo !== 'decorado' && this.distancia(o) < DIST_USAR) this.usar(o);
   }
 
   private faltan(o: DefObjeto) {
@@ -105,9 +121,8 @@ export class Motor {
   }
 
   /** La madre usa lo que tiene delante. */
-  usar() {
+  usar(o = this.cerca()) {
     if (this.fase !== 'juego') return;
-    const o = this.cerca();
     if (!o) return this.decir('Aquí no hay nada');
     const faltan = this.faltan(o);
     switch (o.tipo) {
@@ -341,11 +356,21 @@ export class Motor {
         secuencia: this.abierto === 'amarilla-rascar' ? this.partida.secuencia : undefined,
       } : undefined,
       pista: this.pistaTele(),
+      mapa: {
+        m: [redondear(this.madre.x), redondear(this.madre.z)],
+        l: [redondear(this.lucas.x), redondear(this.lucas.z)],
+        resueltos: [...this.resueltos],
+        cercanos: this.alcanzables().map((o) => o.id),
+        alfombra: this.sala.id === 'roja' && this.alfombraLevantada ? this.partida.casillas : undefined,
+        pisadas: this.pisadas.length ? [...this.pisadas] : undefined,
+        camino: this.sala.id === 'verde' && this.resueltos.has('verde-puzle') ? this.partida.camino : undefined,
+      },
     };
   }
 }
 
 const FILAS_CAMINO = 5;
+const redondear = (v: number) => Math.round(v * 10) / 10;
 
 /** Celda del camino verde en la que está un punto (fila 0 = la de delante), o undefined. */
 export function celdaCamino(o: DefObjeto, x: number, z: number) {
