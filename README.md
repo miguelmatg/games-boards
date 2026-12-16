@@ -46,9 +46,31 @@ optimizadas de `public/assets/`. El `.gitignore` bloquea el resto.
    animación de fin y «Seguid leyendo en la página N». Así con cada batalla. Si otro escanea el
    QR, la tele no se mueve.
 
-Las presentaciones de batalla son las cinemáticas de `src/sesion/cine.js`, con sus viñetas y
-canciones en `public/assets/cine/` (publicadas con permiso del autor). Las animaciones de inicio y
-fin son provisionales; todas se cambian en `src/sesion/batallas.ts`.
+## Animaciones: vídeo para teles lentas
+
+La tele puede ser un Firestick o una tele antigua, así que **no pinta animaciones en directo: solo
+reproduce MP4** (H.264 Main, 720p30, AAC), que esos aparatos decodifican por hardware. Los vídeos
+están en `public/assets/videos/`:
+
+| Vídeo | Qué es |
+|-------|--------|
+| `inicio.mp4` | Inicio del cómic, tranquilo, para empezar a leer |
+| `bN-presentacion.mp4` | Presentación de la batalla N (cinemáticas de `src/animaciones/cine.js`) |
+| `bN-fin.mp4` | Batalla N superada, distinta en cada batalla |
+
+Se graban a partir de las animaciones de `src/animaciones/` con:
+
+```sh
+npm run videos             # todas (necesita ffmpeg y Playwright con Chromium)
+npm run videos -- b1-fin   # solo las nombradas
+```
+
+Para usar un vídeo hecho a mano, basta con sustituir el MP4 con el mismo nombre. Las viñetas y
+canciones de las cinemáticas están en `public/assets/cine/` (publicadas con permiso del autor).
+
+En la tele, además, el juego se pinta a 1280 × 720 y como mucho a 30 fotogramas por segundo, el
+decorado de cada sala se pinta una sola vez, y el lector de QR solo se descarga en el móvil que
+lo usa.
 
 Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas direcciones unen a
 la sesión de la tele; en un ordenador preguntan si esa pantalla es la tele. `?tele` y `?jugar`

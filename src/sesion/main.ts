@@ -1,3 +1,4 @@
+import './compat.ts';
 import { iniciarMovil } from './movil.ts';
 import { plantilla } from './plantilla.ts';
 import type { Escena } from './protocolo.ts';

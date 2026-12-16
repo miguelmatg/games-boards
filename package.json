@@ -7,7 +7,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "qr": "node scripts/qr.ts",
-    "qr:check": "node scripts/qr.ts --check"
+    "qr:check": "node scripts/qr.ts --check",
+    "videos": "node scripts/grabar-videos.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

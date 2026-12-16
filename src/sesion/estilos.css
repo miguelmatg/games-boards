@@ -8,7 +8,7 @@ button:disabled { opacity: .4; }
 
 /* ---------- Tele ---------- */
 #tele { position: fixed; inset: 0; background: radial-gradient(circle at 50% 30%, #2a1660, #0b0620 70%); }
-#lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
 body.sin-cursor, body.sin-cursor * { cursor: none !important; }
 #inicio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 2vh; padding: 3vh 4vw; font-size: clamp(13px, min(1.9vw, 3vh), 32px); }
@@ -89,7 +89,7 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 button.enlace { margin-top: 8px; }
 
 /* ---------- Animaciones y lectura (tele) ---------- */
-#cine, #cineComic, #cineVideo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; object-fit: contain; z-index: 5; }
+#cineVideo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; object-fit: contain; z-index: 5; }
 #lectura { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; gap: 2vh; padding: 5vw; font-size: clamp(18px, 2.4vw, 40px); }
 #lectura .libro { font-size: 4em; animation: flotar 4s ease-in-out infinite; }

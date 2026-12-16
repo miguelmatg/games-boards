@@ -44,9 +44,7 @@ export const plantilla = /* html */ `
     <h1 id="lecturaTitulo"></h1>
     <p id="lecturaTexto"></p>
   </section>
-  <canvas id="cine" hidden></canvas>
-  <canvas id="cineComic" hidden></canvas>
-  <video id="cineVideo" hidden playsinline></video>
+  <video id="cineVideo" hidden playsinline preload="auto"></video>
   <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><span id="cuantos"></span></aside>
   <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa y sonido</button>
   <div id="ajustes" hidden></div>
