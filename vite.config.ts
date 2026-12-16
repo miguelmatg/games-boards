@@ -16,8 +16,6 @@ export default defineConfig({
         battle4: resolve(root, '4/index.html'),
         // Prueba: juego de la tele con QR para unirse desde el móvil (no va impreso en el cómic).
         example: resolve(root, 'example/index.html'),
-        // Prueba: motor del escape room (batalla 1). Cuando esté listo pasará a /1/.
-        escape: resolve(root, 'escape/index.html'),
       },
     },
   },

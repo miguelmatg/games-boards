@@ -1,4 +1,5 @@
 import { Peer, type DataConnection } from 'peerjs';
+import { opcionesPeer } from './red.ts';
 import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele, type Rol } from './tipos.ts';
 
 // El móvil es el mando: joystick para mover a María y botón de usar. Los ayudantes de momento
@@ -20,16 +21,29 @@ export function iniciarMovil(sala: string) {
     try { localStorage.setItem('nombre', n); } catch { /* sin almacenamiento */ }
     ($('btnUnirme') as HTMLButtonElement).disabled = true;
     $('estadoMovil').textContent = 'Conectando…';
-    const peer = new Peer();
-    peer.on('open', () => {
-      conn = peer.connect(sala, { reliable: true });
-      conn.on('open', () => { enviar({ t: 'hola', n }); $('entrar').hidden = true; });
-      conn.on('data', (d) => recibir(d as MensajeTele));
-      conn.on('close', () => { $('rotulo').innerHTML = '❌ Desconectado<small>Recarga la página para volver</small>'; });
-    });
+    const peer = new Peer(opcionesPeer());
+    // Si la tele aún no ha abierto la partida, o se recarga, el móvil vuelve a entrar solo.
+    let reintento: ReturnType<typeof setTimeout> | undefined;
+    const reintentar = (texto: string) => {
+      $('estadoMovil').textContent = texto;
+      $('rotulo').innerHTML = `⏳ Esperando a la tele<small>${texto}</small>`;
+      clearTimeout(reintento);
+      reintento = setTimeout(conectar, 3000);
+    };
+    const conectar = () => {
+      if (peer.destroyed) return;
+      if (peer.disconnected) peer.reconnect();
+      const c = peer.connect(sala, { reliable: true });
+      c.on('open', () => { conn = c; enviar({ t: 'hola', n }); $('entrar').hidden = true; });
+      c.on('data', (d) => recibir(d as MensajeTele));
+      c.on('close', () => { if (conn === c) reintentar('Se ha perdido la conexión. Reconectando…'); });
+    };
+    peer.on('open', conectar);
     peer.on('error', (e) => {
+      if (e.type === 'peer-unavailable') return reintentar('La partida aún no está abierta en la tele. Reintentando…');
+      if (e.type === 'network' || e.type === 'disconnected' || e.type === 'server-error') return reintentar('Sin conexión. Reintentando…');
       ($('btnUnirme') as HTMLButtonElement).disabled = false;
-      $('estadoMovil').textContent = e.type === 'peer-unavailable' ? 'No encuentro la partida. ¿Sigue abierta en la tele?' : 'Error: ' + e.type;
+      $('estadoMovil').textContent = 'Error: ' + e.type;
     });
   };
 
@@ -39,11 +53,12 @@ export function iniciarMovil(sala: string) {
       vibrar(80);
       $('mandoMaria').hidden = rol !== 'maria';
       $('mandoAyuda').hidden = rol !== 'ayudante';
+      if (ultimo) pintar(ultimo);
     }
-    if (m.t === 'estado') pintar(m.e);
+    if (m.t === 'estado') pintar((ultimo = m.e));
   }
 
-  let ultimaSala = '';
+  let ultimaSala = '', ultimo: EstadoMovil | undefined;
   function pintar(e: EstadoMovil) {
     document.body.style.setProperty('--sala', e.color);
     $('rotulo').innerHTML = `${rol === 'maria' ? '⭐ Eres María' : '🤝 Ayudante'}<small>${e.salaNombre}</small>`;

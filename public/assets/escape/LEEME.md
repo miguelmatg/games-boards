@@ -1,6 +1,6 @@
 # Imágenes del escape room
 
-Aquí van los fondos y sprites del escape room (`/escape/`). Recuerda que el repositorio es
+Aquí van los fondos y sprites del escape room (`/1/`). Recuerda que el repositorio es
 público: solo imágenes estilizadas y optimizadas (WebP), nunca fotos reales.
 
 ## Fondos de habitación

@@ -2,6 +2,7 @@ import { Peer, type DataConnection } from 'peerjs';
 import QRCode from 'qrcode';
 import { dibujar } from './dibujo.ts';
 import { Motor } from './motor.ts';
+import { opcionesPeer } from './red.ts';
 import { seguimientoLucas } from './personajes.ts';
 import { COLORES, type MensajeMovil, type MensajeTele, type Rol } from './tipos.ts';
 
@@ -16,10 +17,21 @@ interface Jugador {
 
 const $ = (id: string) => document.getElementById(id)!;
 
-export function iniciarTele() {
+export interface OpcionesTele {
+  /**
+   * Nombre fijo de la sala. Con él, los móviles entran solos escaneando la dirección de la
+   * página (el QR impreso del cómic), sin código de sala. Sin él, se crea una sala al azar.
+   */
+  salaFija?: string;
+  /** Texto que se muestra al ganar. */
+  textoFinal?: string;
+}
+
+export function iniciarTele(op: OpcionesTele = {}) {
   $('tele').hidden = false;
   const lienzo = $('lienzo') as HTMLCanvasElement;
   const m = new Motor();
+  m.textoFinal = op.textoFinal ?? '';
   const jugadores = new Map<string, Jugador>();
   let depurar = false;
 
@@ -34,20 +46,31 @@ export function iniciarTele() {
   };
 
   // ---- Sala PeerJS + QR ----
-  const id = 'comic-escape-' + Math.random().toString(36).slice(2, 8);
-  const peer = new Peer(id);
-  peer.on('open', async () => {
-    const url = `${location.origin}${location.pathname}?sala=${id}`;
-    $('qr').innerHTML = `<img alt="QR para unirse" src="${await QRCode.toDataURL(url, { margin: 2, scale: 8 })}">`;
-    $('url').textContent = url;
-    $('estado').textContent = 'Sala lista ✅';
-    if (['localhost', '127.0.0.1'].includes(location.hostname))
-      $('aviso').textContent = '⚠️ Abierto como localhost: el móvil no podrá entrar. Abre la IP del PC.';
-  });
-  peer.on('error', (e) => ($('estado').textContent = 'Error PeerJS: ' + e.type));
-  peer.on('disconnected', () => peer.reconnect());
+  // Con sala fija, el QR es la propia dirección de la página: la misma que va impresa en el cómic.
+  const id = op.salaFija ?? 'comic-escape-' + Math.random().toString(36).slice(2, 8);
+  const url = op.salaFija ? `${location.origin}${location.pathname}` : `${location.origin}${location.pathname}?sala=${id}`;
+  QRCode.toDataURL(url, { margin: 2, scale: 8 }).then((src) => ($('qr').innerHTML = `<img alt="QR para unirse" src="${src}">`));
+  $('url').textContent = url;
+  if (['localhost', '127.0.0.1'].includes(location.hostname))
+    $('aviso').textContent = '⚠️ Abierto como localhost: el móvil no podrá entrar. Abre la IP del PC.';
 
-  peer.on('connection', (conn) => {
+  const crearSala = () => {
+    const peer = new Peer(id, opcionesPeer());
+    peer.on('open', () => ($('estado').textContent = 'Sala lista ✅'));
+    peer.on('disconnected', () => !peer.destroyed && peer.reconnect());
+    peer.on('error', (e) => {
+      if (e.type === 'unavailable-id') {
+        // Otra tele tiene la sala, o esta misma se acaba de recargar y la antigua aún no ha caducado.
+        $('estado').textContent = 'La sala está ocupada (¿otra tele abierta?). Reintentando…';
+        peer.destroy();
+        setTimeout(crearSala, 4000);
+      } else $('estado').textContent = 'Error PeerJS: ' + e.type;
+    });
+    peer.on('connection', atender);
+  };
+  crearSala();
+
+  function atender(conn: DataConnection) {
     conn.on('open', () => {
       const hayMaria = [...jugadores.values()].some((j) => j.rol === 'maria');
       const j: Jugador = { conn, nombre: '…', rol: hayMaria ? 'ayudante' : 'maria' };
@@ -58,7 +81,7 @@ export function iniciarTele() {
     conn.on('data', (d) => recibir(conn.peer, d as MensajeMovil));
     conn.on('close', () => salir(conn.peer));
     conn.on('error', () => salir(conn.peer));
-  });
+  }
 
   function salir(pid: string) {
     const j = jugadores.get(pid);
@@ -80,6 +103,15 @@ export function iniciarTele() {
     if (!j) return;
     if (msg.t === 'hola') {
       j.nombre = String(msg.n || 'Anónimo').slice(0, 14);
+      // Quien entra llamándose María es la protagonista, aunque otro haya entrado antes.
+      if (esMaria(j.nombre) && j.rol !== 'maria') {
+        for (const otro of jugadores.values())
+          if (otro.rol === 'maria') { otro.rol = 'ayudante'; enviar(otro, { t: 'rol', r: 'ayudante' }); }
+        j.rol = 'maria';
+        enviar(j, { t: 'rol', r: 'maria' });
+      }
+      // El estado solo se manda cuando cambia: al que llega se le manda ya.
+      enviar(j, { t: 'estado', e: m.estadoMovil() });
       pintarPanel();
       return;
     }
@@ -172,5 +204,6 @@ function montarAjustes() {
   );
 }
 
+const esMaria = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() === 'maria';
 const limitar = (v: unknown) => Math.max(-1, Math.min(1, Number(v) || 0));
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

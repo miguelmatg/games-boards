@@ -28,6 +28,8 @@ export class Motor {
   private salaPendiente?: Color;
   private seguidor = new Seguidor(seguimientoLucas);
   t = 0;
+  /** Se añade al mensaje de victoria (por ejemplo, la página del cómic donde se sigue). */
+  textoFinal = '';
 
   constructor() {
     this.entrarEn('roja');
@@ -105,7 +107,7 @@ export class Motor {
         const faltanFichas = COLORES.filter((c) => !this.fichas.has(c));
         if (faltanFichas.length) return this.decir(`Faltan fichas: ${faltanFichas.join(', ')}`);
         this.fase = 'victoria';
-        return this.decir('🏆 ¡Las 4 fichas en su casa! ¡Habéis escapado!', 999);
+        return this.decir(`🏆 ¡Habéis escapado! ${this.textoFinal}`.trim(), 999);
       }
     }
   }
