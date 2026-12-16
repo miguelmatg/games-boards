@@ -9,6 +9,8 @@ button:disabled { opacity: .4; }
 /* ---------- Tele ---------- */
 #tele { position: fixed; inset: 0; background: radial-gradient(circle at 50% 30%, #2a1660, #0b0620 70%); }
 #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+/* Sin zoom por doble toque en el móvil (se toca mucho y seguido): manipulation lo quita también en iPhone. */
+html, body, button, input, select, #joystick { touch-action: manipulation; }
 body.sin-cursor, body.sin-cursor * { cursor: none !important; }
 #inicio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 2vh; padding: 3vh 4vw; font-size: clamp(13px, min(1.9vw, 3vh), 32px); }
@@ -68,7 +70,7 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #mandoMaria { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 #joystick { position: relative; flex: 1; overflow: hidden; min-height: 0; border-radius: 22px; background: rgba(255,255,255,.04); touch-action: none; user-select: none; -webkit-user-select: none;
   display: flex; align-items: center; justify-content: center; }
-#joystick span { opacity: .4; pointer-events: none; }
+#joystick span { opacity: .4; pointer-events: none; text-align: center; line-height: 1.6; }
 /* Joystick: aparece donde se pone el dedo; aro de base y bola que se arrastra. */
 #mandoBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
   border: 3px solid rgba(255,255,255,.55); background: radial-gradient(circle, rgba(255,255,255,.05) 40%, rgba(255,255,255,.18));
@@ -80,10 +82,6 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
   border: 3px solid var(--sala, #ffe66d); border-color: color-mix(in srgb, var(--sala, #ffe66d) 85%, transparent);
   background: radial-gradient(circle, color-mix(in srgb, var(--sala, #ffe66d) 8%, transparent) 40%, color-mix(in srgb, var(--sala, #ffe66d) 35%, transparent));
   box-shadow: 0 0 24px rgba(0,0,0,.35), inset 0 0 18px color-mix(in srgb, var(--sala, #ffe66d) 25%, transparent); }
-#btnUsar { padding: 20px; font-size: 21px; background: var(--sala, #ffe66d); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45);
-  box-shadow: 0 6px 0 rgba(0,0,0,.3); animation: aparece .18s ease-out; }
-#btnUsar:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.3); }
-@keyframes aparece { from { transform: scale(.9); opacity: 0; } }
 #btnResolver { padding: 14px; font-size: 16px; background: #2bb673; color: #fff; }
 #mandoLluvia { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 #lluviaRotulo { font-weight: 800; font-size: 18px; }
@@ -179,10 +177,29 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 .fichasMano { display: flex; gap: 12px; min-height: 60px; }
 
 /* En la tele, el panel del acertijo se ve a la derecha para que todos lo sigan. */
-#panelTele { position: absolute; right: 3%; top: 50%; transform: translateY(-50%); width: 34%; min-height: 40%; z-index: 4;
-  background: rgba(15,8,35,.88); border: 4px solid #ffe66d; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; }
+/* Arriba a la derecha, sin tapar el QR y el código de la esquina. Lo de dentro se ajusta al hueco
+   (unidades cqmin), para que nada se corte aunque la tele tenga poca resolución o zoom. */
+#panelTele { position: absolute; right: 3%; top: 9%; bottom: 215px; width: 34%; z-index: 4;
+  background: rgba(15,8,35,.9); border: 4px solid #ffe66d; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; }
 #panelTele h2 { margin: 0 0 8px; text-align: center; color: #ffe66d; font-size: 2.2vw; }
-#panelTele .panel { pointer-events: none; }
+#panelTele .panel { pointer-events: none; container-type: size; overflow: hidden; }
+#panelTele .candado { gap: min(2cqw, 2cqh); padding: min(3cqw, 3cqh); }
+#panelTele .rueda { padding: min(1.5cqw, 1.5cqh); gap: min(2cqw, 2cqh); }
+#panelTele .rueda b { font-size: min(17cqw, 20cqh); width: min(18cqw, 21cqh); }
+#panelTele .rueda button { width: min(18cqw, 21cqh); height: min(13cqw, 16cqh); font-size: min(6cqw, 7cqh); }
+#panelTele .rejilla { max-width: 92cqmin; }
+#panelTele .pieza b { font-size: 7cqmin; }
+#panelTele .pieza small { font-size: 6cqmin; }
+#panelTele .dado { width: 18cqmin; height: 18cqmin; font-size: 13cqmin; }
+#panelTele .dados.seis .dado { width: 15cqmin; height: 15cqmin; font-size: 11cqmin; }
+#panelTele .entrada { font-size: 11cqmin; }
+#panelTele .ver { flex-wrap: nowrap; gap: 3cqw; }
+#panelTele .ver span { font-size: min(10cqw, 24cqh); }
+#panelTele .ver.marcos span { padding: 2cqw; border-width: 1.8cqw; }
+#panelTele .ver.grande span { font-size: 45cqmin; }
+#panelTele .rascar, #panelTele .tablero { width: 62cqmin; height: 62cqmin; }
+#panelTele .ficha { width: 12cqmin; height: 12cqmin; }
+#panelTele .panel.resuelto::after { font-size: 7cqmin; }
 #pistaTele { position: absolute; left: 3%; top: 13%; max-width: 58%; z-index: 4; background: #ffe66d;
   color: #2a0e5c; font-weight: 800; font-size: 1.9vw; padding: .5em 1em; border-radius: 1em; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
 #pistaTele::before { content: '💡 '; }

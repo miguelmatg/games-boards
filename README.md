@@ -102,7 +102,8 @@ los enseña a todos) o pisando el suelo (alfombra y camino verde). Las pistas de
 ven como imágenes, sin explicaciones. Los números, órdenes y el camino cambian en cada partida nueva.
 
 El móvil de la protagonista va en vertical: arrastrando el dedo sale un joystick que mueve a María,
-y cuando tiene algo al lado aparece un botón «✋ …» para usarlo.
+y un toque en cualquier parte usa lo que tenga delante. Al acercarse, nada brilla ni dice su
+nombre: hay que ir tocando las cosas para descubrir qué son. Los personajes tampoco llevan nombre.
 
 **Máster.** Quien abre `?jugar&master` una vez en su móvil ve el botón «🎩 Máster». El máster ve
 cada acertijo con su solución y sus pistas (de suave a clara) y decide cuándo darlas: en la tele,
@@ -152,3 +153,13 @@ que imprimirlos a **25 mm de lado como mínimo**.
 Al hacer push a `main`, la Action [`deploy.yml`](.github/workflows/deploy.yml) comprueba los
 QR, construye el sitio y lo publica en Pages. Solo `main` publica; el trabajo se hace en
 `develop` y en ramas `NNN-name`.
+
+## Versión
+
+El número que se ve abajo a la izquierda (`v 1.2.0`) es el de `package.json`. Lo sube
+[release-please](https://github.com/googleapis/release-please-action): cuando llegan a `main`
+commits con [Conventional Commits](https://www.conventionalcommits.org/) (`feat: …` sube la
+versión menor, `fix: …` la de parche), abre un PR «chore: release X.Y.Z» con el número nuevo y el
+`CHANGELOG.md`. Al fusionarlo, se publica la web con ese número. Para que pueda abrir ese PR, en
+*Settings → Actions → General → Workflow permissions* tiene que estar marcado «Allow GitHub Actions
+to create and approve pull requests».
