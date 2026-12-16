@@ -87,3 +87,24 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #btnProta { background: #e6a700; }
 #btnAyudante { background: #3a2a7a; }
 button.enlace { margin-top: 8px; }
+
+/* ---------- Animaciones y lectura (tele) ---------- */
+#cine, #cineComic, #cineVideo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; object-fit: contain; z-index: 5; }
+#lectura { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 2vh; padding: 5vw; font-size: clamp(18px, 2.4vw, 40px); }
+#lectura .libro { font-size: 4em; animation: flotar 4s ease-in-out infinite; }
+#lectura h1 { margin: 0; font: 400 2.4em Bangers, Impact, sans-serif; letter-spacing: .02em; color: #ffcf1f;
+  -webkit-text-stroke: .04em #111; text-shadow: .06em .06em 0 #111; }
+#lectura p { margin: 0; opacity: .85; max-width: 30em; }
+@keyframes flotar { 50% { transform: translateY(-.15em) rotate(-4deg); } }
+
+/* ---------- Acciones de la protagonista y escáner (móvil) ---------- */
+#accionesProta { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 360px; margin-top: 8px; }
+#accionesProta button { padding: 18px; font-size: 20px; color: #2a0e5c; background: #ffe66d; }
+#accionesProta #btnSaltar, #accionesProta #btnTerminar { background: #3a2a7a; color: #fff; font-size: 17px; padding: 14px; }
+#escaner { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#escanerVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#escaner .marco { position: relative; width: 70vw; height: 70vw; max-width: 320px; max-height: 320px; border: 4px solid #ffe66d;
+  border-radius: 24px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }
+#escanerTexto { position: relative; margin: 24px 16px 12px; font-size: 18px; font-weight: 700; text-align: center; text-shadow: 0 1px 3px #000; }
+#btnCerrarEscaner { position: relative; padding: 14px 26px; font-size: 18px; background: #fff; color: #111; }

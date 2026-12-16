@@ -16,13 +16,26 @@ export type Rol = 'protagonista' | 'ayudante';
 /** 0 = pantalla de inicio; 1–4 = batallas. */
 export type Escena = 0 | 1 | 2 | 3 | 4;
 
+/**
+ * En qué punto está la tele dentro de la escena:
+ * menu → inicio (animación del cómic) → lectura → presentacion (animación de la batalla)
+ * → juego → final (animación de fin) → lectura → presentacion de la siguiente…
+ */
+export type Fase = 'menu' | 'inicio' | 'lectura' | 'presentacion' | 'juego' | 'final';
+
 export type MsgMovil =
   /** Al entrar. `id` es fijo por móvil (localStorage) para reconocerlo si vuelve a entrar. */
   | { t: 'hola'; id: string; n: string; r?: Rol; quiere?: Escena }
   /** Cada jugador elige su rol. */
   | { t: 'elegir'; r: Rol }
-  /** María pide ir a una escena. */
+  /** La protagonista pide ir a una escena (al escanear un QR o a mano). */
   | { t: 'ir'; b: Escena }
+  /** La protagonista empieza el cómic (animación de inicio). */
+  | { t: 'empezar' }
+  /** La protagonista salta la animación. */
+  | { t: 'saltar' }
+  /** Prueba: da por terminada una batalla que aún no tiene juego. */
+  | { t: 'terminar' }
   /** Mensaje para el juego de la escena actual. */
   | { t: 'juego'; m: unknown };
 
@@ -31,7 +44,7 @@ export type MsgTele =
   | { t: 'rol'; r: Rol | null }
   /** Quién es la protagonista ahora (null si nadie), para saber si se puede elegir. */
   | { t: 'protagonista'; n: string | null }
-  | { t: 'escena'; b: Escena }
+  | { t: 'escena'; b: Escena; f: Fase }
   /** Este móvil ha vuelto a entrar desde otra pestaña: la antigua se queda quieta. */
   | { t: 'fuera' }
   | { t: 'juego'; m: unknown };

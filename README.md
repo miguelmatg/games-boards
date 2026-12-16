@@ -39,8 +39,16 @@ optimizadas de `public/assets/`. El `.gitignore` bloquea el resto.
    pregunta si esa pantalla es la tele. La tele es la anfitriona: ejecuta el juego y no juega.
 2. La pantalla de inicio muestra un QR nuevo (solo en pantalla, no va impreso). Cada móvil lo
    escanea, pone su nombre y elige rol: **protagonista** (solo una) o **ayudante**.
-3. Cuando la protagonista escanea el QR impreso de una batalla, su móvil avisa a la tele y la tele
-   lleva a todos los móviles a esa batalla, sin recargar. Si otro escanea el QR, la tele no se mueve.
+3. La protagonista pulsa «Empezar el cómic»: la tele pone la animación de inicio y pasa a
+   «Abrid el cómic y empezad a leer».
+4. Al llegar a un QR, la protagonista lo escanea con el botón 📷 de la web (o con la cámara del
+   móvil). La tele pone la presentación de esa batalla, empieza el juego y, al terminarlo, la
+   animación de fin y «Seguid leyendo en la página N». Así con cada batalla. Si otro escanea el
+   QR, la tele no se mueve.
+
+Las presentaciones de batalla son las cinemáticas de `src/sesion/cine.js`, con sus viñetas y
+canciones en `public/assets/cine/` (publicadas con permiso del autor). Las animaciones de inicio y
+fin son provisionales; todas se cambian en `src/sesion/batallas.ts`.
 
 Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas direcciones unen a
 la sesión de la tele; en un ordenador preguntan si esa pantalla es la tele. `?tele` y `?jugar`

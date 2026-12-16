@@ -8,11 +8,10 @@ import { COLORES, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 
-export function crearEscapeTele(sesion: Sesion, op: { textoFinal?: string } = {}): JuegoTele {
+export function crearEscapeTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
-  const m = new Motor();
-  m.textoFinal = op.textoFinal ?? '';
-  let activo = false, depurar = false, ultimoEstado = '', envio = 0, usaTeclado = false;
+  let m = new Motor();
+  let activo = false, avisado = false, depurar = false, ultimoEstado = '', envio = 0, usaTeclado = false;
   const enviar = (j: JugadorTele, msg: MensajeTele) => sesion.enviar(j, msg);
 
   // ---- Teclado para probar sin móvil ----
@@ -38,8 +37,10 @@ export function crearEscapeTele(sesion: Sesion, op: { textoFinal?: string } = {}
   return {
     entrar() {
       activo = true;
-      // Se empieza al llegar; si se vuelve a esta batalla, se sigue donde se dejó.
+      // Se empieza al llegar; si se vuelve a esta batalla sin acabarla, se sigue donde se dejó.
+      if (m.fase === 'victoria') m = new Motor();
       if (m.fase === 'lobby') m.empezar();
+      avisado = false;
       ultimoEstado = '';
     },
     salir() {
@@ -66,6 +67,8 @@ export function crearEscapeTele(sesion: Sesion, op: { textoFinal?: string } = {}
       else if (usaTeclado) { m.entrada = { x: 0, y: 0 }; usaTeclado = false; }
       m.actualizar(dt);
       dibujar(lienzo, m, { depurar });
+      // Al ganar, la tele pasa a la animación de fin de batalla.
+      if (m.fase === 'victoria' && !avisado) { avisado = true; sesion.terminar(); }
       envio += dt;
       if (envio > 0.1) {
         envio = 0;

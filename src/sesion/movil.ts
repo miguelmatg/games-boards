@@ -2,7 +2,8 @@ import { Peer, type DataConnection } from 'peerjs';
 import { findBattle } from '../battles.ts';
 import { montarMandoEscape } from '../escape/movil.ts';
 import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
-import { opcionesPeer, SALA_TELE, type Escena, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { abrirEscaner } from './escaner.ts';
+import { opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
@@ -14,7 +15,7 @@ const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } 
 
 export function iniciarMovil(quiere?: Escena) {
   $('movil').hidden = false;
-  let conn: DataConnection | undefined, escena: Escena | undefined, fuera = false;
+  let conn: DataConnection | undefined, escena: Escena | undefined, fase: Fase = 'menu', fuera = false;
   /** undefined: aún no sabemos; null: tiene que elegir. */
   let rol: Rol | null | undefined, protagonista: string | null = null, eligiendo = false, miNombre = '';
   const enviar = (m: MsgMovil) => conn?.open && conn.send(m);
@@ -89,9 +90,9 @@ export function iniciarMovil(quiere?: Escena) {
       escape.rol(rol);
     }
     if (m.t === 'protagonista') protagonista = m.n;
-    if (m.t === 'escena') { if (escena !== m.b) vibrar(60); escena = m.b; }
+    if (m.t === 'escena') { if (escena !== m.b || fase !== m.f) vibrar(60); escena = m.b; fase = m.f; }
     if (m.t !== 'juego') pintarVista();
-    if (m.t === 'juego' && escena === 1) escape.recibir(m.m as MsgEscape);
+    if (m.t === 'juego' && escena === 1 && fase === 'juego') escape.recibir(m.m as MsgEscape);
   }
 
   /** Elegir rol si hace falta; si no, la pantalla de la escena. */
@@ -109,7 +110,7 @@ export function iniciarMovil(quiere?: Escena) {
       $('rolSaludo').textContent = `Hola, ${miNombre}. ¿Qué quieres ser?`;
       return;
     }
-    mostrar(escena);
+    mostrar(escena, fase);
   }
 
   $('btnProta').onclick = () => enviar({ t: 'elegir', r: 'protagonista' });
@@ -123,24 +124,44 @@ export function iniciarMovil(quiere?: Escena) {
     $('esperaRol').textContent = '⏳';
     $('esperaTexto').innerHTML = html;
     $('elegirBatalla').hidden = true;
+    $('accionesProta').hidden = true;
   }
 
-  function mostrar(b: Escena) {
+  function mostrar(b: Escena, f: Fase) {
     document.body.style.setProperty('--sala', '#ffe66d');
-    $('mandoEscape').hidden = b !== 1;
-    $('espera').hidden = b === 1;
-    if (b === 1) return;
+    const mando = f === 'juego' && b === 1;
+    $('mandoEscape').hidden = !mando;
+    $('espera').hidden = mando;
+    if (mando) return;
     const soyProta = rol === 'protagonista';
+    const quien = protagonista ?? 'la protagonista';
+    const pagina = b ? findBattle(b)?.continuePage : undefined;
     $('esperaRol').innerHTML = soyProta ? '⭐ Eres la protagonista' : '🤝 Eres ayudante';
-    $('elegirBatalla').hidden = !soyProta;
-    if (b === 0)
-      $('esperaTexto').innerHTML = soyProta
-        ? 'Ya estáis conectados. Cuando el cómic lo diga, escanea su QR y la tele irá sola a la batalla.'
-        : `Ya estás conectado. Cuando ${protagonista ?? 'la protagonista'} escanee el QR del cómic, empieza la batalla.`;
-    else
-      $('esperaTexto').innerHTML = `La batalla ${b} llega pronto.` +
-        (findBattle(b) ? `<br>Seguid leyendo en la página ${findBattle(b)!.continuePage}.` : '');
+    const textos: Record<Fase, string> = {
+      menu: soyProta
+        ? 'Cuando estéis todos, pulsa «Empezar el cómic».'
+        : `Ya estás conectado. Esperad a que ${quien} empiece el cómic.`,
+      inicio: '🎬 ¡Mirad la tele!',
+      presentacion: '🎬 ¡Mirad la tele! Empieza la batalla.',
+      final: '🎬 ¡Mirad la tele!',
+      lectura: (pagina ? `📖 Seguid leyendo en la página ${pagina}.` : '📖 ¡Abrid el cómic y empezad a leer!') +
+        (soyProta ? '<br>Cuando lleguéis a un QR, escanéalo con el botón.' : `<br>Cuando lleguéis a un QR, ${quien} lo escanea.`),
+      juego: `La batalla ${b} llega pronto.`,
+    };
+    $('esperaTexto').innerHTML = textos[f];
+    const animacion = f === 'inicio' || f === 'presentacion' || f === 'final';
+    $('accionesProta').hidden = !soyProta;
+    $('btnEmpezarComic').hidden = f !== 'menu';
+    $('btnEscanear').hidden = !(f === 'menu' || f === 'lectura');
+    $('btnSaltar').hidden = !animacion;
+    $('btnTerminar').hidden = f !== 'juego';
+    $('elegirBatalla').hidden = !soyProta || animacion;
   }
+
+  $('btnEmpezarComic').onclick = () => enviar({ t: 'empezar' });
+  $('btnSaltar').onclick = () => enviar({ t: 'saltar' });
+  $('btnTerminar').onclick = () => enviar({ t: 'terminar' });
+  $('btnEscanear').onclick = () => abrirEscaner((b) => enviar({ t: 'ir', b }));
 
   // La protagonista también puede elegir a mano a dónde va la tele.
   document.querySelectorAll<HTMLButtonElement>('#elegirBatalla [data-b]').forEach((btn) =>
