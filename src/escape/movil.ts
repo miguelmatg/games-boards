@@ -1,4 +1,5 @@
 import type { Rol } from '../sesion/protocolo.ts';
+import { vibrar } from '../sesion/vibrar.ts';
 import type { AccionPanel } from './acertijos.ts';
 import { htmlOculta, htmlPanel } from './paneles.ts';
 import { COLORES, type AccionMaster, type Color, type Direccion, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
@@ -12,7 +13,6 @@ import { COLORES, type AccionMaster, type Color, type Direccion, type EstadoAdmi
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
 const PRUEBA = new URLSearchParams(location.search).has('prueba');
-const vibrar = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 const ROTULO: Record<Rol, string> = { protagonista: '⭐ Protagonista', ayudante: '🤝 Ayudante', master: '🎩 Máster' };
 const ESTADO = { hecho: '✅ Resuelto', pendiente: '🔓 Pendiente', bloqueado: '🔒 Aún no' } as const;
 

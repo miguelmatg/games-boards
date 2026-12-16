@@ -1,4 +1,6 @@
 import { Peer, type DataConnection } from 'peerjs';
+import { montarPanelAjustes } from './ajustes.ts';
+import { ponerVibracion, vibracionActiva, vibrar } from './vibrar.ts';
 import { findBattle } from '../battles.ts';
 import { montarMandoEscape } from '../escape/movil.ts';
 import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
@@ -11,7 +13,6 @@ import { esRol, idTele, LATIDO_MS, limpiarCodigo, opcionesPeer, type Escena, typ
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
 
 const $ = (id: string) => document.getElementById(id)!;
-const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 const leer = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
 
@@ -26,6 +27,13 @@ export function iniciarMovil(quiere?: Escena) {
   const enviar = (m: MsgMovil) => conn?.open && conn.send(m);
   const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }), () => enviar({ t: 'terminar' }));
   const lluvia = montarMandoLluvia((m) => enviar({ t: 'juego', m }));
+  // ⚙️ Ajustes: la vibración de este móvil y, para la protagonista y el máster, el sonido de la tele.
+  const panelAjustes = montarPanelAjustes($('ajustesMovil'), {
+    sonido: false,
+    vibracion: { activa: vibracionActiva(), cambiar: (v) => { ponerVibracion(v); vibrar(40); } },
+    cambiar: (a) => enviar({ t: 'sonido', a }),
+  });
+  $('btnAjustesMovil').addEventListener('click', () => { $('ajustesMovil').hidden = !$('ajustesMovil').hidden; });
 
   // Un id fijo por móvil, para que la tele lo reconozca si vuelve a entrar.
   let id = leer('jugadorId');
@@ -133,7 +141,10 @@ export function iniciarMovil(quiere?: Escena) {
       if (rol) { guardar('rol', rol); eligiendo = false; }
       escape.rol(rol);
       lluvia.rol(rol);
+      // El sonido de la tele lo llevan la protagonista y el máster.
+      panelAjustes.sonido(rol === 'protagonista' || rol === 'master');
     }
+    if (m.t === 'sonido') { panelAjustes.pintar(m.a); return; }
     if (m.t === 'protagonista') { protagonista = m.n; master = m.master ?? null; }
     if (m.t === 'escena') { if (escena !== m.b || fase !== m.f) vibrar(60); escena = m.b; fase = m.f; }
     if (m.t !== 'juego') pintarVista();

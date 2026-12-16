@@ -3,9 +3,13 @@ import QRCode from 'qrcode';
 import { findBattle } from '../battles.ts';
 import { crearEscapeTele } from '../escape/tele.ts';
 import { crearLluviaTele } from '../lluvia/tele.ts';
+import { montarPanelAjustes } from './ajustes.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { Reproductor } from './reproductor.ts';
-import { activarSonido, musica, pitido, precargarMusica } from './sonidos.ts';
+import {
+  activarSonido, ajustesSonido, cambiarAjustes, limpiarAjustes, musica, pitido, precargarMusica, siCambiaLeyendo,
+  siCambianAjustes, volumenEfectos, type Pista,
+} from './sonidos.ts';
 import { esEscena, esRol, idTele, SIN_LATIDO_MS, limpiarCodigo, nuevoCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // La tele: se abre una vez y no se recarga. Crea la sesión, muestra la pantalla de inicio con
@@ -149,6 +153,7 @@ export function iniciarTele(inicial: Escena) {
     enviarTele(j, { t: 'rol', r: j.rol });
     enviarTele(j, { t: 'protagonista', n: protagonista()?.nombre ?? null, master: elMaster()?.nombre ?? null });
     enviarTele(j, { t: 'escena', b: escena, f: fase });
+    enviarTele(j, { t: 'sonido', a: ajustesSonido() });
     if (fase === 'juego') juegos[escena]?.alUnirse(j);
     if (j.rol) alElegir(j);
     pintarJugadores();
@@ -214,6 +219,7 @@ export function iniciarTele(inicial: Escena) {
       if (m.t === 'empezar' && (fase === 'menu' || fase === 'lectura')) empezar();
       if (m.t === 'saltar') cine.saltar();
       if (m.t === 'terminar' && (!juegos[escena] || j.rol === 'master')) terminar();
+      if (m.t === 'sonido') cambiarAjustes(limpiarAjustes(m.a, ajustesSonido()));
     }
     if (m.t === 'juego' && fase === 'juego') juegos[escena]?.recibir(j, m.m);
   }
@@ -242,13 +248,22 @@ export function iniciarTele(inicial: Escena) {
     if (f === 'menu') cine.precargar(videoInicio);
     if (f === 'lectura' && escena < 4) cine.precargar(batallas[(escena + 1) as 1 | 2 | 3 | 4].presentacion);
     if (entra) juego?.entrar();
-    // Banda sonora: el bucle de la batalla mientras se juega; se descarga durante la presentación.
-    musica(f === 'juego' ? b : 0);
-    if (f === 'presentacion' && b) precargarMusica(b);
+    ponerMusica();
+    if (f === 'presentacion' && b) precargarMusica(`b${b}`);
     for (const j of jugadores.values()) {
       enviarTele(j, { t: 'escena', b, f });
       if (entra) juego?.alUnirse(j);
     }
+  }
+
+  /**
+   * Banda sonora: el bucle de la batalla mientras se juega (se descarga durante la presentación) y el
+   * del menú en la pantalla de inicio y, si está puesto, mientras se lee. En las animaciones, nada.
+   */
+  function ponerMusica() {
+    const pista: Pista = fase === 'juego' && escena ? `b${escena}`
+      : fase === 'menu' || (fase === 'lectura' && ajustesSonido().leyendo) ? 'menu' : '';
+    musica(pista);
   }
 
   function pintarLectura() {
@@ -340,6 +355,22 @@ export function iniciarTele(inicial: Escena) {
 
   // Saltar la animación desde la tele (espacio o Intro).
   addEventListener('keydown', (e) => { if (cine.activa && (e.key === ' ' || e.key === 'Enter')) cine.saltar(); });
+
+  // ---- Ajustes de sonido (⚙️ en la tele, o desde el móvil de la protagonista o del máster) ----
+  const panelAjustes = montarPanelAjustes($('ajustesTele'), { sonido: true, cambiar: cambiarAjustes });
+  $('btnAjustesTele').addEventListener('click', () => { $('ajustesTele').hidden = !$('ajustesTele').hidden; });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') $('ajustesTele').hidden = true;
+    // M: silenciar o volver a sonar (solo si no se está escribiendo).
+    if (e.key.toLowerCase() === 'm' && !(e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox'))
+      cambiarAjustes({ silencio: !ajustesSonido().silencio });
+  });
+  siCambiaLeyendo(ponerMusica);
+  siCambianAjustes((a) => {
+    panelAjustes.pintar(a);
+    ($('cineVideo') as HTMLVideoElement).volume = volumenEfectos();
+    for (const j of jugadores.values()) enviarTele(j, { t: 'sonido', a });
+  });
 
   pintarJugadores();
   ponerFase(0, 'menu');

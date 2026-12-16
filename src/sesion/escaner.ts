@@ -1,4 +1,5 @@
 import { limpiarCodigo, type Escena } from './protocolo.ts';
+import { vibrar } from './vibrar.ts';
 
 // Escáner de QR dentro de la web, para que la protagonista no tenga que salir a la cámara.
 // Usa BarcodeDetector si el navegador lo tiene y, si no, jsQR. Necesita HTTPS (GitHub Pages lo es).
@@ -68,13 +69,13 @@ export function abrirEscaner(alLeer: ((b: Escena) => void) | null, alSala?: (cod
       if (texto) {
         const b = alLeer ? batallaDeUrl(texto) : undefined;
         if (alLeer && b) {
-          try { navigator.vibrate?.(120); } catch { /* sin vibración */ }
+          vibrar(120);
           cerrar();
           return alLeer(b);
         }
         const c = salaDeUrl(texto);
         if (c && alSala) {
-          try { navigator.vibrate?.(120); } catch { /* sin vibración */ }
+          vibrar(120);
           cerrar();
           return alSala(c);
         }

@@ -48,12 +48,16 @@ export const plantilla = /* html */ `
   <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><b id="codigoEsquina"></b><span id="cuantos"></span></aside>
   <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa y sonido</button>
   <div id="ajustes" hidden></div>
+  <button id="btnAjustesTele" class="btn-ajustes" title="Ajustes (sonido)">⚙️</button>
+  <div id="ajustesTele" class="panel-ajustes" hidden></div>
   <div id="pistaTele" hidden></div>
   <div id="panelTele" hidden><h2 id="panelTeleTitulo"></h2><div id="panelTeleCuerpo" class="panel"></div></div>
 </div>
 
 <!-- ===== Móvil ===== -->
 <div id="movil" hidden>
+  <button id="btnAjustesMovil" class="btn-ajustes" title="Ajustes">⚙️</button>
+  <div id="ajustesMovil" class="panel-ajustes" hidden></div>
   <div id="entrar" hidden>
     <div class="grande">🎲</div>
     <b>¡Únete al tablero de María!</b>
