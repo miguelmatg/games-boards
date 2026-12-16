@@ -1,4 +1,4 @@
-import { AGUA } from './acertijos.ts';
+import { AGUA, ORDEN_PARCHIS } from './acertijos.ts';
 import type { Motor } from './motor.ts';
 import { salas } from './salas.ts';
 import { crearProyeccion, type Proyeccion } from './perspectiva.ts';
@@ -58,6 +58,7 @@ function fondoDeSala(sala: DefSala, p: Proyeccion) {
   g.setTransform(K, 0, 0, K, 0, 0);
   if (img) g.drawImage(img, 0, 0, ANCHO_REF, ALTO_REF);
   else decorado(g, sala, p);
+  parchisPared(g);
   fondos.set(sala, c);
   return c;
 }
@@ -76,7 +77,7 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
   if (fondo) ctx.drawImage(fondo, 0, 0);
   ctx.setTransform(K, 0, 0, K, 0, 0);
   ctx.save();
-  if (!fondo) decorado(ctx, sala, p);
+  if (!fondo) { decorado(ctx, sala, p); parchisPared(ctx); }
 
   // Lo cercano no brilla ni dice su nombre: hay que tocarlo para descubrir qué es.
   // Lo plano (alfombras, casillas) va pegado al suelo, debajo de todo.
@@ -148,6 +149,29 @@ function decorado(ctx: CanvasRenderingContext2D, s: DefSala, p: Proyeccion) {
   ctx.textAlign = 'center';
   ctx.fillText(s.nombre.toUpperCase(), (fi.x + fd.x) / 2, techo + 90);
   ctx.globalAlpha = 1;
+}
+
+/** El parchís del juego colgado en la pared del fondo, para saber cómo van sus colores (↻ = agujas del reloj). */
+function parchisPared(ctx: CanvasRenderingContext2D, x = 1255, y = 150, lado = 100) {
+  const m = lado / 2, [a, b, c, d] = ORDEN_PARCHIS.map((k) => HEX[k]);
+  ctx.fillStyle = '#f4efe2';
+  ctx.fillRect(x - 5, y - 5, lado + 10, lado + 10);
+  ([[a, 0, 0], [b, m, 0], [c, m, m], [d, 0, m]] as const).forEach(([col, dx, dy]) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(x + dx + 2, y + dy + 2, m - 4, m - 4);
+  });
+  ctx.strokeStyle = 'rgba(0,0,0,.5)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x - 5, y - 5, lado + 10, lado + 10);
+  ctx.font = `900 ${Math.round(lado * 0.6)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#000';
+  ctx.strokeText('↻', x + m, y + m + 2);
+  ctx.fillStyle = '#fff';
+  ctx.fillText('↻', x + m, y + m + 2);
+  ctx.textBaseline = 'alphabetic';
 }
 
 // ---------- Caché de dibujos ----------

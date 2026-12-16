@@ -19,9 +19,10 @@ export const COLOR_HEX: Record<Color, string> = { roja: '#e63946', azul: '#2a7de
 // Todo cambia en cada partida nueva (si se reinicia, hay que volver a buscar).
 
 /**
- * Orden de las casas alrededor del tablero de parchís clásico, en el sentido de las agujas del reloj.
- * Se juega al revés (amarillo, azul, rojo, verde: salidas 5, 22, 39 y 56), así que en el sentido del
- * reloj van amarillo, verde, rojo y azul. Enfrente: amarillo con rojo y azul con verde.
+ * Orden de las casas del parchís del juego, en el sentido de las agujas del reloj desde arriba a la
+ * izquierda: el del tablero dibujado (assets/escape/tablero.webp) y el parchís español (amarillo,
+ * verde, rojo, azul; enfrente, amarillo con rojo y azul con verde). Se ve en la pared de cada sala
+ * y en los paneles que lo usan, así que no hace falta saberse ningún parchís.
  */
 export const ORDEN_PARCHIS: Color[] = ['amarilla', 'verde', 'roja', 'azul'];
 
@@ -261,9 +262,9 @@ export function pistasDe(id: string, p: Partida): string[] {
     'roja-cofre': ['Hay tres dados en la habitación.', 'Una rueda por dado, de izquierda a derecha.', p.volcado ? 'La papelera: se usa la cara de abajo (suma 7 con la de arriba).' : 'La papelera: se usa la cara de arriba, tal cual.', `Código: ${codigoCofre(p).join(' ')}.`],
     'azul-estanteria': ['Los libros tienen un dado en el lomo.', 'Hay que ordenarlos por el dado, pero ¿hacia dónde?', p.espejo ? 'El espejo: del 6 al 1.' : 'El espejo: del 1 al 6.'],
     'azul-cuadro': ['La palabra de los libros dice dónde mirar.', 'Al girar un dado, gira también el de su derecha: empezad por la izquierda.', `La maceta dice el símbolo: ${SIMBOLOS[p.simbolo]}.`],
-    'verde-puzle': ['Es un tablero de parchís visto desde arriba.', 'Toca una pieza y luego otra para cambiarlas. La meta en el centro y las blancas en cruz.', `La regadera dice el color de arriba a la izquierda: ${NOMBRE_COLOR[p.arriba]}.`, `Esquinas: ↖ ${NOMBRE_COLOR[esq[0]]}, ↗ ${NOMBRE_COLOR[esq[1]]}, ↘ ${NOMBRE_COLOR[esq[2]]}, ↙ ${NOMBRE_COLOR[esq[3]]}.`],
+    'verde-puzle': ['Es un tablero de parchís visto desde arriba: el de la pared dice cómo van los colores.', 'Toca una pieza y luego otra para cambiarlas. La meta en el centro y las blancas en cruz.', `La regadera dice el color de arriba a la izquierda: ${NOMBRE_COLOR[p.arriba]}.`, `Esquinas: ↖ ${NOMBRE_COLOR[esq[0]]}, ↗ ${NOMBRE_COLOR[esq[1]]}, ↘ ${NOMBRE_COLOR[esq[2]]}, ↙ ${NOMBRE_COLOR[esq[3]]}.`],
     'verde-camino': ['El agua no se cruza a ciegas: alguien sabe el camino.', 'En el agua, María va casilla a casilla con las flechas.', 'Las huellas del barro dibujan el camino hasta la puerta.', `${caminoTxt(p)}.`],
-    'amarilla-llaves': ['Las llaves tienen los colores del parchís.', 'El bote de pintura dice por qué color empezar; el reloj, hacia dónde dar la vuelta al parchís.', `${nombres(ordenLlaves(p))}.`],
+    'amarilla-llaves': ['Las llaves tienen los colores del parchís.', 'El bote de pintura dice por qué color empezar; el reloj, hacia dónde dar la vuelta al parchís de la pared.', `${nombres(ordenLlaves(p))}.`],
     'amarilla-rascar': ['La moneda sirve para algo de esta habitación.', 'Hay un cuadro con una esquina negra: rascadla.'],
     'amarilla-caja': ['Los números del cuadro rascado son para la caja… casi.', p.sube ? 'La escalera sube: uno más a cada número.' : 'La escalera baja: uno menos a cada número.', `Pulsad ${codigoCaja(p).join(', ')}.`],
     tablero: ['Cada ficha tiene su casa.', 'Cada ficha va a la casa de su color.'],
@@ -316,7 +317,7 @@ export type Panel =
   /** Candado de ruedas: cada rueda del 1 al 6. */
   | { tipo: 'candado'; ruedas: number[] }
   /** Piezas que se ordenan tocando dos para cambiarlas de sitio. `cols` = columnas de la rejilla. */
-  | { tipo: 'orden'; piezas: Pieza[]; cols: number; sel?: number; pregunta: string }
+  | { tipo: 'orden'; piezas: Pieza[]; cols: number; sel?: number; pregunta: string; leyenda?: boolean }
   /** Dados del cuadro: el símbolo (0–5) de cada uno. */
   | { tipo: 'dados'; caras: number[] }
   /** Cuadro con la esquina negra para rascar. */
@@ -359,11 +360,11 @@ export function panelInicial(id: string, partida: Partida): Panel | undefined {
       // 3 × 3: esquinas de colores, cruz blanca y el centro con la meta.
       const sol = puzleSolucion();
       const orden = [8, 4, 6, 1, 0, 3, 2, 7, 5];
-      return { tipo: 'orden', cols: 3, pregunta: '', piezas: orden.map((i) => sol[i]) };
+      return { tipo: 'orden', cols: 3, pregunta: '', leyenda: true, piezas: orden.map((i) => sol[i]) };
     }
     case 'amarilla-llaves':
       return {
-        tipo: 'orden', cols: 4, pregunta: '',
+        tipo: 'orden', cols: 4, pregunta: '', leyenda: true,
         piezas: (['verde', 'roja', 'amarilla', 'azul'] as Color[]).map((c) => ({ k: c, txt: '🗝️', color: COLOR_HEX[c] })),
       };
     case 'amarilla-rascar':

@@ -1,4 +1,4 @@
-import { AGUA, CARA_DADO, COLOR_HEX, CASAS_TABLERO, SIMBOLOS, type AccionPanel, type Panel, type PistaOculta } from './acertijos.ts';
+import { AGUA, CARA_DADO, ORDEN_PARCHIS, COLOR_HEX, CASAS_TABLERO, SIMBOLOS, type AccionPanel, type Panel, type PistaOculta } from './acertijos.ts';
 import { icono } from '../sesion/iconos.ts';
 import { COLORES, type Color } from './tipos.ts';
 
@@ -15,13 +15,20 @@ const ficha = (c: Color) => icono(`assets/escape/ficha-${c}.webp`, c);
 
 const ac = (a: AccionPanel) => `data-ac='${JSON.stringify(a)}'`;
 
+/** El parchís del juego en pequeño: sus colores en las esquinas y ↻ (el sentido de las agujas del reloj). */
+export function htmlOrdenParchis() {
+  const [a, b, c, d] = ORDEN_PARCHIS.map((x) => COLOR_HEX[x]);
+  return `<div class="ordenParchis" title="Así van los colores del parchís"><i style="--c:${a}"></i><i style="--c:${b}"></i>` +
+    `<i style="--c:${d}"></i><i style="--c:${c}"></i><b>↻</b></div>`;
+}
+
 export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; secuencia?: number[] }): string {
   switch (p.tipo) {
     case 'candado':
       return `<div class="candado">${p.ruedas.map((v, i) =>
         `<div class="rueda"><button ${ac({ a: 'rueda', i, d: 1 })}>▲</button><b>${v}</b><button ${ac({ a: 'rueda', i, d: -1 })}>▼</button></div>`).join('')}</div>`;
     case 'orden':
-      return `${p.pregunta ? `<p class="pregunta">${p.pregunta}</p>` : ''}<div class="rejilla" style="--cols:${p.cols}">${p.piezas.map((x, i) =>
+      return `${p.leyenda ? htmlOrdenParchis() : ''}${p.pregunta ? `<p class="pregunta">${p.pregunta}</p>` : ''}<div class="rejilla" style="--cols:${p.cols}">${p.piezas.map((x, i) =>
         `<button class="pieza${p.sel === i ? ' sel' : ''}" style="--c:${x.color ?? '#555'}" ${ac({ a: 'tocar', i })}>` +
         `<b>${x.txt}</b>${x.sub ? `<small>${x.sub}</small>` : ''}</button>`).join('')}</div>`;
     case 'dados':
@@ -29,9 +36,9 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
         `<button class="dado" ${ac({ a: 'tocar', i })}>${simbolo(c)}</button>`).join('')}</div>`;
     case 'rascar':
       // Un parchís con la esquina de abajo a la derecha tapada de negro. En el móvil la tapa es un
-      // lienzo que se rasca con el dedo.
-      return `<div class="rascar"><i style="--c:${COLOR_HEX.amarilla}"></i><i style="--c:${COLOR_HEX.verde}"></i>` +
-        `<i style="--c:${COLOR_HEX.azul}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' · ')}</span>` +
+      // lienzo que se rasca con el dedo. Rejilla por filas: ↖ ↗ / ↙ (↘ tapada), en el orden del parchís.
+      return `<div class="rascar"><i style="--c:${COLOR_HEX[ORDEN_PARCHIS[0]]}"></i><i style="--c:${COLOR_HEX[ORDEN_PARCHIS[1]]}"></i>` +
+        `<i style="--c:${COLOR_HEX[ORDEN_PARCHIS[3]]}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' · ')}</span>` +
         `${p.rascado ? '' : '<span class="tapa"></span>'}</i></div>`;
     case 'secuencia':
       return `<div class="entrada">${p.entrada.map((n) => CARAS[n - 1]).join(' ') || '·'}</div>` +
