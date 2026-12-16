@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/miguelmatg/games-boards/compare/v1.1.0...v1.2.0) (2026-12-16)
+
+
+### Features
+
+* el máster es un rol más al unirse (solo uno) ([302f449](https://github.com/miguelmatg/games-boards/commit/302f449f5ebd0238992d8861cf083fcd9b1491ca))
+* **escape:** objetos ocultos que dan la vuelta a los acertijos ([b014a26](https://github.com/miguelmatg/games-boards/commit/b014a26643341a554e2b9d223607735bff010e33))
+
+
+### Bug Fixes
+
+* la tele echa a los móviles que dejan de dar señales ([a67b176](https://github.com/miguelmatg/games-boards/commit/a67b17678299e222dbf68afec59e65e5e4b824ac))
+
 ## [1.1.0](https://github.com/miguelmatg/games-boards/compare/v1.0.0...v1.1.0) (2026-12-16)
 
 
