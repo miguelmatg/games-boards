@@ -1,0 +1,135 @@
+import type { Color, DefSala, Punto } from './tipos.ts';
+
+// Las 4 habitaciones. Cada una es solo datos: para cambiar el decorado, pon `fondo` con una
+// imagen de 1920 × 1080 y ajusta `suelo` a las esquinas del suelo pintado en esa imagen.
+// Los objetos se colocan en metros sobre el suelo; los acertijos aún son placeholders.
+
+/** Suelo por defecto: mismo encuadre en las 4 salas mientras no haya fondos. */
+const SUELO: [Punto, Punto, Punto, Punto] = [
+  { x: 520, y: 500 },
+  { x: 1400, y: 500 },
+  { x: 1860, y: 1060 },
+  { x: 60, y: 1060 },
+];
+const ANCHO = 10;
+const FONDO = 6;
+
+/** Puerta a la siguiente sala, en la pared derecha (como la cerradura del boceto). */
+const puerta = (siguiente: string) => ({
+  id: 'puerta',
+  nombre: `Puerta a la habitación ${siguiente}`,
+  tipo: 'puerta' as const,
+  emoji: '🔒',
+  x: ANCHO - 0.35,
+  z: 3.6,
+  ancho: 0.7,
+  alto: 2.1,
+  solido: true,
+});
+
+export const salas: Record<Color, DefSala> = {
+  roja: {
+    id: 'roja',
+    nombre: 'Habitación roja',
+    ambiente: 'Habitación normal con alfombra y escritorio',
+    color: '#e63946',
+    colorPared: '#5a1d24',
+    colorSuelo: '#8a3a3a',
+    suelo: SUELO,
+    ancho: ANCHO,
+    fondoM: FONDO,
+    inicio: { x: 1.5, z: 1.5 },
+    siguiente: 'azul',
+    objetos: [
+      { id: 'roja-alfombra', nombre: 'Casillas bajo la alfombra', tipo: 'acertijo', emoji: '🟥',
+        x: 4.5, z: 2.6, ancho: 3.2, alto: 2.0, plano: true },
+      { id: 'roja-cuadros', nombre: 'Cuadros colgados', tipo: 'pista', emoji: '🖼️',
+        x: 4.5, z: FONDO - 0.1, ancho: 2.2, alto: 0.8, elevacion: 1.3,
+        texto: 'Pista del orden de las casillas (pendiente).' },
+      { id: 'roja-escritorio', nombre: 'Escritorio', tipo: 'pista', emoji: '🎲',
+        x: 1.6, z: 4.6, ancho: 1.8, alto: 0.8, solido: true,
+        texto: 'Bajo la mesa hay un dado (pendiente).' },
+      { id: 'roja-dado', nombre: 'Dado en el suelo', tipo: 'pista', emoji: '🎲',
+        x: 8.2, z: 0.9, ancho: 0.3, alto: 0.3, texto: 'Otro dado (pendiente).' },
+      { id: 'roja-cofre', nombre: 'Cofre con candado', tipo: 'acertijo', emoji: '🧰',
+        x: 7.6, z: 4.8, ancho: 1.1, alto: 0.7, solido: true,
+        requiere: ['roja-alfombra'], da: 'roja' },
+      puerta('azul'),
+    ],
+  },
+
+  azul: {
+    id: 'azul',
+    nombre: 'Habitación azul',
+    ambiente: 'Una especie de biblioteca',
+    color: '#2a7de1',
+    colorPared: '#1b2c55',
+    colorSuelo: '#34507f',
+    suelo: SUELO,
+    ancho: ANCHO,
+    fondoM: FONDO,
+    inicio: { x: 0.9, z: 3.2 },
+    siguiente: 'verde',
+    objetos: [
+      { id: 'azul-estanteria', nombre: 'Estantería de seis libros', tipo: 'acertijo', emoji: '📚',
+        x: 2.6, z: FONDO - 0.35, ancho: 2.6, alto: 2.2, solido: true },
+      { id: 'azul-cuadro', nombre: 'Cuadro cerrado', tipo: 'acertijo', emoji: '🖼️',
+        x: 6.6, z: FONDO - 0.1, ancho: 1.6, alto: 1.1, elevacion: 1.1,
+        requiere: ['azul-estanteria'], da: 'azul' },
+      { id: 'azul-mesa', nombre: 'Mesa de lectura', tipo: 'pista', emoji: '🎲',
+        x: 4.8, z: 2.4, ancho: 1.6, alto: 0.8, solido: true,
+        texto: 'Los dados marcan el orden de los libros (pendiente).' },
+      puerta('verde'),
+    ],
+  },
+
+  verde: {
+    id: 'verde',
+    nombre: 'Habitación verde',
+    ambiente: 'Una especie de jardín',
+    color: '#2bb673',
+    colorPared: '#1c4a33',
+    colorSuelo: '#3f7d4f',
+    suelo: SUELO,
+    ancho: ANCHO,
+    fondoM: FONDO,
+    inicio: { x: 0.9, z: 3.2 },
+    siguiente: 'amarilla',
+    objetos: [
+      { id: 'verde-puzle', nombre: 'Puzle de la pared', tipo: 'acertijo', emoji: '🧩',
+        x: 2.4, z: FONDO - 0.1, ancho: 1.8, alto: 1.2, elevacion: 1.0 },
+      { id: 'verde-camino', nombre: 'Camino de cuadros verdes', tipo: 'acertijo', emoji: '🟩',
+        x: 6.0, z: 2.8, ancho: 3.0, alto: 3.4, plano: true,
+        requiere: ['verde-puzle'], da: 'verde' },
+      { id: 'verde-arbusto', nombre: 'Arbusto', tipo: 'decorado', emoji: '🌳',
+        x: 1.3, z: 1.0, ancho: 1.0, alto: 1.4, solido: true },
+      puerta('amarilla'),
+    ],
+  },
+
+  amarilla: {
+    id: 'amarilla',
+    nombre: 'Habitación amarilla',
+    ambiente: 'Tipo sótano o mazmorra',
+    color: '#f4c430',
+    colorPared: '#3d3418',
+    colorSuelo: '#6b5a2a',
+    suelo: SUELO,
+    ancho: ANCHO,
+    fondoM: FONDO,
+    inicio: { x: 0.9, z: 3.2 },
+    objetos: [
+      { id: 'amarilla-llaves', nombre: 'Cuatro llaves', tipo: 'acertijo', emoji: '🗝️',
+        x: 2.2, z: 4.4, ancho: 1.2, alto: 1.0, solido: true },
+      { id: 'amarilla-rascar', nombre: 'Cuadro con esquina negra', tipo: 'acertijo', emoji: '🪙',
+        x: 5.0, z: FONDO - 0.1, ancho: 1.4, alto: 1.4, elevacion: 1.0,
+        requiere: ['amarilla-llaves'] },
+      { id: 'amarilla-caja', nombre: 'Caja fuerte del dado', tipo: 'acertijo', emoji: '🎲',
+        x: 7.8, z: 4.7, ancho: 1.0, alto: 1.1, solido: true,
+        requiere: ['amarilla-rascar'], da: 'amarilla' },
+      // Abajo a la derecha, como en el boceto.
+      { id: 'tablero', nombre: 'Tablero de las fichas', tipo: 'tablero', emoji: '🎯',
+        x: 8.3, z: 0.9, ancho: 1.4, alto: 1.4, plano: true },
+    ],
+  },
+};
