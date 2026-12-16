@@ -6,7 +6,7 @@ import { crearLluviaTele } from '../lluvia/tele.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { Reproductor } from './reproductor.ts';
 import { activarSonido, pitido } from './sonidos.ts';
-import { esEscena, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { esEscena, esRol, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // La tele: se abre una vez y no se recarga. Crea la sesión, muestra la pantalla de inicio con
 // el QR para unirse, las animaciones, y cambia de batalla cuando la protagonista escanea un QR.
@@ -124,8 +124,8 @@ export function iniciarTele(inicial: Escena) {
       j = { id, conn, nombre, rol: null };
       jugadores.set(id, j);
       // Vuelve con el rol que tenía o el que eligió la última vez, si sigue libre.
-      const r = recordados.get(id) ?? (m.r === 'protagonista' || m.r === 'ayudante' ? m.r : null);
-      if (r && (r === 'ayudante' || !protagonista())) j.rol = r;
+      const r = recordados.get(id) ?? (esRol(m.r) ? m.r : null);
+      if (r && (r !== 'protagonista' || !protagonista())) j.rol = r;
     }
     if (esEscena(m.quiere) && m.quiere !== 0) j.quiere = m.quiere;
     enviarTele(j, { t: 'rol', r: j.rol });
@@ -173,12 +173,13 @@ export function iniciarTele(inicial: Escena) {
   }
 
   function recibir(j: JugadorTele, m: MsgMovil) {
-    if (m.t === 'elegir' && (m.r === 'protagonista' || m.r === 'ayudante')) elegir(j, m.r);
-    if (j.rol === 'protagonista') {
+    if (m.t === 'elegir' && esRol(m.r)) elegir(j, m.r);
+    // La protagonista y el máster llevan la tele. El máster puede terminar cualquier batalla.
+    if (j.rol === 'protagonista' || j.rol === 'master') {
       if (m.t === 'ir' && esEscena(m.b)) irA(m.b);
       if (m.t === 'empezar' && (fase === 'menu' || fase === 'lectura')) empezar();
       if (m.t === 'saltar') cine.saltar();
-      if (m.t === 'terminar' && !juegos[escena]) terminar();
+      if (m.t === 'terminar' && (!juegos[escena] || j.rol === 'master')) terminar();
     }
     if (m.t === 'juego' && fase === 'juego') juegos[escena]?.recibir(j, m.m);
   }
@@ -252,7 +253,7 @@ export function iniciarTele(inicial: Escena) {
   function pintarJugadores() {
     const lista = [...jugadores.values()];
     $('jugadores').innerHTML =
-      lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
+      lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol === 'master' ? '🎩' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
       '<li class="tenue">Nadie conectado aún</li>';
     $('cuantos').textContent = lista.length === 1 ? '1 jugador' : `${lista.length} jugadores`;
     marcar('chkAccion', !!protagonista());

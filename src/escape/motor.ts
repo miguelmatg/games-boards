@@ -1,5 +1,5 @@
 import {
-  alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, panelInicial, pistasTele, textoPista,
+  alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, panelInicial, panelPista, pistasDe, solucion,
   type AccionPanel, type Panel, type Partida,
 } from './acertijos.ts';
 import { lucas, madre, movimientoMadre, seguimientoLucas } from './personajes.ts';
@@ -100,18 +100,6 @@ export class Motor {
     return Math.hypot(dx, dz);
   }
 
-  /** Objetos que la madre alcanza desde donde está (se pueden tocar en el mini mapa). */
-  alcanzables(): DefObjeto[] {
-    return this.sala.objetos.filter((o) => o.tipo !== 'decorado' && this.distancia(o) < DIST_USAR);
-  }
-
-  /** La protagonista toca en el mini mapa algo que tiene al alcance: lo usa. */
-  tocarObjeto(id: string) {
-    if (this.fase !== 'juego' || this.abierto || this.salaPendiente) return;
-    const o = this.sala.objetos.find((x) => x.id === id);
-    if (o && o.tipo !== 'decorado' && this.distancia(o) < DIST_USAR) this.usar(o);
-  }
-
   private faltan(o: DefObjeto) {
     return (o.requiere ?? []).filter((id) => !this.resueltos.has(id));
   }
@@ -127,15 +115,17 @@ export class Motor {
     const faltan = this.faltan(o);
     switch (o.tipo) {
       case 'pista':
-        return this.decir(`${o.emoji} ${textoPista(o.id, this.partida) ?? o.texto ?? o.nombre}`, 6);
+        // Cuadros, dados…: se enseñan con imágenes en el móvil y en la tele.
+        if (panelPista(o.id, this.partida)) return this.abrir(o.id);
+        return this.decir(`${o.emoji} ${o.texto ?? o.nombre}`, 6);
       case 'acertijo':
         if (this.resueltos.has(o.id)) return this.decir(`${o.nombre}: ya está resuelto`);
         if (faltan.length) return this.decir(`${o.nombre}: primero, ${this.nombreDe(faltan[0]).toLowerCase()}`);
         if (o.id === 'roja-alfombra') {
-          if (!this.alfombraLevantada) { this.alfombraLevantada = true; return this.decir('Debajo de la alfombra hay casillas de colores: hay que pisarlas en orden', 5); }
-          return this.decir('Pisad las casillas de colores en el orden correcto', 4);
+          if (!this.alfombraLevantada) { this.alfombraLevantada = true; return this.decir('¡Hay algo debajo de la alfombra!', 4); }
+          return this.decir('Casillas de colores…', 3);
         }
-        if (o.id === 'verde-camino') return this.decir('Cruzad pisando solo los cuadros verdes', 4);
+        if (o.id === 'verde-camino') return this.decir('Mucha agua…', 3);
         return this.abrir(o.id);
       case 'puerta': {
         const id = this.sala.id;
@@ -153,7 +143,7 @@ export class Motor {
 
   private abrir(id: string) {
     if (!this.paneles.has(id)) {
-      const p = panelInicial(id, this.partida);
+      const p = panelInicial(id, this.partida) ?? panelPista(id, this.partida);
       if (!p) return;
       this.paneles.set(id, p);
     }
@@ -181,6 +171,7 @@ export class Motor {
     if (this.resueltos.has(id)) return;
     this.resueltos.add(id);
     this.ultimoAvance = this.t;
+    this.pistaMaster = undefined;
     if (id === 'tablero') {
       this.fase = 'victoria';
       return this.decir('🏆 ¡Las 4 fichas en su casa!', 999);
@@ -212,18 +203,76 @@ export class Motor {
     this.casillaAntes = -1;
   }
 
-  /** Pista general para la tele si llevan un rato sin avanzar. */
+  // ---------- Pistas y máster ----------
+
+  /** Hay un máster conectado: entonces las pistas las da él, no la tele sola. */
+  conMaster = false;
+  /** Pista que ha mandado el máster a la tele, y hasta cuándo se ve. */
+  private pistaMaster?: { texto: string; hasta: number };
+
+  /** El acertijo en el que están ahora (el primero de la sala que se puede hacer y no está hecho). */
+  pendiente(): DefObjeto | undefined {
+    return this.sala.objetos.find((o) => this.estadoDe(o) === 'pendiente');
+  }
+
+  private estadoDe(o: DefObjeto): 'hecho' | 'bloqueado' | 'pendiente' {
+    if (this.resueltos.has(o.id)) return 'hecho';
+    if (this.faltan(o).length || (o.tipo === 'tablero' && this.fichas.size < 4)) return 'bloqueado';
+    return 'pendiente';
+  }
+
+  /** La pista que se ve en la tele: la del máster o, sin máster, una sola si pasa mucho rato. */
   pistaTele(): string | undefined {
     if (this.fase !== 'juego') return undefined;
-    const pendiente = this.sala.objetos.find((o) =>
-      (o.tipo === 'acertijo' || o.tipo === 'tablero') && !this.resueltos.has(o.id) && !this.faltan(o).length &&
-      (o.tipo !== 'tablero' || this.fichas.size === 4));
-    const pistas = pendiente && pistasTele(pendiente.id, this.partida);
-    if (!pistas) return undefined;
+    if (this.pistaMaster && this.t < this.pistaMaster.hasta) return this.pistaMaster.texto;
+    if (this.conMaster) return undefined;
+    const pendiente = this.pendiente(), pistas = pendiente ? pistasDe(pendiente.id, this.partida) : [];
     const quieto = this.t - this.ultimoAvance;
     if (quieto > ESPERA_PISTAS[1]) return pistas[1];
     if (quieto > ESPERA_PISTAS[0]) return pistas[0];
     return undefined;
+  }
+
+  /** El máster enseña una pista (o un mensaje suyo) en la tele un rato. */
+  darPista(texto: string, segundos = 45) {
+    this.pistaMaster = { texto: texto.slice(0, 200), hasta: this.t + segundos };
+  }
+
+  quitarPista() {
+    this.pistaMaster = undefined;
+  }
+
+  /** El máster da por resuelto un acertijo de la sala. */
+  resolverMaster(id: string) {
+    const o = this.sala.objetos.find((x) => x.id === id);
+    if (!o || this.fase !== 'juego' || this.resueltos.has(id) || (o.tipo !== 'acertijo' && o.tipo !== 'tablero')) return;
+    if (id === 'roja-alfombra') this.alfombraLevantada = true;
+    if (this.abierto === id) this.abierto = undefined;
+    this.resolverAcertijo(id);
+  }
+
+  /** El máster vuelve a empezar la partida (con números nuevos). */
+  reiniciar() {
+    this.fase = 'lobby';
+    this.pistaMaster = undefined;
+    this.empezar();
+  }
+
+  /** Lo que ve el máster: la sala, cada acertijo con su estado, su solución y sus pistas. */
+  admin() {
+    return {
+      sala: this.sala.id,
+      salaNombre: this.sala.nombre,
+      fase: this.fase,
+      fichas: COLORES.filter((c) => this.fichas.has(c)),
+      /** Segundos sin avanzar. */
+      quieto: Math.floor(this.t - this.ultimoAvance),
+      pista: this.pistaTele(),
+      abierto: this.abierto ? this.nombreDe(this.abierto) : undefined,
+      acertijos: this.sala.objetos
+        .filter((o) => o.tipo === 'acertijo' || o.tipo === 'tablero')
+        .map((o) => ({ id: o.id, nombre: o.nombre, estado: this.estadoDe(o), solucion: solucion(o.id, this.partida), pistas: pistasDe(o.id, this.partida) })),
+    };
   }
 
   // ---------- Acertijos de suelo ----------
@@ -265,7 +314,7 @@ export class Motor {
     Object.assign(this.madre, { x: o.x - o.ancho / 3, z, vx: 0, vz: 0 });
     Object.assign(this.lucas, { x: o.x - o.ancho / 3 - 0.8, z: z - 0.2, vx: 0, vz: 0 });
     this.seguidor.reiniciar();
-    this.decir(abierto ? '¡Plof! Al agua. Solo se pisan los cuadros verdes' : '¡Plof! Es agua: hace falta un camino para cruzar', 3);
+    this.decir(abierto ? '¡Plof! Al agua' : '¡Plof! Es agua', 3);
   }
 
   /** Atajo de prueba: salta a una sala con las fichas de las anteriores. */
@@ -356,21 +405,11 @@ export class Motor {
         secuencia: this.abierto === 'amarilla-rascar' ? this.partida.secuencia : undefined,
       } : undefined,
       pista: this.pistaTele(),
-      mapa: {
-        m: [redondear(this.madre.x), redondear(this.madre.z)],
-        l: [redondear(this.lucas.x), redondear(this.lucas.z)],
-        resueltos: [...this.resueltos],
-        cercanos: this.alcanzables().map((o) => o.id),
-        alfombra: this.sala.id === 'roja' && this.alfombraLevantada ? this.partida.casillas : undefined,
-        pisadas: this.pisadas.length ? [...this.pisadas] : undefined,
-        camino: this.sala.id === 'verde' && this.resueltos.has('verde-puzle') ? this.partida.camino : undefined,
-      },
     };
   }
 }
 
 const FILAS_CAMINO = 5;
-const redondear = (v: number) => Math.round(v * 10) / 10;
 
 /** Celda del camino verde en la que está un punto (fila 0 = la de delante), o undefined. */
 export function celdaCamino(o: DefObjeto, x: number, z: number) {

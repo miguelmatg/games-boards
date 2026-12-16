@@ -61,7 +61,7 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #fichas span.tiene { background: var(--c); }
 #avisoMovil { min-height: 2.6em; text-align: center; font-size: 15px; opacity: .9; }
 #mandoMaria { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-#joystick { position: relative; flex: 1; min-height: 0; border-radius: 22px; background: rgba(255,255,255,.04); touch-action: none; user-select: none; -webkit-user-select: none;
+#joystick { position: relative; flex: 1; overflow: hidden; min-height: 0; border-radius: 22px; background: rgba(255,255,255,.04); touch-action: none; user-select: none; -webkit-user-select: none;
   display: flex; align-items: center; justify-content: center; }
 #joystick span { opacity: .4; pointer-events: none; }
 /* Joystick: aparece donde se pone el dedo; aro de base y bola que se arrastra. */
@@ -75,34 +75,10 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
   border: 3px solid var(--sala, #ffe66d); border-color: color-mix(in srgb, var(--sala, #ffe66d) 85%, transparent);
   background: radial-gradient(circle, color-mix(in srgb, var(--sala, #ffe66d) 8%, transparent) 40%, color-mix(in srgb, var(--sala, #ffe66d) 35%, transparent));
   box-shadow: 0 0 24px rgba(0,0,0,.35), inset 0 0 18px color-mix(in srgb, var(--sala, #ffe66d) 25%, transparent); }
-#btnCompleta { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 44px; height: 44px; padding: 0; font-size: 22px;
-  background: rgba(0,0,0,.55); color: #fff; }
-#mandoMaria { position: relative; }
-#minimapa { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ayudaMapa { margin: 0; text-align: center; font-size: 13px; opacity: .6; }
-
-/* Girar el móvil: el mapa del escape room se juega en horizontal. */
-#girar { display: none; position: fixed; inset: 0; z-index: 40; background: #0b0620; flex-direction: column;
-  align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 22px; font-weight: 800; padding: 24px; }
-#girar .movilGira { font-size: 90px; animation: girar 1.8s ease-in-out infinite; }
-#girar button { padding: 14px 22px; font-size: 18px; background: #ffe66d; color: #2a0e5c; }
-@keyframes girar { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-@media (orientation: portrait) {
-  body:has(#mandoEscape:not([hidden]) #mandoMaria:not([hidden])) #girar { display: flex; }
-}
-/* En horizontal, el mapa ocupa todo y lo demás flota encima. */
-@media (orientation: landscape) {
-  #movil:has(#mandoEscape:not([hidden]) #mandoMaria:not([hidden])) { padding: 6px; border-top-width: 0; border-left: 6px solid var(--sala, #ffe66d); }
-  #mandoEscape:has(#mandoMaria:not([hidden])) > header { position: absolute; top: 10px; left: 18px; right: 18px; z-index: 2; pointer-events: none; }
-  #mandoEscape:has(#mandoMaria:not([hidden])) #rotulo { font-size: 14px; }
-  #mandoEscape:has(#mandoMaria:not([hidden])) #rotulo small { font-size: 12px; }
-  #mandoEscape:has(#mandoMaria:not([hidden])) #avisoMovil { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
-    max-width: 75%; min-height: 0; padding: 6px 12px; border-radius: 12px; background: rgba(0,0,0,.65); pointer-events: none; }
-  #mandoEscape:has(#mandoMaria:not([hidden])) #avisoMovil:empty { display: none; }
-  #mandoMaria .ayudaMapa { display: none; }
-  #pistasMaria { position: absolute; top: 44px; right: 12px; z-index: 3; max-width: 45%; background: rgba(11,6,32,.92); border-radius: 12px; }
-  #mandoMaria #btnResolver { position: absolute; left: 12px; bottom: 12px; z-index: 3; padding: 8px 12px; }
-}
+#btnUsar { padding: 20px; font-size: 21px; background: var(--sala, #ffe66d); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45);
+  box-shadow: 0 6px 0 rgba(0,0,0,.3); animation: aparece .18s ease-out; }
+#btnUsar:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+@keyframes aparece { from { transform: scale(.9); opacity: 0; } }
 #btnResolver { padding: 14px; font-size: 16px; background: #2bb673; color: #fff; }
 #mandoLluvia { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 #lluviaRotulo { font-weight: 800; font-size: 18px; }
@@ -128,6 +104,34 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #pistasMaria summary { padding: 10px; font-weight: 800; opacity: .8; }
 #pistasMaria .pistas { max-height: 30vh; overflow: auto; font-size: 15px; }
 
+/* ---------- Panel del máster ---------- */
+#mandoMaster { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: auto; min-height: 0; padding-bottom: 20px; }
+#masterEstado { font-size: 16px; opacity: .9; }
+.masterPara { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+#masterPara { flex: 1; padding: 10px; font-size: 16px; border-radius: 10px; border: 0; }
+#masterPistaTele { background: #ffe66d; color: #2a0e5c; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
+#masterPistaTele button { margin-left: 6px; padding: 6px 10px; background: #2a0e5c; color: #fff; font-size: 14px; }
+#masterAcertijos { display: flex; flex-direction: column; gap: 8px; }
+#masterAcertijos details { background: rgba(255,255,255,.07); border-left: 6px solid var(--sala, #ffe66d); border-radius: 12px; padding: 4px 10px 8px; }
+#masterAcertijos details.hecho { opacity: .55; border-left-color: #4ad66d; }
+#masterAcertijos details.bloqueado { border-left-color: #777; }
+#masterAcertijos summary { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; cursor: pointer; }
+#masterAcertijos summary span { font-size: 13px; opacity: .8; white-space: nowrap; }
+.solucion { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.35); font-weight: 700; color: #ffe66d; }
+.darPista { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 10px 12px; background: #3a2a7a; color: #fff;
+  font-weight: 400; font-size: 15px; line-height: 1.3; }
+.darPista small { display: block; font-size: 11px; font-weight: 800; opacity: .7; text-transform: uppercase; }
+.resolverMaster { margin-top: 8px; padding: 8px 12px; background: #2bb673; color: #fff; font-size: 14px; }
+.masterLibre { display: flex; gap: 8px; }
+.masterLibre input { flex: 1; min-width: 0; padding: 10px; font-size: 16px; border: 0; border-radius: 10px; }
+.masterLibre button { padding: 10px 14px; background: #ffe66d; color: #2a0e5c; }
+.masterSalas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.masterSalas b { flex-basis: 100%; font-size: 14px; opacity: .8; }
+.masterSalas button { flex: 1; padding: 10px; font-size: 22px; background: rgba(255,255,255,.1); }
+#masterReiniciar, #masterTerminar { padding: 12px; background: rgba(255,255,255,.12); color: #fff; }
+#masterAviso { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); margin: 0; padding: 10px 18px; border-radius: 20px;
+  background: #2bb673; color: #fff; font-weight: 800; z-index: 20; }
+
 /* ---------- Paneles de los acertijos (móvil y tele) ---------- */
 #panelMovil { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 #panelMovil header { display: flex; justify-content: space-between; align-items: center; font-size: 20px; }
@@ -136,10 +140,10 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 .panel { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
 .panel .pregunta { margin: 0; font-size: 18px; opacity: .85; }
 .panel.resuelto::after { content: '✔ ¡Resuelto!'; font-size: 28px; font-weight: 900; color: #4ad66d; }
-.candado { display: flex; gap: 10px; }
-.rueda { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #2a2340; border-radius: 16px; padding: 8px; }
-.rueda b { font-size: 44px; width: 56px; }
-.rueda button { width: 56px; height: 48px; background: #ffe66d; color: #2a0e5c; font-size: 22px; }
+.candado { display: flex; gap: 8px; padding: 14px; background: #3b3150; border-radius: 22px; box-shadow: inset 0 -8px 0 rgba(0,0,0,.3); }
+.rueda { display: flex; flex-direction: column; align-items: center; gap: 8px; background: #1c1530; border-radius: 16px; padding: 8px; }
+.rueda b { font-size: 62px; line-height: 1.1; width: 64px; color: #ffe66d; font-variant-numeric: tabular-nums; }
+.rueda button { width: 64px; height: 56px; background: #ffe66d; color: #2a0e5c; font-size: 26px; }
 .rejilla { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 8px; padding: 10px 6px; width: 100%; max-width: 420px; }
 .pieza { min-width: 0; aspect-ratio: 3 / 4; background: var(--c); color: #fff; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 4px; padding: 4px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.25); }
@@ -162,6 +166,11 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 .tablero .centro { position: absolute; inset: 35%; background: #f4efe2; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; pointer-events: none; }
 .ficha { width: 52px; height: 52px; border-radius: 50%; background: var(--c); border: 4px solid #fff; display: inline-block; padding: 0; }
 .ficha.sel { outline: 5px solid #ffe66d; }
+/* Pistas que se ven: imágenes sin explicación (cuadros con marco, un dado grande…). */
+.ver { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.ver span { font-size: 60px; line-height: 1; }
+.ver.marcos span { padding: 14px; background: #f4efe2; border: 10px solid #8a5a2b; border-radius: 4px; box-shadow: 0 6px 14px rgba(0,0,0,.45); }
+.ver.grande span { font-size: 150px; color: #f4efe2; }
 .fichasMano { display: flex; gap: 12px; min-height: 60px; }
 
 /* En la tele, el panel del acertijo se ve a la derecha para que todos lo sigan. */
@@ -187,6 +196,7 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #rolElegir button small { font-size: 14px; font-weight: 400; opacity: .85; }
 #btnProta { background: #e6a700; }
 #btnAyudante { background: #3a2a7a; }
+#btnMaster { background: #1f6b4f; }
 button.enlace { margin-top: 8px; }
 
 /* ---------- Animaciones y lectura (tele) ---------- */

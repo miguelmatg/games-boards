@@ -89,14 +89,20 @@ Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/pers
 poner fondos y sprites está en [`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
 
 Los acertijos están en `src/escape/acertijos.ts`: la protagonista los juega en su móvil (la tele
-los enseña a todos) o pisando el suelo (alfombra y camino verde). Los números, órdenes y el
-camino cambian en cada partida nueva. Cada ayudante recibe en su móvil una parte de las pistas de
-la habitación y, si pasan 90 s sin avanzar, la tele da una pista general (otra más clara a los
-180 s). La protagonista tiene en su móvil (en horizontal y a pantalla completa) un mapa de la habitación
-vista desde arriba:
-al arrastrar el dedo sale un joystick donde lo toca y mueve a María, y lo que tiene muy cerca
-brilla y se usa con un toque. El botón «Resolver (prueba)» solo sale con `?prueba` en la dirección del móvil. Con `?prueba` en la dirección
-de la tele, la consola puede tocar el motor con `motorEscape()`.
+los enseña a todos) o pisando el suelo (alfombra y camino verde). Las pistas de la habitación se
+ven como imágenes, sin explicaciones. Los números, órdenes y el camino cambian en cada partida nueva.
+
+El móvil de la protagonista va en vertical: arrastrando el dedo sale un joystick que mueve a María,
+y cuando tiene algo al lado aparece un botón «✋ …» para usarlo.
+
+**Máster.** Quien abre `?jugar&master` una vez en su móvil ve el botón «🎩 Máster». El máster ve
+cada acertijo con su solución y sus pistas (de suave a clara) y decide cuándo darlas: en la tele,
+en el móvil de un jugador o en el de todos los ayudantes. También puede escribir mensajes, dar un
+acertijo por resuelto, cambiar de habitación, reiniciar la partida y terminar la batalla.
+Si no hay máster, la tele da una pista suave a los 3 minutos sin avanzar y otra a los 6.
+
+El botón «Resolver (prueba)» solo sale con `?prueba` en la dirección del móvil. Con `?prueba` en la
+dirección de la tele, la consola puede tocar el motor con `motorEscape()`.
 
 ## Batalla 2 · Lluvia de recursos
 

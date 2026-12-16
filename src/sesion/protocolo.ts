@@ -10,8 +10,12 @@ import type { PeerOptions } from 'peerjs';
 /** Nombre fijo de la sala de la tele en el servidor de PeerJS. */
 export const SALA_TELE = 'comic-maria-tele';
 
-/** La protagonista (una sola) mueve a María y decide a qué batalla va la tele. */
-export type Rol = 'protagonista' | 'ayudante';
+/**
+ * La protagonista (una sola) mueve a María y decide a qué batalla va la tele. El máster (quien
+ * organiza; entra con ?master) ve las soluciones, da las pistas cuando quiere y lo controla todo.
+ */
+export type Rol = 'protagonista' | 'ayudante' | 'master';
+export const esRol = (v: unknown): v is Rol => v === 'protagonista' || v === 'ayudante' || v === 'master';
 
 /** 0 = pantalla de inicio; 1–4 = batallas. */
 export type Escena = 0 | 1 | 2 | 3 | 4;

@@ -5,7 +5,7 @@ import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
 import { montarMandoLluvia } from '../lluvia/movil.ts';
 import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
-import { opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { esRol, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
@@ -17,11 +17,15 @@ const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } 
 
 export function iniciarMovil(quiere?: Escena) {
   $('movil').hidden = false;
+  // El máster entra una vez con ?master en la dirección; el móvil lo recuerda.
+  if (new URLSearchParams(location.search).has('master')) guardar('master', '1');
+  const esMaster = leer('master') === '1';
+  $('btnMaster').hidden = !esMaster;
   let conn: DataConnection | undefined, escena: Escena | undefined, fase: Fase = 'menu', fuera = false;
   /** undefined: aún no sabemos; null: tiene que elegir. */
   let rol: Rol | null | undefined, protagonista: string | null = null, eligiendo = false, miNombre = '';
   const enviar = (m: MsgMovil) => conn?.open && conn.send(m);
-  const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }));
+  const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }), () => enviar({ t: 'terminar' }));
   const lluvia = montarMandoLluvia((m) => enviar({ t: 'juego', m }));
 
   // Un id fijo por móvil, para que la tele lo reconozca si vuelve a entrar.
@@ -61,7 +65,7 @@ export function iniciarMovil(quiere?: Escena) {
       c.on('open', () => {
         conn = c;
         const r = leer('rol');
-        enviar({ t: 'hola', id, n, quiere, r: r === 'protagonista' || r === 'ayudante' ? r : undefined });
+        enviar({ t: 'hola', id, n, quiere, r: esRol(r) && (r !== 'master' || esMaster) ? r : undefined });
         quiere = undefined; // la petición de ir a la batalla solo se hace una vez
       });
       c.on('data', (d) => recibir(d as MsgTele));
@@ -121,6 +125,7 @@ export function iniciarMovil(quiere?: Escena) {
 
   $('btnProta').onclick = () => enviar({ t: 'elegir', r: 'protagonista' });
   $('btnAyudante').onclick = () => enviar({ t: 'elegir', r: 'ayudante' });
+  $('btnMaster').onclick = () => enviar({ t: 'elegir', r: 'master' });
   $('cambiarRol').onclick = () => { eligiendo = true; pintarVista(); };
 
   function esperar(html: string) {
@@ -136,15 +141,17 @@ export function iniciarMovil(quiere?: Escena) {
 
   function mostrar(b: Escena, f: Fase) {
     document.body.style.setProperty('--sala', '#ffe66d');
-    const mando = f === 'juego' && (b === 1 || b === 2);
+    const master = rol === 'master';
+    // El máster tiene su panel en el escape room; en las demás batallas, los botones de la tele.
+    const mando = f === 'juego' && (b === 1 || (b === 2 && !master));
     $('mandoEscape').hidden = !(mando && b === 1);
     $('mandoLluvia').hidden = !(mando && b === 2);
     $('espera').hidden = mando;
     if (mando) return;
-    const soyProta = rol === 'protagonista';
+    const soyProta = rol === 'protagonista' || master;
     const quien = protagonista ?? 'la protagonista';
     const pagina = b ? findBattle(b)?.continuePage : undefined;
-    $('esperaRol').innerHTML = soyProta ? '⭐ Eres la protagonista' : '🤝 Eres ayudante';
+    $('esperaRol').innerHTML = master ? '🎩 Eres el máster' : rol === 'protagonista' ? '⭐ Eres la protagonista' : '🤝 Eres ayudante';
     const textos: Record<Fase, string> = {
       menu: soyProta
         ? 'Cuando estéis todos, pulsa «Empezar el cómic».'
@@ -154,7 +161,7 @@ export function iniciarMovil(quiere?: Escena) {
       final: '🎬 ¡Mirad la tele!',
       lectura: (pagina ? `📖 Seguid leyendo en la página ${pagina}.` : '📖 ¡Abrid el cómic y empezad a leer!') +
         (soyProta ? '<br>Cuando lleguéis a un QR, escanéalo con el botón.' : `<br>Cuando lleguéis a un QR, ${quien} lo escanea.`),
-      juego: `La batalla ${b} llega pronto.`,
+      juego: master ? `Batalla ${b} en marcha.` : `La batalla ${b} llega pronto.`,
     };
     $('esperaTexto').innerHTML = textos[f];
     const animacion = f === 'inicio' || f === 'presentacion' || f === 'final';
@@ -163,6 +170,7 @@ export function iniciarMovil(quiere?: Escena) {
     $('btnEscanear').hidden = !(f === 'menu' || f === 'lectura');
     $('btnSaltar').hidden = !animacion;
     $('btnTerminar').hidden = f !== 'juego';
+    $('btnTerminar').textContent = master ? '✔ Terminar batalla' : '✔ Terminar batalla (prueba)';
     $('elegirBatalla').hidden = !soyProta || animacion;
   }
 

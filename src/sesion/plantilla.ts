@@ -65,6 +65,7 @@ export const plantilla = /* html */ `
     <b id="rolSaludo"></b>
     <button id="btnProta">⭐ Protagonista<small id="protaNota"></small></button>
     <button id="btnAyudante">🤝 Ayudante<small>Ayuda a la protagonista a resolver los acertijos</small></button>
+    <button id="btnMaster" hidden>🎩 Máster<small>Ve las soluciones, da las pistas y lo controla todo</small></button>
   </div>
   <div id="espera" hidden>
     <div id="esperaRol"></div>
@@ -88,14 +89,12 @@ export const plantilla = /* html */ `
     <p id="escanerTexto">Apunta al QR del cómic</p>
     <button id="btnCerrarEscaner">✕ Cerrar</button>
   </div>
-  <div id="girar"><div class="movilGira">📱</div><p>Gira el móvil para jugar</p><button id="btnGirar">⛶ Pantalla completa y girar</button></div>
   <div id="mandoEscape" hidden>
     <header><div id="rotulo">…</div><div id="fichas"></div></header>
     <div id="avisoMovil"></div>
     <div id="mandoMaria" hidden>
-      <div id="joystick"><canvas id="minimapa"></canvas><div id="mandoBase"><div id="mandoBola"></div></div></div>
-      <button id="btnCompleta" hidden>⛶</button>
-      <p class="ayudaMapa">Arrastra el dedo para mover a María · toca lo que brilla para usarlo</p>
+      <div id="joystick"><div id="mandoBase"><div id="mandoBola"></div></div><span>Arrastra el dedo para mover a María</span></div>
+      <button id="btnUsar" hidden>✋ Usar</button>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
       <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>
     </div>
@@ -105,9 +104,22 @@ export const plantilla = /* html */ `
       <button id="btnResolverPanel">✔ Resolver (prueba)</button>
     </div>
     <div id="mandoAyuda" hidden>
-      <p class="tenue">Solo tú tienes estas pistas: léelas en voz alta cuando sirvan.</p>
+      <p class="tenue">Mira la tele y ayuda a María hablando. Si el máster te da una pista, saldrá aquí: solo la tienes tú.</p>
       <ul id="misPistas" class="pistas"></ul>
       <p id="pistaAyuda" hidden></p>
+    </div>
+    <div id="mandoMaster" hidden>
+      <div id="masterEstado"></div>
+      <label class="masterPara">Dar pistas a <select id="masterPara"></select></label>
+      <div id="masterPistaTele" hidden></div>
+      <div id="masterAcertijos"></div>
+      <div class="masterLibre"><input id="masterTexto" placeholder="Mensaje o pista a tu manera" maxlength="200" /><button id="masterEnviar">Enviar</button></div>
+      <div class="masterSalas"><b>Ir a la habitación</b>
+        <button data-sala="roja">🟥</button><button data-sala="azul">🟦</button><button data-sala="verde">🟩</button><button data-sala="amarilla">🟨</button>
+      </div>
+      <button id="masterReiniciar">↺ Reiniciar la partida (números nuevos)</button>
+      <button id="masterTerminar">✔ Terminar la batalla</button>
+      <p id="masterAviso" hidden></p>
     </div>
   </div>
   <div id="mandoLluvia" hidden>
