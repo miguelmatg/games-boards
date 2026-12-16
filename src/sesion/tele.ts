@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { findBattle } from '../battles.ts';
 import { crearEscapeTele } from '../escape/tele.ts';
 import { Reproductor } from './animaciones.ts';
-import { CINEMATICS, preload, unlockAudio } from './cine.js';
+import { CINEMATICS, playSound, preload, unlockAudio } from './cine.js';
 import { animacionInicio, batallas } from './batallas.ts';
 import { esEscena, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
@@ -74,7 +74,8 @@ export function iniciarTele(inicial: Escena) {
   // ---- Sala PeerJS con nombre fijo ----
   const crearSala = () => {
     const peer = new Peer(SALA_TELE, opcionesPeer());
-    peer.on('open', () => ($('estado').textContent = 'Lista para jugar ✅'));
+    peer.on('open', () => { $('estado').textContent = 'Lista para jugar ✅'; marcar('chkLuces', true); });
+    peer.on('disconnected', () => marcar('chkLuces', false));
     peer.on('disconnected', () => !peer.destroyed && peer.reconnect());
     peer.on('error', (e) => {
       if (e.type === 'unavailable-id') {
@@ -251,6 +252,20 @@ export function iniciarTele(inicial: Escena) {
       lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
       '<li class="tenue">Nadie conectado aún</li>';
     $('cuantos').textContent = lista.length === 1 ? '1 jugador' : `${lista.length} jugadores`;
+    marcar('chkAccion', !!protagonista());
+  }
+
+  // ---- Checks antes de empezar: cámaras, luces, sonido y acción ----
+  let sonidoListo = false;
+  const sonidos: Record<string, string> = { chkCamaras: 'whoosh', chkLuces: 'sparkle', chkSonido: 'dice', chkAccion: 'boing' };
+  function marcar(id: string, ok: boolean) {
+    const li = $(id);
+    if (li.classList.contains('ok') === ok) return;
+    li.classList.toggle('ok', ok);
+    li.classList.toggle('nuevo', ok);
+    const todos = ['chkCamaras', 'chkLuces', 'chkSonido', 'chkAccion'].every((x) => $(x).classList.contains('ok'));
+    $('todoListo').hidden = !todos;
+    if (ok && sonidoListo) playSound(todos ? 'fanfare' : sonidos[id]);
   }
 
   // ---- Que la pantalla no se apague (sobre todo si la tele es un móvil o una tablet) ----
@@ -266,11 +281,15 @@ export function iniciarTele(inicial: Escena) {
   // tecla o clic en la tele la activa. El ratón se esconde si no se mueve.
   const pantallaCompleta = () => {
     unlockAudio(); // el sonido de las cinemáticas también necesita un primer toque
+    if (!sonidoListo) { sonidoListo = true; marcar('chkSonido', true); }
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
   };
   addEventListener('pointerdown', pantallaCompleta);
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') pantallaCompleta(); });
-  document.addEventListener('fullscreenchange', () => ($('btnPantalla').hidden = !!document.fullscreenElement));
+  document.addEventListener('fullscreenchange', () => {
+    $('btnPantalla').hidden = !!document.fullscreenElement;
+    marcar('chkCamaras', !!document.fullscreenElement);
+  });
   let reposo: ReturnType<typeof setTimeout> | undefined;
   addEventListener('pointermove', () => {
     document.body.classList.remove('sin-cursor');

@@ -15,3 +15,4 @@ export const CINEMATICS: Cinematica[];
 export function preload(cine: Cinematica): Promise<unknown>;
 export function unlockAudio(): void;
 export function playCinematic(canvas: HTMLCanvasElement, cine: Cinematica, opts?: { onDone?: () => void }): Reproduccion;
+export function playSound(name: string): void;

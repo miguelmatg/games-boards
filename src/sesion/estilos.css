@@ -11,11 +11,11 @@ button:disabled { opacity: .4; }
 #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 body.sin-cursor, body.sin-cursor * { cursor: none !important; }
 #inicio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3vh; padding: 4vh 4vw; font-size: clamp(16px, 2.2vw, 34px); }
-#inicio h1 { margin: 0; font-size: 2.4em; font-weight: 900; color: #ffe66d; text-shadow: 0 4px 0 #0006; }
+  gap: 2vh; padding: 3vh 4vw; font-size: clamp(13px, min(1.9vw, 3vh), 32px); }
+#inicio h1 { margin: 0; font-size: 2.2em; font-weight: 900; color: #ffe66d; text-shadow: 0 4px 0 #0006; }
 #inicio .cols { display: flex; gap: 4vw; align-items: center; max-width: 1500px; }
 #inicio .texto { max-width: 34em; }
-#inicio .paso { margin: 0 0 .8em; line-height: 1.35; }
+#inicio .paso { margin: 0 0 .5em; line-height: 1.3; }
 #qrGrande { width: min(36vh, 32vw); flex: none; }
 .qr img { width: 100%; display: block; border-radius: 12px; background: #fff; image-rendering: pixelated; }
 #jugadores { list-style: none; margin: 1em 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em .6em; }
@@ -108,3 +108,15 @@ button.enlace { margin-top: 8px; }
   border-radius: 24px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }
 #escanerTexto { position: relative; margin: 24px 16px 12px; font-size: 18px; font-weight: 700; text-align: center; text-shadow: 0 1px 3px #000; }
 #btnCerrarEscaner { position: relative; padding: 14px 26px; font-size: 18px; background: #fff; color: #111; }
+
+/* ---------- Checks antes de empezar (tele) ---------- */
+#checks { margin: .6em 0; padding: .6em .9em; border: 3px solid #ffe66d; border-radius: .6em; background: rgba(0,0,0,.25); }
+#checks b { font: 400 1.3em Bangers, Impact, sans-serif; letter-spacing: .03em; color: #ffe66d; }
+#checks ul { list-style: none; margin: .4em 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .3em .8em; }
+#checks li { opacity: .45; transition: opacity .3s, transform .3s; font-weight: 800; }
+#checks li small { display: block; font-weight: 400; font-size: .6em; opacity: .8; }
+#checks li.ok { opacity: 1; }
+#checks li.ok span::after { content: ' ✅'; }
+#checks li.ok.nuevo { animation: check .5s ease-out; }
+#todoListo { margin: .5em 0 0; font-weight: 800; color: #7dffb0; }
+@keyframes check { 40% { transform: scale(1.15); } }

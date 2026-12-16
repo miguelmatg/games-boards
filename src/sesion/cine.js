@@ -185,6 +185,9 @@ function loadImg(name) {
 
 // ---------- Audio ----------
 let AC = null, OUT = null;
+/** Toca uno de los sonidos de las cinemáticas (thud, boing, sparkle, fanfare, dice…). */
+export function playSound(name) { unlockAudio(); if (AC && SOUNDS[name]) SOUNDS[name](); }
+
 export function unlockAudio() {
   try {
     if (!AC) {

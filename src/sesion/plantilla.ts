@@ -21,6 +21,16 @@ export const plantilla = /* html */ `
         <p class="paso"><b>1.</b> Escanead este QR con el móvil para uniros y elegid quién es la protagonista.</p>
         <p class="paso"><b>2.</b> ⭐ Protagonista: cuando el cómic lo diga, escanea su QR y la tele irá sola a la batalla.</p>
         <p id="avisoHost" class="tenue" hidden>Esta pantalla hace de tele: déjala encendida y con esta página delante.</p>
+        <div id="checks">
+          <b>🎬 ¡Asegúrate de que todo está listo!</b>
+          <ul>
+            <li id="chkCamaras"><span>🎥</span> ¡Cámaras! <small>Pantalla completa</small></li>
+            <li id="chkLuces"><span>💡</span> ¡Luces! <small>Tele conectada</small></li>
+            <li id="chkSonido"><span>🔊</span> ¡Sonido! <small>Pulsa una tecla o haz clic aquí</small></li>
+            <li id="chkAccion"><span>🎬</span> ¡Botón de acción! <small>La protagonista está lista</small></li>
+          </ul>
+          <p id="todoListo" hidden>✅ ¡Todo listo! La protagonista ya puede empezar el cómic.</p>
+        </div>
         <ul id="jugadores"></ul>
         <p id="url" class="tenue"></p>
         <p id="estado" class="tenue">Conectando…</p>
