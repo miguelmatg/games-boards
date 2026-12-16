@@ -54,7 +54,9 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       const k = ayudantes.indexOf(j);
       if (k >= 0 && pistas.length)
         mias = ayudantes.length <= pistas.length ? pistas.filter((_, i) => i % ayudantes.length === k) : [pistas[k % pistas.length]];
-      const e: EstadoMovil = { ...base, misPistas: mias }, json = JSON.stringify(e);
+      // El mini mapa (que cambia al andar) solo le hace falta a la protagonista.
+      const e: EstadoMovil = { ...base, misPistas: mias, mapa: j.rol === 'protagonista' ? base.mapa : undefined };
+      const json = JSON.stringify(e);
       if (ultimos.get(j.id) === json) continue;
       ultimos.set(j.id, json);
       enviar(j, { t: 'estado', e });
@@ -108,6 +110,8 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       if (msg.t === 'resolver') m.resolver();
       if (msg.t === 'panel' && msg.ac && typeof msg.ac === 'object') m.accion(msg.ac);
       if (msg.t === 'cerrar') m.cerrar();
+      if (msg.t === 'objeto' && typeof msg.id === 'string') m.tocarObjeto(msg.id);
+      if (msg.t === 'ir') m.caminarA(Number(msg.x), Number(msg.z));
     },
     frame(dt) {
       const tk = ejeTeclado();

@@ -1,5 +1,6 @@
 import type { Rol } from '../sesion/protocolo.ts';
 import type { AccionPanel } from './acertijos.ts';
+import { montarMinimapa } from './minimapa.ts';
 import { htmlPanel } from './paneles.ts';
 import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
@@ -9,6 +10,7 @@ import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from '
 
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
+const PRUEBA = new URLSearchParams(location.search).has('prueba');
 const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
 export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
@@ -20,15 +22,15 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
     $('fichas').innerHTML = COLORES.map((c) =>
       `<span style="--c:${COLOR_FICHA[c]}" class="${e.fichas.includes(c) ? 'tiene' : ''}"></span>`).join('');
     $('avisoMovil').textContent = e.mensaje;
-    const usar = $('btnUsar') as HTMLButtonElement;
-    usar.disabled = !e.cerca;
-    usar.textContent = e.cerca ? `✋ ${e.cerca.nombre}` : '✋ Acércate a algo';
-    $('btnResolver').hidden = !e.cerca?.resoluble;
+    // El botón de resolver es solo para probar: sale con ?prueba en la dirección.
+    $('btnResolver').hidden = !PRUEBA || !e.cerca?.resoluble;
+    if (rol === 'protagonista' && !e.abierto) mapa.pintar(e);
     if (e.sala !== ultimaSala) { ultimaSala = e.sala; vibrar(60); }
 
     // Panel del acertijo (solo la protagonista). Se rehace solo si cambia, para no cortar el rascado.
     const abierto = rol === 'protagonista' ? e.abierto : undefined;
     $('panelMovil').hidden = !abierto;
+    $('btnResolverPanel').hidden = !PRUEBA;
     $('mandoMaria').hidden = rol !== 'protagonista' || !!abierto;
     const clave = JSON.stringify(abierto ?? null) + e.fichas.join();
     if (clave !== ultimoPanel) {
@@ -68,7 +70,8 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   $('btnCerrarPanel').onclick = () => enviar({ t: 'cerrar' });
   $('btnResolverPanel').onclick = () => enviar({ t: 'resolver' });
 
-  $('btnUsar').onclick = () => { enviar({ t: 'usar' }); vibrar(20); };
+  const mapa = montarMinimapa($('minimapa') as HTMLCanvasElement, (m) => { enviar(m); vibrar(15); });
+  addEventListener('resize', () => mapa.repintar());
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
   montarJoystick((x, y) => enviar({ t: 'mover', x, y }));
 

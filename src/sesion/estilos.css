@@ -68,7 +68,9 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #mandoBola { position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; border-radius: 50%;
   transform: translate(-50%, -50%); background: var(--sala, #ffe66d); opacity: .35; pointer-events: none; }
 #mandoBola.activo { opacity: .9; }
-#btnUsar { padding: 22px; font-size: 20px; background: var(--sala, #ffe66d); color: #fff; text-shadow: 0 1px 2px #0008; }
+#minimapa { flex: 1.6; min-height: 0; width: 100%; border-radius: 18px; background: rgba(255,255,255,.04); touch-action: manipulation; }
+.ayudaMapa { margin: -4px 0 0; text-align: center; font-size: 13px; opacity: .6; }
+#mandoMaria #joystick { flex: 1; min-height: 130px; }
 #btnResolver { padding: 14px; font-size: 16px; background: #2bb673; color: #fff; }
 #mandoLluvia { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 #lluviaRotulo { font-weight: 800; font-size: 18px; }

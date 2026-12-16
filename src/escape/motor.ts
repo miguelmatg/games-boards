@@ -60,6 +60,7 @@ export class Motor {
     this.seguidor.reiniciar();
     this.ultimoAvance = this.t;
     this.abierto = undefined;
+    this.rumbo = undefined;
   }
 
   /** Cambio de sala con fundido. */
@@ -87,13 +88,73 @@ export class Motor {
     let mejor: DefObjeto | undefined, dMejor = DIST_USAR;
     for (const o of this.sala.objetos) {
       if (o.tipo === 'decorado') continue;
-      // Distancia al borde del objeto, no a su centro, para que los muebles grandes se alcancen.
-      const dx = Math.max(0, Math.abs(this.madre.x - o.x) - o.ancho / 2);
-      const dz = Math.max(0, Math.abs(this.madre.z - o.z) - (o.plano ? o.alto / 2 : 0.3));
-      const d = Math.hypot(dx, dz);
+      const d = this.distancia(o);
       if (d < dMejor) { dMejor = d; mejor = o; }
     }
     return mejor;
+  }
+
+  /** Distancia de la madre al borde del objeto (no a su centro, para alcanzar los muebles grandes). */
+  distancia(o: DefObjeto) {
+    const dx = Math.max(0, Math.abs(this.madre.x - o.x) - o.ancho / 2);
+    const dz = Math.max(0, Math.abs(this.madre.z - o.z) - (o.plano ? o.alto / 2 : 0.3));
+    return Math.hypot(dx, dz);
+  }
+
+  /** Objetos que la madre alcanza desde donde está (se pueden tocar en el mini mapa). */
+  alcanzables(): DefObjeto[] {
+    return this.sala.objetos.filter((o) => o.tipo !== 'decorado' && this.distancia(o) < DIST_USAR);
+  }
+
+  // ---------- Mini mapa del móvil: tocar para ir o para usar ----------
+
+  /** Destino al que va andando sola (al tocar el mini mapa) y, si es un objeto, cuál. */
+  rumbo?: { x: number; z: number; objeto?: string };
+  private atasco = { t: 0, x: 0, z: 0 };
+
+  /** La protagonista toca un objeto en el mini mapa: si está cerca lo usa; si no, va hasta él. */
+  tocarObjeto(id: string) {
+    if (this.fase !== 'juego' || this.abierto || this.salaPendiente) return;
+    const o = this.sala.objetos.find((x) => x.id === id);
+    if (!o || o.tipo === 'decorado') return;
+    if (this.distancia(o) < DIST_USAR) { this.rumbo = undefined; return this.usar(o); }
+    // A los planos (alfombra, camino) se va al borde de delante; a los muebles, a ponerse delante.
+    const z = o.plano ? o.z - o.alto / 2 - 0.35 : o.z - 0.8;
+    this.empezarRumbo({ x: o.x, z, objeto: o.id });
+  }
+
+  /** La protagonista toca el suelo en el mini mapa: va andando hasta allí. */
+  caminarA(x: number, z: number) {
+    if (this.fase !== 'juego' || this.abierto || this.salaPendiente) return;
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    this.empezarRumbo({ x, z });
+  }
+
+  private empezarRumbo(r: { x: number; z: number; objeto?: string }) {
+    const m = this.madre.def.radio;
+    this.rumbo = { ...r, x: Math.min(this.sala.ancho - m, Math.max(m, r.x)), z: Math.min(this.sala.fondoM - m, Math.max(m, r.z)) };
+    this.atasco = { t: this.t, x: this.madre.x, z: this.madre.z };
+  }
+
+  /** Dirección hacia el rumbo (-1..1), o undefined si ya ha llegado o se ha atascado. */
+  private seguirRumbo(): { x: number; y: number } | undefined {
+    const r = this.rumbo;
+    if (!r) return undefined;
+    const o = r.objeto ? this.sala.objetos.find((x) => x.id === r.objeto) : undefined;
+    if (o && this.distancia(o) < DIST_USAR * 0.7) { this.rumbo = undefined; this.usar(o); return undefined; }
+    const dx = r.x - this.madre.x, dz = r.z - this.madre.z, d = Math.hypot(dx, dz);
+    if (d < 0.12) { this.rumbo = undefined; if (o) this.usar(o); return undefined; }
+    // Si en un segundo casi no avanza, es que algo se lo impide.
+    if (this.t - this.atasco.t > 1) {
+      if (Math.hypot(this.madre.x - this.atasco.x, this.madre.z - this.atasco.z) < 0.15) {
+        this.rumbo = undefined;
+        this.decir('Por ahí no se puede pasar', 2);
+        return undefined;
+      }
+      this.atasco = { t: this.t, x: this.madre.x, z: this.madre.z };
+    }
+    const f = Math.min(1, d / 0.5) / d;
+    return { x: dx * f, y: dz * f };
   }
 
   private faltan(o: DefObjeto) {
@@ -105,9 +166,8 @@ export class Motor {
   }
 
   /** La madre usa lo que tiene delante. */
-  usar() {
+  usar(o = this.cerca()) {
     if (this.fase !== 'juego') return;
-    const o = this.cerca();
     if (!o) return this.decir('Aquí no hay nada');
     const faltan = this.faltan(o);
     switch (o.tipo) {
@@ -281,7 +341,9 @@ export class Motor {
 
     if (this.cerrarEn && this.t > this.cerrarEn) { this.cerrarEn = 0; this.abierto = undefined; }
     const quieta = this.fase !== 'juego' || this.salaPendiente !== undefined || this.abierto !== undefined;
-    let { x: ix, y: iy } = quieta ? { x: 0, y: 0 } : this.entrada;
+    // El joystick manda; si no se toca, sigue el rumbo del mini mapa.
+    if (this.entrada.x || this.entrada.y || quieta) this.rumbo = undefined;
+    let { x: ix, y: iy } = quieta ? { x: 0, y: 0 } : (this.seguirRumbo() ?? this.entrada);
     const n = Math.hypot(ix, iy);
     if (n > 1) { ix /= n; iy /= n; }
     acelerarHacia(this.madre, ix * movimientoMadre.velMax, iy * movimientoMadre.velMax, movimientoMadre.aceleracion, dt);
@@ -341,11 +403,21 @@ export class Motor {
         secuencia: this.abierto === 'amarilla-rascar' ? this.partida.secuencia : undefined,
       } : undefined,
       pista: this.pistaTele(),
+      mapa: {
+        m: [redondear(this.madre.x), redondear(this.madre.z)],
+        l: [redondear(this.lucas.x), redondear(this.lucas.z)],
+        resueltos: [...this.resueltos],
+        cercanos: this.alcanzables().map((o) => o.id),
+        alfombra: this.sala.id === 'roja' && this.alfombraLevantada ? this.partida.casillas : undefined,
+        pisadas: this.pisadas.length ? [...this.pisadas] : undefined,
+        camino: this.sala.id === 'verde' && this.resueltos.has('verde-puzle') ? this.partida.camino : undefined,
+      },
     };
   }
 }
 
 const FILAS_CAMINO = 5;
+const redondear = (v: number) => Math.round(v * 10) / 10;
 
 /** Celda del camino verde en la que está un punto (fila 0 = la de delante), o undefined. */
 export function celdaCamino(o: DefObjeto, x: number, z: number) {

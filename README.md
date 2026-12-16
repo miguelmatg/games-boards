@@ -92,7 +92,9 @@ Los acertijos están en `src/escape/acertijos.ts`: la protagonista los juega en 
 los enseña a todos) o pisando el suelo (alfombra y camino verde). Los números, órdenes y el
 camino cambian en cada partida nueva. Cada ayudante recibe en su móvil una parte de las pistas de
 la habitación y, si pasan 90 s sin avanzar, la tele da una pista general (otra más clara a los
-180 s). El botón «Resolver (prueba)» sigue disponible para probar. Con `?prueba` en la dirección
+180 s). La protagonista tiene en su móvil un mini mapa de la habitación vista desde arriba: lo que alcanza
+brilla y se usa con un toque; al tocar algo lejano o el suelo, María va andando sola (el joystick
+sigue debajo). El botón «Resolver (prueba)» solo sale con `?prueba` en la dirección del móvil. Con `?prueba` en la dirección
 de la tele, la consola puede tocar el motor con `motorEscape()`.
 
 ## Batalla 2 · Lluvia de recursos
