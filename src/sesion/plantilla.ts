@@ -27,7 +27,7 @@ export const plantilla = /* html */ `
             <li id="chkCamaras"><span>🎥</span> ¡Cámaras! <small>Pantalla completa</small></li>
             <li id="chkLuces"><span>💡</span> ¡Luces! <small>Tele conectada</small></li>
             <li id="chkSonido"><span>🔊</span> ¡Sonido! <small>Pulsa una tecla o haz clic aquí</small></li>
-            <li id="chkAccion"><span>🎬</span> ¡Botón de acción! <small>La protagonista está lista</small></li>
+            <li id="chkAccion"><span>🎬</span> ¡Acción! <small>La protagonista está lista</small></li>
           </ul>
           <p id="todoListo" hidden>✅ ¡Todo listo! La protagonista ya puede empezar el cómic.</p>
         </div>
