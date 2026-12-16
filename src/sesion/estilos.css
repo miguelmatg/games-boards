@@ -70,7 +70,7 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
   box-shadow: 0 0 24px rgba(0,0,0,.35), inset 0 0 18px rgba(255,255,255,.12); opacity: 0; transform: scale(.7);
   transition: opacity .12s, transform .12s; pointer-events: none; }
 #mandoBase.activo { opacity: 1; transform: scale(1); }
-#mandoBola { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%;
+#mandoBola { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; opacity: .8;
   background: radial-gradient(circle at 35% 30%, #fff 0, var(--sala, #ffe66d) 45%, color-mix(in srgb, var(--sala, #ffe66d) 70%, #000) 100%);
   box-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 -4px 8px rgba(0,0,0,.25); }
 #btnCompleta { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 44px; height: 44px; padding: 0; font-size: 22px;
