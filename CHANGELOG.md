@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.3.0](https://github.com/miguelmatg/games-boards/compare/v1.2.0...v1.3.0) (2026-12-16)
+
+
+### Features
+
+* arte estilo funko en el escape room y la lluvia de recursos ([f7b1183](https://github.com/miguelmatg/games-boards/commit/f7b11839a5cc0ba1ace382a6a07c9007e6261db1))
+* arte estilo funko en el escape room y la lluvia de recursos ([daef8b9](https://github.com/miguelmatg/games-boards/commit/daef8b952c3440f6e4fe71213c6379dfc0c1f39b))
+* banda sonora de cada batalla en la tele ([ae97be1](https://github.com/miguelmatg/games-boards/commit/ae97be133caa1368ec91fa0586c367dd17d25a72))
+* canción del menú hecha con Suno, y rotación de canciones del menú ([1b6fe37](https://github.com/miguelmatg/games-boards/commit/1b6fe373f9cfb8dc09f5fb8103e28ea6b9d0b6ee))
+* canciones del menú de Suno, encadenadas al azar ([26b775f](https://github.com/miguelmatg/games-boards/commit/26b775f54ff50e5b88e4921d7eecf364b4d98c47))
+* cuatro canciones de menú encadenadas al azar ([bb44ef9](https://github.com/miguelmatg/games-boards/commit/bb44ef951f10ed59fec2770f940a3fc16fa69e73))
+* escanear el QR de la tele desde el móvil y código en 6 casillas ([e110c9a](https://github.com/miguelmatg/games-boards/commit/e110c9a98af4948ba110084e3d2dc3965f0e040c))
+* **escape:** agua de la habitación verde con cruceta ([0ca0303](https://github.com/miguelmatg/games-boards/commit/0ca0303645c3f2cacdf0945568b2d150d2f7144f))
+* **escape:** agua de la habitación verde con cruceta y camino al azar ([8ffe295](https://github.com/miguelmatg/games-boards/commit/8ffe29594a1e969e03f7b66a37c71f2fffa6d072))
+* música del menú y panel de ajustes de sonido ([5abeb9f](https://github.com/miguelmatg/games-boards/commit/5abeb9f9a00fb49bc33b6d8a0f16ac9e32885f82))
+* música del menú y panel de ajustes de sonido ([fe2ad1f](https://github.com/miguelmatg/games-boards/commit/fe2ad1f94c8e393ab2d87430ca81d4b3831d4299))
+
+
+### Bug Fixes
+
+* **escape:** colores del parchís + banda sonora de las batallas ([16d8ac2](https://github.com/miguelmatg/games-boards/commit/16d8ac20843a57891941b465d2d845e0012a6bbd))
+* **escape:** colores del parchís en el orden del tablero clásico ([38c37a5](https://github.com/miguelmatg/games-boards/commit/38c37a5b16b3ab75e343aa9190f1e118c457f225))
+
 ## [1.2.0](https://github.com/miguelmatg/games-boards/compare/v1.1.0...v1.2.0) (2026-12-16)
 
 
