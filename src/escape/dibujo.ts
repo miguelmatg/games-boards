@@ -257,21 +257,34 @@ function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefOb
 
 /**
  * El agua de la habitación verde, con su cuadrícula apenas marcada. El camino no se ve: solo se
- * iluminan las piedras que María ya ha pisado bien (quien tiene las huellas la guía hablando).
+ * ven los nenúfares que María ya ha pisado bien (quien tiene las huellas la guía hablando).
  * Una vez cruzada, el camino entero queda a la vista para poder volver.
  */
 function caminoVerde(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, m: Motor) {
   const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / AGUA.columnas, h = o.alto / AGUA.carriles;
-  celda(ctx, p, x0, z0, x0 + o.ancho, z0 + o.alto, '#2f8fd0', 'rgba(0,0,0,.35)');
-  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  if (!imagen(m.sala.fondo)) celda(ctx, p, x0, z0, x0 + o.ancho, z0 + o.alto, '#2f8fd0', 'rgba(0,0,0,.35)');
+  ctx.strokeStyle = 'rgba(255,255,255,.3)';
   ctx.lineWidth = 2;
   for (let c = 1; c < AGUA.columnas; c++) linea(ctx, p.aPantalla(x0 + c * w, z0), p.aPantalla(x0 + c * w, z0 + o.alto));
   for (let f = 1; f < AGUA.carriles; f++) linea(ctx, p.aPantalla(x0, z0 + f * h), p.aPantalla(x0 + o.ancho, z0 + f * h));
-  const piedras = m.resueltos.has(o.id) ? m.partida.camino : m.pisadasAgua;
-  for (const k of piedras) {
+  const hoja = imagen('assets/escape/nenufar.webp');
+  const nenufares = m.resueltos.has(o.id) ? m.partida.camino : m.pisadasAgua;
+  for (const k of nenufares) {
     const cx = x0 + k.c * w, cz = z0 + k.f * h;
-    celda(ctx, p, cx + 0.08, cz + 0.1, cx + w - 0.08, cz + h - 0.1, '#4ad66d', '#1d6b3a');
+    if (hoja) tumbado(ctx, p, hoja, cx + w / 2, cz + h / 2, w, w);
+    else celda(ctx, p, cx + 0.08, cz + 0.1, cx + w - 0.08, cz + h - 0.1, '#4ad66d', '#1d6b3a');
   }
+}
+
+/** Imagen vista desde arriba, tumbada en el suelo con centro en (x, z). Vale para cosas pequeñas. */
+function tumbado(ctx: CanvasRenderingContext2D, p: Proyeccion, img: HTMLImageElement, x: number, z: number, ancho: number, fondo: number) {
+  const c = p.aPantalla(x, z);
+  const i = p.aPantalla(x - ancho / 2, z), d = p.aPantalla(x + ancho / 2, z);
+  const a = p.aPantalla(x, z + fondo / 2), b = p.aPantalla(x, z - fondo / 2);
+  ctx.save();
+  ctx.transform(d.x - i.x, d.y - i.y, b.x - a.x, b.y - a.y, c.x, (a.y + b.y) / 2);
+  ctx.drawImage(img, -0.5, -0.5, 1, 1);
+  ctx.restore();
 }
 
 function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {

@@ -137,6 +137,8 @@ export const salas: Record<Color, DefSala> = {
     color: '#2bb673',
     colorPared: '#1c4a33',
     colorSuelo: '#3f7d4f',
+    // El agua está pintada en el fondo, en el sitio de `verde-camino`.
+    fondo: 'assets/escape/sala-verde.webp',
     suelo: SUELO,
     ancho: ANCHO,
     fondoM: FONDO,

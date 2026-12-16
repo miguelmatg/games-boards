@@ -349,10 +349,10 @@ export class Motor {
     this.entrada = { x: 0, y: 0 };
     const f = Math.min(AGUA.carriles - 1, Math.max(0, Math.floor(((z - (o.z - o.alto / 2)) / o.alto) * AGUA.carriles)));
     const k = { c: x < o.x ? 0 : AGUA.columnas - 1, f };
-    // Desde la orilla de la puerta no se cae: si ahí no hay piedra, no deja entrar.
+    // Desde la orilla de la puerta no se cae: si ahí no hay nenúfar, no deja entrar.
     if (k.c > 0 && !this.enCamino(k)) {
       Object.assign(this.madre, { x: o.x + o.ancho / 2 + 0.3, vx: 0, vz: 0 });
-      this.decir('Ahí no hay piedra', 2);
+      this.decir('Ahí no hay nenúfar', 2);
       return;
     }
     this.pisar(k);
