@@ -29,7 +29,7 @@ export const idTele = (codigo: string) => `comic-maria-${codigo}`;
 
 /**
  * La protagonista (una sola) mueve a María y decide a qué batalla va la tele. El máster (quien
- * organiza; entra con ?master) ve las soluciones, da las pistas cuando quiere y lo controla todo.
+ * organiza; uno solo) ve las soluciones, da las pistas cuando quiere y lo controla todo.
  */
 export type Rol = 'protagonista' | 'ayudante' | 'master';
 export const esRol = (v: unknown): v is Rol => v === 'protagonista' || v === 'ayudante' || v === 'master';
@@ -68,8 +68,8 @@ export const LATIDO_MS = 3000, SIN_LATIDO_MS = 12000;
 export type MsgTele =
   /** El rol de este móvil; null si aún no ha elegido. */
   | { t: 'rol'; r: Rol | null }
-  /** Quién es la protagonista ahora (null si nadie), para saber si se puede elegir. */
-  | { t: 'protagonista'; n: string | null }
+  /** Quién es la protagonista y quién el máster ahora (null si nadie), para saber si se pueden elegir. */
+  | { t: 'protagonista'; n: string | null; master?: string | null }
   | { t: 'escena'; b: Escena; f: Fase }
   /** Este móvil ha vuelto a entrar desde otra pestaña: la antigua se queda quieta. */
   | { t: 'fuera' }

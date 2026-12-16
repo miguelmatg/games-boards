@@ -20,13 +20,9 @@ export function iniciarMovil(quiere?: Escena) {
   // Sin zoom: Safari de iPhone no hace caso a user-scalable=no. El doble toque lo quita
   // touch-action: manipulation (en el CSS) sin frenar los toques rápidos; aquí, el pellizco.
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
-  // El máster entra una vez con ?master en la dirección; el móvil lo recuerda.
-  if (new URLSearchParams(location.search).has('master')) guardar('master', '1');
-  const esMaster = leer('master') === '1';
-  $('btnMaster').hidden = !esMaster;
   let conn: DataConnection | undefined, escena: Escena | undefined, fase: Fase = 'menu', fuera = false;
   /** undefined: aún no sabemos; null: tiene que elegir. */
-  let rol: Rol | null | undefined, protagonista: string | null = null, eligiendo = false, miNombre = '';
+  let rol: Rol | null | undefined, protagonista: string | null = null, master: string | null = null, eligiendo = false, miNombre = '';
   const enviar = (m: MsgMovil) => conn?.open && conn.send(m);
   const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }), () => enviar({ t: 'terminar' }));
   const lluvia = montarMandoLluvia((m) => enviar({ t: 'juego', m }));
@@ -83,7 +79,7 @@ export function iniciarMovil(quiere?: Escena) {
       c.on('open', () => {
         conn = c;
         const r = leer('rol');
-        enviar({ t: 'hola', id, n, quiere, r: esRol(r) && (r !== 'master' || esMaster) ? r : undefined });
+        enviar({ t: 'hola', id, n, quiere, r: esRol(r) ? r : undefined });
         quiere = undefined; // la petición de ir a la batalla solo se hace una vez
       });
       const latido = setInterval(() => (conn === c && c.open ? c.send({ t: 'latido' }) : undefined), LATIDO_MS);
@@ -118,7 +114,7 @@ export function iniciarMovil(quiere?: Escena) {
       escape.rol(rol);
       lluvia.rol(rol);
     }
-    if (m.t === 'protagonista') protagonista = m.n;
+    if (m.t === 'protagonista') { protagonista = m.n; master = m.master ?? null; }
     if (m.t === 'escena') { if (escena !== m.b || fase !== m.f) vibrar(60); escena = m.b; fase = m.f; }
     if (m.t !== 'juego') pintarVista();
     if (m.t === 'juego' && escena === 1 && fase === 'juego') escape.recibir(m.m as MsgEscape);
@@ -138,6 +134,9 @@ export function iniciarMovil(quiere?: Escena) {
       const btn = $('btnProta') as HTMLButtonElement;
       btn.disabled = ocupado;
       $('protaNota').textContent = ocupado ? `Ya lo es ${protagonista}` : 'Mueve a María y decide a qué batalla va la tele';
+      const masterOcupado = master !== null && rol !== 'master';
+      ($('btnMaster') as HTMLButtonElement).disabled = masterOcupado;
+      $('masterNota').textContent = masterOcupado ? `Ya lo es ${master}` : 'Quien organiza: ve las soluciones, da las pistas y lo controla todo';
       $('rolSaludo').textContent = `Hola, ${miNombre}. ¿Qué quieres ser?`;
       return;
     }
