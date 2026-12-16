@@ -92,6 +92,8 @@ export interface DefObjeto {
   /** Texto de una pista. */
   texto?: string;
   imagen?: ImagenObjeto;
+  /** Dibujo de algo plano (alfombra…), ya en perspectiva: dónde va en el lienzo de 1920 × 1080. */
+  enSuelo?: { src: string; x: number; y: number; ancho: number; alto: number };
 }
 
 export interface DefSala {

@@ -10,9 +10,9 @@ público: solo imágenes estilizadas y optimizadas (WebP), nunca fotos reales.
 - Marca en `suelo` las cuatro esquinas del suelo pintado, en píxeles de la imagen:
   fondo-izquierda, fondo-derecha, delante-derecha, delante-izquierda. Los personajes y objetos
   se colocan y escalan solos con esa perspectiva.
-- Los muebles que ya estén pintados en el fondo se dejan como objetos sin `imagen`… y sin
-  placeholder: de momento, si el fondo los trae, quita su emoji o dales una `imagen`
-  transparente.
+- Los fondos se hacen en Blender con la misma perspectiva que `SUELO`, así que las esquinas no cambian.
+- Lo plano del suelo (la alfombra) es una imagen aparte, ya en perspectiva: `enSuelo`, en `salas.ts`,
+  dice dónde va en el lienzo de 1920 × 1080.
 
 ## Personajes
 

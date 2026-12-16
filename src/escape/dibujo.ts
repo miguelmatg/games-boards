@@ -1,5 +1,6 @@
 import { AGUA } from './acertijos.ts';
 import type { Motor } from './motor.ts';
+import { salas } from './salas.ts';
 import { crearProyeccion, type Proyeccion } from './perspectiva.ts';
 import type { Cuerpo, DefObjeto, DefSala } from './tipos.ts';
 
@@ -68,6 +69,8 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
   }
   const ctx = lienzo.getContext('2d', { alpha: false })!;
   const sala = m.sala, p = proyeccion(sala);
+  // El fondo de la sala siguiente se va cargando para que no aparezca tarde al cruzar la puerta.
+  if (sala.siguiente) imagen(salas[sala.siguiente].fondo);
   const fondo = fondoDeSala(sala, p);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (fondo) ctx.drawImage(fondo, 0, 0);
@@ -197,6 +200,11 @@ function cartel(ctx: CanvasRenderingContext2D, texto: string, x: number, y: numb
 // ---------- Objetos ----------
 
 function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {
+  const e = o.enSuelo, img = imagen(e?.src);
+  if (e && img) {
+    ctx.drawImage(img, e.x, e.y, e.ancho, e.alto);
+    return;
+  }
   const a = o.ancho / 2, b = o.alto / 2;
   const esquinas = [p.aPantalla(o.x - a, o.z + b), p.aPantalla(o.x + a, o.z + b), p.aPantalla(o.x + a, o.z - b), p.aPantalla(o.x - a, o.z - b)];
   const xs = esquinas.map((q) => q.x), ys = esquinas.map((q) => q.y);
@@ -229,7 +237,9 @@ function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefOb
   m.partida.casillas.forEach((c, i) => {
     const cx = x0 + (i % 2) * w, cz = z0 + Math.floor(i / 2) * h;
     const encendida = resuelto || m.pisadas.includes(c);
-    ctx.globalAlpha = encendida ? 1 : 0.55;
+    // Debajo, una base oscura para que no se transparente el suelo pintado.
+    celda(ctx, p, cx + 0.06, cz + 0.06, cx + w - 0.06, cz + h - 0.06, '#2b1d1a');
+    ctx.globalAlpha = encendida ? 1 : 0.62;
     celda(ctx, p, cx + 0.06, cz + 0.06, cx + w - 0.06, cz + h - 0.06, HEX[c], encendida ? '#fff' : 'rgba(0,0,0,.4)');
   });
   ctx.globalAlpha = 1;
