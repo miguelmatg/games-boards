@@ -65,11 +65,18 @@ npm run videos             # todas (necesita ffmpeg y Playwright con Chromium)
 npm run videos -- b1-fin   # solo las nombradas
 ```
 
-Para usar un vídeo hecho a mano, basta con sustituir el MP4 con el mismo nombre. Las viñetas y
+Para usar un vídeo hecho a mano, conviértelo con el mismo nombre y quedará en el formato que la
+tele reproduce sin tirones (cualquier tamaño o formato de entrada; necesita ffmpeg):
+
+```bash
+npm run video -- mi-video.mov b1-presentacion
+```
+
+Las viñetas y
 canciones de las cinemáticas están en `public/assets/cine/` (publicadas con permiso del autor).
 
 En la tele, además, el juego se pinta a 1280 × 720 y como mucho a 30 fotogramas por segundo, el
-decorado de cada sala se pinta una sola vez, y el lector de QR solo se descarga en el móvil que
+decorado de cada sala y los objetos, emojis y textos se pintan una sola vez, y el lector de QR solo se descarga en el móvil que
 lo usa.
 
 Los QR impresos y las direcciones `/1/`–`/4/` no cambian. En un móvil, esas direcciones unen a

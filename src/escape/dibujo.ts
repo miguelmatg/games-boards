@@ -134,40 +134,125 @@ function decorado(ctx: CanvasRenderingContext2D, s: DefSala, p: Proyeccion) {
   ctx.globalAlpha = 1;
 }
 
+// ---------- Caché de dibujos ----------
+// Los objetos, emojis y textos no cambian de un fotograma a otro: se pintan una vez en un lienzo
+// aparte y luego solo se copian. Escribir texto y emojis en cada fotograma es lo que más cuesta
+// en una tele lenta.
+
+const cache = new Map<string, HTMLCanvasElement>();
+
+/** Pinta (una sola vez) lo que hay en el rectángulo x, y, w, h (coordenadas de 1920 × 1080). */
+function cacheado(ctx: CanvasRenderingContext2D, clave: string, x: number, y: number, w: number, h: number, pintar: (g: CanvasRenderingContext2D) => void) {
+  let c = cache.get(clave);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w * K));
+    c.height = Math.max(1, Math.ceil(h * K));
+    const g = c.getContext('2d')!;
+    g.setTransform(K, 0, 0, K, -x * K, -y * K);
+    pintar(g);
+    cache.set(clave, c);
+  }
+  ctx.drawImage(c, x, y, w, h);
+}
+
+const medidas = new Map<string, number>();
+let medidor: CanvasRenderingContext2D | null = null;
+
+/** Ancho de un texto con una fuente (se mide una sola vez). */
+function medir(texto: string, fuente: string): number {
+  const clave = fuente + '|' + texto;
+  let w = medidas.get(clave);
+  if (w === undefined) {
+    medidor ??= document.createElement('canvas').getContext('2d')!;
+    medidor.font = fuente;
+    w = medidor.measureText(texto).width;
+    medidas.set(clave, w);
+  }
+  return w;
+}
+
+/** Texto blanco centrado, pintado una vez a 48 px y luego copiado al tamaño pedido. */
+function textoEscalado(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, tam: number) {
+  const fuente = '800 48px system-ui, sans-serif';
+  const ancho = Math.ceil(medir(texto, fuente)) + 8, alto = 60;
+  let c = cache.get('txt|' + texto);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = ancho;
+    c.height = alto;
+    const g = c.getContext('2d')!;
+    g.font = fuente;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#fff';
+    g.fillText(texto, ancho / 2, 48);
+    cache.set('txt|' + texto, c);
+  }
+  const f = tam / 48;
+  ctx.drawImage(c, x - (ancho / 2) * f, y - 48 * f, ancho * f, alto * f);
+}
+
+/** Cartel con un texto (nombre del objeto cercano, mensajes). */
+function cartel(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, tam: number, color: string) {
+  const w = Math.ceil(medir(texto, `700 ${tam}px system-ui, sans-serif`) + tam * 1.4), h = Math.ceil(tam * 1.7);
+  cacheado(ctx, `cartel|${tam}|${color}|${texto}`, x - w / 2, y - h / 2, w, h, (c) => {
+    c.fillStyle = 'rgba(10,5,30,.85)';
+    c.beginPath();
+    c.roundRect(x - w / 2, y - h / 2, w, h, h / 3.5);
+    c.fill();
+    c.font = `700 ${tam}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = color;
+    c.fillText(texto, x, y + 1);
+  });
+}
+
 // ---------- Objetos ----------
 
 function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resaltado: boolean, resuelto: boolean) {
   const a = o.ancho / 2, b = o.alto / 2;
   const esquinas = [p.aPantalla(o.x - a, o.z + b), p.aPantalla(o.x + a, o.z + b), p.aPantalla(o.x + a, o.z - b), p.aPantalla(o.x - a, o.z - b)];
-  ctx.fillStyle = resuelto ? 'rgba(80,220,120,.55)' : 'rgba(255,255,255,.16)';
-  poligono(ctx, esquinas);
-  ctx.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.35)';
-  ctx.lineWidth = resaltado ? 6 : 3;
-  ctx.stroke();
-  const c = p.aPantalla(o.x, o.z);
-  etiqueta(ctx, c.x, c.y, o.emoji, p.escala(o.x, o.z) * 0.6, resaltado ? o.nombre : '');
+  const xs = esquinas.map((q) => q.x), ys = esquinas.map((q) => q.y);
+  const x0 = Math.min(...xs) - 8, y0 = Math.min(...ys) - 8, w = Math.max(...xs) + 8 - x0, h = Math.max(...ys) + 8 - y0;
+  const c = p.aPantalla(o.x, o.z), tam = p.escala(o.x, o.z) * 0.6;
+  cacheado(ctx, `plano|${o.id}|${resaltado}|${resuelto}`, x0, y0, w, h, (g) => {
+    g.fillStyle = resuelto ? 'rgba(80,220,120,.55)' : 'rgba(255,255,255,.16)';
+    poligono(g, esquinas);
+    g.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.35)';
+    g.lineWidth = resaltado ? 6 : 3;
+    g.stroke();
+    emoji(g, o.emoji, c.x, c.y, tam);
+  });
+  if (resaltado) cartel(ctx, o.nombre, c.x, c.y - Math.max(tam, 30) / 2 - 34, 28, '#ffe66d');
 }
 
 function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resaltado: boolean, resuelto: boolean) {
   const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
   const ancho = o.ancho * e, y = base.y - (o.elevacion ?? 0) * e;
   const img = imagen(o.imagen?.src);
-  if (!o.elevacion) sombraSuelo(ctx, base.x, base.y, ancho * 0.55, ancho * 0.12);
   if (img && o.imagen) {
+    if (!o.elevacion) sombraSuelo(ctx, base.x, base.y, ancho * 0.55, ancho * 0.12);
     const w = o.imagen.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
     ctx.drawImage(img, base.x - w / 2, y - h, w, h);
-    if (resaltado) etiqueta(ctx, base.x, y - h - 20, '', 0, o.nombre);
+    if (resaltado) cartel(ctx, o.nombre, base.x, y - h - 30, 28, '#ffe66d');
     return;
   }
-  const alto = o.alto * e;
-  ctx.fillStyle = o.tipo === 'puerta' ? '#6b4423' : resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
-  ctx.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.5)';
-  ctx.lineWidth = resaltado ? 6 : 3;
-  ctx.beginPath();
-  ctx.roundRect(base.x - ancho / 2, y - alto, ancho, alto, Math.min(14, ancho / 6));
-  ctx.fill();
-  ctx.stroke();
-  etiqueta(ctx, base.x, y - alto / 2, o.emoji, Math.min(alto, ancho) * 0.6, resaltado ? o.nombre : '');
+  const alto = o.alto * e, tam = Math.min(alto, ancho) * 0.6;
+  const x0 = base.x - ancho * 0.6 - 6, y0 = y - alto - 6, w = ancho * 1.2 + 12, h = base.y + ancho * 0.12 + 6 - y0;
+  cacheado(ctx, `obj|${o.id}|${resaltado}|${resuelto}`, x0, y0, w, h, (g) => {
+    if (!o.elevacion) sombraSuelo(g, base.x, base.y, ancho * 0.55, ancho * 0.12);
+    g.fillStyle = o.tipo === 'puerta' ? '#6b4423' : resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
+    g.strokeStyle = resaltado ? '#ffe66d' : 'rgba(0,0,0,.5)';
+    g.lineWidth = resaltado ? 6 : 3;
+    g.beginPath();
+    g.roundRect(base.x - ancho / 2, y - alto, ancho, alto, Math.min(14, ancho / 6));
+    g.fill();
+    g.stroke();
+    emoji(g, o.emoji, base.x, y - alto / 2, tam);
+  });
+  if (resaltado) cartel(ctx, o.nombre, base.x, y - alto / 2 - Math.max(tam, 30) / 2 - 34, 28, '#ffe66d');
 }
 
 // ---------- Personajes ----------
@@ -214,10 +299,7 @@ function personaje(ctx: CanvasRenderingContext2D, p: Proyeccion, c: Cuerpo) {
       ctx.fill();
     }
   }
-  ctx.fillStyle = '#fff';
-  ctx.font = `800 ${Math.max(16, e * 0.2)}px system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(c.def.nombre, pie.x, y - alto - cabeza * 0.2);
+  textoEscalado(ctx, c.def.nombre, pie.x, y - alto - cabeza * 0.2, Math.max(16, e * 0.2));
 }
 
 // ---------- HUD ----------
@@ -234,17 +316,7 @@ function hud(ctx: CanvasRenderingContext2D, m: Motor) {
     ctx.strokeStyle = colores[c];
     ctx.stroke();
   });
-  if (m.mensaje) {
-    ctx.font = '700 38px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    const w = ctx.measureText(m.mensaje).width + 60;
-    ctx.fillStyle = 'rgba(10,5,30,.85)';
-    ctx.beginPath();
-    ctx.roundRect(ANCHO_REF / 2 - w / 2, 120, w, 70, 20);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.fillText(m.mensaje, ANCHO_REF / 2, 168);
-  }
+  if (m.mensaje) cartel(ctx, m.mensaje, ANCHO_REF / 2, 155, 38, '#fff');
 }
 
 function depuracion(ctx: CanvasRenderingContext2D, p: Proyeccion, m: Motor) {
@@ -266,24 +338,12 @@ function depuracion(ctx: CanvasRenderingContext2D, p: Proyeccion, m: Motor) {
 
 // ---------- Utilidades ----------
 
-function etiqueta(ctx: CanvasRenderingContext2D, x: number, y: number, emoji: string, tam: number, texto: string) {
+function emoji(ctx: CanvasRenderingContext2D, e: string, x: number, y: number, tam: number) {
+  if (!e || tam <= 4) return;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (emoji && tam > 4) {
-    ctx.font = `${tam}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-    ctx.fillText(emoji, x, y);
-  }
-  if (texto) {
-    ctx.font = '700 28px system-ui, sans-serif';
-    const w = ctx.measureText(texto).width + 28;
-    const ty = y - Math.max(tam, 30) / 2 - 34;
-    ctx.fillStyle = 'rgba(10,5,30,.85)';
-    ctx.beginPath();
-    ctx.roundRect(x - w / 2, ty - 22, w, 44, 12);
-    ctx.fill();
-    ctx.fillStyle = '#ffe66d';
-    ctx.fillText(texto, x, ty);
-  }
+  ctx.font = `${tam}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.fillText(e, x, y);
   ctx.textBaseline = 'alphabetic';
 }
 
