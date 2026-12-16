@@ -3,12 +3,12 @@ import { salas } from './salas.ts';
 import type { DefObjeto, EstadoMovil } from './tipos.ts';
 
 // Mini mapa del móvil de la protagonista: la habitación vista desde arriba (el fondo arriba, como
-// en la tele). Se ve dónde está cada cosa; lo que María alcanza brilla y se usa con un toque. Al
-// tocar algo lejano o el suelo, María va andando sola hasta allí.
+// en la tele), a toda la pantalla. Se mueve a María arrastrando el dedo (sale un joystick donde se
+// toca) y lo que tiene muy cerca brilla y se usa con un toque.
 
-const RADIO_TOQUE = 0.3;
+const RADIO_TOQUE = 0.35;
 
-export function montarMinimapa(lienzo: HTMLCanvasElement, alTocar: (m: { t: 'objeto'; id: string } | { t: 'ir'; x: number; z: number }) => void) {
+export function montarMinimapa(lienzo: HTMLCanvasElement, alUsar: (id: string) => void) {
   let ultimo: EstadoMovil | undefined;
   /** Conversión de metros a píxeles del lienzo (se recalcula al pintar). */
   let k = 1, ox = 0, oy = 0;
@@ -82,29 +82,24 @@ export function montarMinimapa(lienzo: HTMLCanvasElement, alTocar: (m: { t: 'obj
     }
   }
 
-  // Un toque (no un arrastre) en el mapa.
-  let inicio: { x: number; y: number } | undefined;
-  lienzo.addEventListener('pointerdown', (ev) => { inicio = { x: ev.clientX, y: ev.clientY }; });
-  lienzo.addEventListener('pointerup', (ev) => {
-    if (!inicio || !ultimo || Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y) > 15) return;
-    inicio = undefined;
+  /** Un toque (sin arrastrar) en el mapa: si cae en algo que María alcanza, lo usa. */
+  function tocar(cx: number, cy: number) {
+    if (!ultimo?.mapa) return;
     const sala = salas[ultimo.sala], b = lienzo.getBoundingClientRect(), dpr = lienzo.width / b.width;
-    const x = ((ev.clientX - b.left) * dpr - ox) / k, z = sala.fondoM - ((ev.clientY - b.top) * dpr - oy) / k;
-    // Muebles antes que lo plano; en las casillas y el camino ya abiertos, el toque es para andar.
-    const mapa = ultimo.mapa;
-    const tocado = [...sala.objetos]
-      .filter((o) => o.tipo !== 'decorado')
+    const x = ((cx - b.left) * dpr - ox) / k, z = sala.fondoM - ((cy - b.top) * dpr - oy) / k;
+    const cercanos = new Set(ultimo.mapa.cercanos);
+    // Muebles antes que lo plano (la alfombra y el camino son grandes).
+    const tocado = sala.objetos
+      .filter((o) => cercanos.has(o.id))
       .sort((a, c) => Number(!!a.plano) - Number(!!c.plano))
       .find((o) => {
         const c = caja(o);
         return x > c.x0 - RADIO_TOQUE && x < c.x1 + RADIO_TOQUE && z > c.z0 - RADIO_TOQUE && z < c.z1 + RADIO_TOQUE;
       });
-    const paraAndar = tocado && ((tocado.id === 'roja-alfombra' && mapa?.alfombra) || (tocado.id === 'verde-camino' && mapa?.camino));
-    if (tocado && !paraAndar) alTocar({ t: 'objeto', id: tocado.id });
-    else alTocar({ t: 'ir', x, z });
-  });
+    if (tocado) alUsar(tocado.id);
+  }
 
-  return { pintar, repintar: () => ultimo && pintar(ultimo) };
+  return { pintar, tocar, repintar: () => ultimo && pintar(ultimo) };
 }
 
 function casillas(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, colores: string[], pisadas: string[], resuelto: boolean, dpr: number) {

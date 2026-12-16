@@ -111,7 +111,6 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       if (msg.t === 'panel' && msg.ac && typeof msg.ac === 'object') m.accion(msg.ac);
       if (msg.t === 'cerrar') m.cerrar();
       if (msg.t === 'objeto' && typeof msg.id === 'string') m.tocarObjeto(msg.id);
-      if (msg.t === 'ir') m.caminarA(Number(msg.x), Number(msg.z));
     },
     frame(dt) {
       const tk = ejeTeclado();

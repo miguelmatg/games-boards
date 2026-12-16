@@ -137,9 +137,8 @@ export type MensajeMovil =
   /** La protagonista toca el panel del acertijo abierto. */
   | { t: 'panel'; ac: AccionPanel }
   | { t: 'cerrar' }
-  /** Mini mapa: tocar un objeto (usarlo o ir hasta él) o un punto del suelo (ir allí), en metros. */
-  | { t: 'objeto'; id: string }
-  | { t: 'ir'; x: number; z: number };
+  /** Mini mapa: tocar algo que María alcanza para usarlo. */
+  | { t: 'objeto'; id: string };
 
 export interface EstadoMovil {
   fase: 'lobby' | 'juego' | 'victoria';

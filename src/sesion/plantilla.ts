@@ -92,9 +92,8 @@ export const plantilla = /* html */ `
     <header><div id="rotulo">…</div><div id="fichas"></div></header>
     <div id="avisoMovil"></div>
     <div id="mandoMaria" hidden>
-      <canvas id="minimapa"></canvas>
-      <p class="ayudaMapa">Toca algo para ir o, si brilla, para usarlo</p>
-      <div id="joystick"><div id="mandoBola"></div><span>O arrastra aquí para mover a María</span></div>
+      <div id="joystick"><canvas id="minimapa"></canvas><div id="mandoBola"></div></div>
+      <p class="ayudaMapa">Arrastra el dedo para mover a María · toca lo que brilla para usarlo</p>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
       <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>
     </div>

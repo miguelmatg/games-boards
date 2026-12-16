@@ -70,10 +70,10 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   $('btnCerrarPanel').onclick = () => enviar({ t: 'cerrar' });
   $('btnResolverPanel').onclick = () => enviar({ t: 'resolver' });
 
-  const mapa = montarMinimapa($('minimapa') as HTMLCanvasElement, (m) => { enviar(m); vibrar(15); });
+  const mapa = montarMinimapa($('minimapa') as HTMLCanvasElement, (id) => { enviar({ t: 'objeto', id }); vibrar(25); });
   addEventListener('resize', () => mapa.repintar());
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
-  montarJoystick((x, y) => enviar({ t: 'mover', x, y }));
+  montarJoystick((x, y) => enviar({ t: 'mover', x, y }), (x, y) => mapa.tocar(x, y));
 
   return {
     rol(r: Rol | null) {
@@ -88,11 +88,14 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   };
 }
 
-/** Joystick táctil: se toca en cualquier punto de la zona y se arrastra. */
-function montarJoystick(alMover: (x: number, y: number) => void) {
+/**
+ * Joystick que aparece donde se toca el mapa: al arrastrar mueve a María. Un toque sin arrastrar
+ * se pasa a `alTocar` (para usar lo que brilla en el mapa).
+ */
+function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: number, y: number) => void) {
   const zona = $('joystick'), mando = $('mandoBola');
-  const RADIO = 70;
-  let origen: { x: number; y: number } | undefined, ultimo = 0;
+  const RADIO = 70, ARRASTRE = 12;
+  let origen: { x: number; y: number } | undefined, arrastrando = false, ultimo = 0;
   const mandar = (x: number, y: number, ya = false) => {
     const ahora = performance.now();
     if (ya || ahora - ultimo > 50) { ultimo = ahora; alMover(x, y); }
@@ -102,24 +105,29 @@ function montarJoystick(alMover: (x: number, y: number) => void) {
     zona.setPointerCapture(e.pointerId);
     const r = zona.getBoundingClientRect();
     origen = { x: e.clientX, y: e.clientY };
+    arrastrando = false;
     mando.style.left = `${e.clientX - r.left}px`;
     mando.style.top = `${e.clientY - r.top}px`;
-    mando.classList.add('activo');
   });
   zona.addEventListener('pointermove', (e) => {
     if (!origen) return;
     let dx = e.clientX - origen.x, dy = e.clientY - origen.y;
     const d = Math.hypot(dx, dy);
+    if (!arrastrando && d < ARRASTRE) return;
+    arrastrando = true;
+    mando.classList.add('activo');
     if (d > RADIO) { dx *= RADIO / d; dy *= RADIO / d; }
     mando.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
     // Arriba en la pantalla = hacia el fondo de la sala.
     mandar(dx / RADIO, -dy / RADIO);
   });
-  const soltar = () => {
+  const soltar = (e: PointerEvent) => {
+    if (origen && !arrastrando && e.type === 'pointerup') alTocar(e.clientX, e.clientY);
     origen = undefined;
     mando.style.transform = 'translate(-50%, -50%)';
     mando.classList.remove('activo');
-    mandar(0, 0, true);
+    if (arrastrando) mandar(0, 0, true);
+    arrastrando = false;
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);

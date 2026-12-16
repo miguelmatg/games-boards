@@ -61,16 +61,14 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #fichas span.tiene { background: var(--c); }
 #avisoMovil { min-height: 2.6em; text-align: center; font-size: 15px; opacity: .9; }
 #mandoMaria { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-#joystick { position: relative; flex: 1; border-radius: 22px; background: rgba(255,255,255,.06);
-  border: 2px dashed rgba(255,255,255,.2); touch-action: none; user-select: none; -webkit-user-select: none;
+#joystick { position: relative; flex: 1; min-height: 0; border-radius: 22px; background: rgba(255,255,255,.04); touch-action: none; user-select: none; -webkit-user-select: none;
   display: flex; align-items: center; justify-content: center; }
 #joystick span { opacity: .4; pointer-events: none; }
 #mandoBola { position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; border-radius: 50%;
-  transform: translate(-50%, -50%); background: var(--sala, #ffe66d); opacity: .35; pointer-events: none; }
-#mandoBola.activo { opacity: .9; }
-#minimapa { flex: 1.6; min-height: 0; width: 100%; border-radius: 18px; background: rgba(255,255,255,.04); touch-action: manipulation; }
-.ayudaMapa { margin: -4px 0 0; text-align: center; font-size: 13px; opacity: .6; }
-#mandoMaria #joystick { flex: 1; min-height: 130px; }
+  transform: translate(-50%, -50%); background: var(--sala, #ffe66d); opacity: 0; pointer-events: none; transition: opacity .15s; }
+#mandoBola.activo { opacity: .55; }
+#minimapa { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ayudaMapa { margin: 0; text-align: center; font-size: 13px; opacity: .6; }
 #btnResolver { padding: 14px; font-size: 16px; background: #2bb673; color: #fff; }
 #mandoLluvia { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 #lluviaRotulo { font-weight: 800; font-size: 18px; }
