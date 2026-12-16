@@ -1,31 +1,41 @@
 import type { Rol } from '../sesion/protocolo.ts';
 import type { AccionPanel } from './acertijos.ts';
-import { montarMinimapa } from './minimapa.ts';
 import { htmlPanel } from './paneles.ts';
-import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { COLORES, type AccionMaster, type Color, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
-// El mando del escape room en el móvil: joystick para mover a María y botón de usar.
-// Al usar un acertijo, la protagonista lo juega en un panel de su móvil. Los ayudantes ven las
-// pistas que les han tocado (cada uno las suyas) y, si se atascan, la pista general de la tele.
+// El mando del escape room en el móvil, en vertical.
+// - Protagonista: joystick en toda la zona y botón «✋ …» solo cuando tiene algo al lado.
+//   Al usar un acertijo o una pista, lo ve en un panel (con imágenes, sin explicaciones).
+// - Ayudante: ve las pistas que el máster le manda solo a él.
+// - Máster: ve todos los acertijos con su solución y sus pistas, y decide cuándo darlas.
 
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
 const PRUEBA = new URLSearchParams(location.search).has('prueba');
 const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
+const ROTULO: Record<Rol, string> = { protagonista: '⭐ Protagonista', ayudante: '🤝 Ayudante', master: '🎩 Máster' };
+const ESTADO = { hecho: '✅ Resuelto', pendiente: '🔓 Pendiente', bloqueado: '🔒 Aún no' } as const;
 
-export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
+export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: () => void) {
   let rol: Rol | undefined, ultimo: EstadoMovil | undefined, ultimaSala = '', ultimoPanel = '', ultimasPistas = '';
+  let ultimoAdmin: EstadoAdmin | undefined, claveAdmin = '', estados = new Map<string, string>();
+
+  function cabecera(sala: string, salaNombre: string, color: string, fichas: Color[]) {
+    document.body.style.setProperty('--sala', color);
+    $('rotulo').innerHTML = `${rol ? ROTULO[rol] : ''}<small>${salaNombre}</small>`;
+    $('fichas').innerHTML = COLORES.map((c) =>
+      `<span style="--c:${COLOR_FICHA[c]}" class="${fichas.includes(c) ? 'tiene' : ''}"></span>`).join('');
+    if (sala !== ultimaSala) { ultimaSala = sala; vibrar(60); }
+  }
 
   function pintar(e: EstadoMovil) {
-    document.body.style.setProperty('--sala', e.color);
-    $('rotulo').innerHTML = `${rol === 'protagonista' ? '⭐ Protagonista' : '🤝 Ayudante'}<small>${e.salaNombre}</small>`;
-    $('fichas').innerHTML = COLORES.map((c) =>
-      `<span style="--c:${COLOR_FICHA[c]}" class="${e.fichas.includes(c) ? 'tiene' : ''}"></span>`).join('');
+    cabecera(e.sala, e.salaNombre, e.color, e.fichas);
     $('avisoMovil').textContent = e.mensaje;
+    const usar = $('btnUsar');
+    usar.hidden = !e.cerca;
+    if (e.cerca) usar.textContent = `✋ ${e.cerca.nombre}`;
     // El botón de resolver es solo para probar: sale con ?prueba en la dirección.
     $('btnResolver').hidden = !PRUEBA || !e.cerca?.resoluble;
-    if (rol === 'protagonista' && !e.abierto) mapa.pintar(e);
-    if (e.sala !== ultimaSala) { ultimaSala = e.sala; vibrar(60); }
 
     // Panel del acertijo (solo la protagonista). Se rehace solo si cambia, para no cortar el rascado.
     const abierto = rol === 'protagonista' ? e.abierto : undefined;
@@ -46,13 +56,13 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
       }
     }
 
-    // Pistas repartidas: las de este móvil. La protagonista las ve si no hay ayudantes.
+    // Las pistas que el máster ha mandado a este móvil.
     const pistas = e.misPistas ?? [];
     const clavePistas = pistas.join('|');
     if (clavePistas !== ultimasPistas) {
       ultimasPistas = clavePistas;
       const html = pistas.map((p) => `<li>${escapar(p)}</li>`).join('');
-      $('misPistas').innerHTML = html || '<li>Ahora mismo no tienes pistas. Mira la tele y ayuda hablando.</li>';
+      $('misPistas').innerHTML = html || '<li class="tenue">Aún no tienes pistas.</li>';
       document.querySelector('#pistasMaria .pistas')!.innerHTML = html;
       if (pistas.length) vibrar(80);
     }
@@ -60,6 +70,98 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
     $('pistaAyuda').hidden = !e.pista;
     $('pistaAyuda').textContent = e.pista ? `💡 La tele dice: ${e.pista}` : '';
   }
+
+  // ---------- Panel del máster ----------
+
+  const mandar = (a: AccionMaster, aviso = 'Enviado ✔') => {
+    enviar({ t: 'master', a });
+    vibrar(20);
+    const p = $('masterAviso');
+    p.textContent = aviso;
+    p.hidden = false;
+    clearTimeout(avisoT);
+    avisoT = setTimeout(() => (p.hidden = true), 1800);
+  };
+  let avisoT: ReturnType<typeof setTimeout> | undefined;
+  const para = $('masterPara') as HTMLSelectElement;
+
+  function pintarMaster(a: EstadoAdmin) {
+    cabecera(a.sala, a.salaNombre, COLOR_FICHA[a.sala], a.fichas);
+    const min = Math.floor(a.quieto / 60), seg = String(a.quieto % 60).padStart(2, '0');
+    $('masterEstado').innerHTML = a.fase === 'victoria'
+      ? '🏆 ¡Han ganado!'
+      : `⏱ ${min}:${seg} sin avanzar${a.abierto ? ` · María mira: <b>${escapar(a.abierto)}</b>` : ''}`;
+    $('avisoMovil').textContent = '';
+    // Lo que cambia cada segundo (el tiempo) no rehace el resto, para no cerrar lo que se está tocando.
+    const clave = JSON.stringify({ ...a, quieto: 0 });
+    if (clave === claveAdmin) return;
+    claveAdmin = clave;
+
+    const elegido = para.value || 'tele';
+    const ayudantes = a.jugadores.filter((j) => j.rol === 'ayudante');
+    para.innerHTML = [
+      '<option value="tele">📺 La tele (lo ven todos)</option>',
+      ayudantes.length > 1 ? '<option value="ayudantes">🤝 Todos los ayudantes</option>' : '',
+      ...a.jugadores.filter((j) => j.rol !== 'master')
+        .map((j) => `<option value="${escapar(j.id)}">📱 ${escapar(j.nombre)}${j.rol === 'protagonista' ? ' ⭐' : ''}</option>`),
+    ].join('');
+    para.value = [...para.options].some((o) => o.value === elegido) ? elegido : 'tele';
+
+    const tele = $('masterPistaTele');
+    tele.hidden = !a.pista;
+    tele.innerHTML = a.pista ? `📺 En la tele: «${escapar(a.pista)}» <button data-quitar>Quitar</button>` : '';
+
+    // Se queda abierto lo que el máster tenía abierto, y se abre solo lo que acaba de quedar pendiente.
+    const abiertos = new Set([...document.querySelectorAll<HTMLDetailsElement>('#masterAcertijos details[open]')].map((d) => d.dataset.id));
+    const nuevos = a.acertijos.filter((o) => o.estado === 'pendiente' && estados.get(o.id) !== 'pendiente').map((o) => o.id);
+    estados = new Map(a.acertijos.map((o) => [o.id, o.estado]));
+    $('masterAcertijos').innerHTML = a.acertijos.map((o) => {
+      const abrir = abiertos.has(o.id) || nuevos.includes(o.id);
+      return `<details data-id="${o.id}" class="${o.estado}"${abrir ? ' open' : ''}>
+        <summary><b>${escapar(o.nombre)}</b><span>${ESTADO[o.estado]}</span></summary>
+        <p class="solucion">🔑 ${escapar(o.solucion)}</p>
+        ${o.pistas.map((p, i) => `<button class="darPista" data-texto="${escapar(p)}"><small>Pista ${i + 1}</small>${escapar(p)}</button>`).join('')}
+        ${o.estado !== 'hecho' ? `<button class="resolverMaster" data-resolver="${o.id}">✔ Darlo por resuelto</button>` : ''}
+      </details>`;
+    }).join('');
+  }
+
+  $('masterPistaTele').addEventListener('click', (ev) => {
+    if ((ev.target as HTMLElement).closest('[data-quitar]')) mandar({ a: 'quitarPista' }, 'Pista quitada');
+  });
+  $('masterAcertijos').addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('button');
+    if (b?.dataset.texto) mandar({ a: 'pista', texto: b.dataset.texto, para: para.value || 'tele' }, 'Pista enviada ✔');
+    if (b?.dataset.resolver) mandar({ a: 'resolver', id: b.dataset.resolver }, 'Resuelto ✔');
+  });
+  const libre = $('masterTexto') as HTMLInputElement;
+  const enviarLibre = () => {
+    const texto = libre.value.trim();
+    if (!texto) return;
+    mandar({ a: 'pista', texto, para: para.value || 'tele' }, 'Mensaje enviado ✔');
+    libre.value = '';
+  };
+  $('masterEnviar').onclick = enviarLibre;
+  libre.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviarLibre(); });
+  document.querySelectorAll<HTMLElement>('.masterSalas [data-sala]').forEach((b) => {
+    b.onclick = () => mandar({ a: 'sala', c: b.dataset.sala as Color }, 'Cambiando de habitación');
+  });
+  // Reiniciar y terminar piden un segundo toque, para no hacerlo sin querer.
+  const confirmar = (b: HTMLElement, accion: () => void) => {
+    const texto = b.textContent!;
+    let armado: ReturnType<typeof setTimeout> | undefined;
+    b.onclick = () => {
+      if (!armado) { b.textContent = '¿Seguro? Toca otra vez'; armado = setTimeout(() => { armado = undefined; b.textContent = texto; }, 3000); return; }
+      clearTimeout(armado);
+      armado = undefined;
+      b.textContent = texto;
+      accion();
+    };
+  };
+  confirmar($('masterReiniciar'), () => mandar({ a: 'reiniciar' }, 'Partida nueva'));
+  confirmar($('masterTerminar'), terminar);
+
+  // ---------- Protagonista ----------
 
   $('panelCuerpo').addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-ac]');
@@ -69,30 +171,29 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
   });
   $('btnCerrarPanel').onclick = () => enviar({ t: 'cerrar' });
   $('btnResolverPanel').onclick = () => enviar({ t: 'resolver' });
-
-  const mapa = montarMinimapa($('minimapa') as HTMLCanvasElement, (id) => { enviar({ t: 'objeto', id }); vibrar(25); });
-  montarHorizontal(() => mapa.repintar());
+  $('btnUsar').onclick = () => { enviar({ t: 'usar' }); vibrar(25); };
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
-  montarJoystick((x, y) => enviar({ t: 'mover', x, y }), (x, y) => mapa.tocar(x, y));
+  montarJoystick((x, y) => enviar({ t: 'mover', x, y }));
 
   return {
     rol(r: Rol | null) {
       rol = r ?? undefined;
       $('mandoMaria').hidden = r !== 'protagonista';
       $('mandoAyuda').hidden = r !== 'ayudante';
-      if (ultimo) pintar(ultimo);
+      $('mandoMaster').hidden = r !== 'master';
+      if (r !== 'protagonista') $('panelMovil').hidden = true;
+      if (r === 'master' && ultimoAdmin) { claveAdmin = ''; pintarMaster(ultimoAdmin); }
+      else if (r !== 'master' && ultimo) pintar(ultimo);
     },
     recibir(m: MensajeTele) {
-      if (m.t === 'estado') pintar((ultimo = m.e));
+      if (m.t === 'estado' && rol !== 'master') pintar((ultimo = m.e));
+      if (m.t === 'admin' && rol === 'master') pintarMaster((ultimoAdmin = m.a));
     },
   };
 }
 
-/**
- * Joystick que aparece donde se toca el mapa: al arrastrar mueve a María. Un toque sin arrastrar
- * se pasa a `alTocar` (para usar lo que brilla en el mapa).
- */
-function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: number, y: number) => void) {
+/** Joystick que aparece donde se pone el dedo: al arrastrar mueve a María. */
+function montarJoystick(alMover: (x: number, y: number) => void) {
   const zona = $('joystick'), base = $('mandoBase'), bola = $('mandoBola');
   const RADIO = 60, ARRASTRE = 12;
   let origen: { x: number; y: number } | undefined, arrastrando = false, ultimo = 0;
@@ -121,8 +222,7 @@ function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: nu
     // Arriba en la pantalla = hacia el fondo de la sala.
     mandar(dx / RADIO, -dy / RADIO);
   });
-  const soltar = (e: PointerEvent) => {
-    if (origen && !arrastrando && e.type === 'pointerup') alTocar(e.clientX, e.clientY);
+  const soltar = () => {
     origen = undefined;
     bola.style.transform = '';
     base.classList.remove('activo');
@@ -131,28 +231,6 @@ function montarJoystick(alMover: (x: number, y: number) => void, alTocar: (x: nu
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
-}
-
-/**
- * El mapa se juega con el móvil en horizontal y a pantalla completa. En Android, un toque pone
- * pantalla completa y gira solo; en iPhone (que no deja) basta con girar el móvil.
- */
-function montarHorizontal(alCambiar: () => void) {
-  const completa = async () => {
-    try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
-      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
-    } catch { /* el navegador no deja: se gira a mano */ }
-  };
-  const puede = !!document.documentElement.requestFullscreen;
-  const boton = $('btnCompleta') as HTMLButtonElement;
-  const pintar = () => { boton.hidden = !puede || !!document.fullscreenElement; setTimeout(alCambiar, 50); };
-  $('btnGirar').onclick = completa;
-  $('btnGirar').hidden = !puede;
-  boton.onclick = completa;
-  document.addEventListener('fullscreenchange', pintar);
-  addEventListener('resize', pintar);
-  pintar();
 }
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

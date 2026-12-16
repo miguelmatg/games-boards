@@ -1,10 +1,9 @@
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
-import { PISTAS_AYUDANTES } from './acertijos.ts';
 import { dibujar } from './dibujo.ts';
 import { htmlPanel } from './paneles.ts';
 import { Motor } from './motor.ts';
 import { seguimientoLucas } from './personajes.ts';
-import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { COLORES, type AccionMaster, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El escape room en la tele: simula, pinta y manda el estado a los móviles de la sesión.
 
@@ -15,6 +14,8 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
   let m = new Motor();
   let activo = false, avisado = false, pintura = 0, depurar = false, envio = 0, usaTeclado = false, ultimaTele = '';
   const ultimos = new Map<string, string>();
+  /** Pistas que el máster ha mandado al móvil de cada jugador (la más nueva primero). */
+  const pistasDe = new Map<string, string[]>();
   const enviar = (j: JugadorTele, msg: MensajeTele) => sesion.enviar(j, msg);
 
   // ---- Teclado para probar sin móvil ----
@@ -40,27 +41,38 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
   if (new URLSearchParams(location.search).has('prueba')) Object.assign(window, { motorEscape: () => m });
 
   /**
-   * Manda a cada móvil su estado (solo si ha cambiado). Las pistas de la habitación se reparten
-   * por turnos entre los ayudantes; si no hay ayudantes, las ve la protagonista.
+   * Manda a cada móvil su estado (solo si ha cambiado): a cada uno, con las pistas que le ha dado
+   * el máster; al máster, su panel con soluciones y pistas.
    */
   function mandarEstados() {
+    const jugadores = sesion.jugadores();
+    m.conMaster = jugadores.some((j) => j.rol === 'master');
     const base = m.estadoMovil();
     pintarTele(base);
-    const pistas = m.fase === 'juego' ? PISTAS_AYUDANTES[m.sala.id] : [];
-    const jugadores = sesion.jugadores(), ayudantes = jugadores.filter((j) => j.rol === 'ayudante');
     for (const j of jugadores) {
-      let mias: string[] = [];
-      if (!ayudantes.length && j.rol === 'protagonista') mias = pistas;
-      const k = ayudantes.indexOf(j);
-      if (k >= 0 && pistas.length)
-        mias = ayudantes.length <= pistas.length ? pistas.filter((_, i) => i % ayudantes.length === k) : [pistas[k % pistas.length]];
-      // El mini mapa (que cambia al andar) solo le hace falta a la protagonista.
-      const e: EstadoMovil = { ...base, misPistas: mias, mapa: j.rol === 'protagonista' ? base.mapa : undefined };
-      const json = JSON.stringify(e);
+      const msg: MensajeTele = j.rol === 'master'
+        ? { t: 'admin', a: { ...m.admin(), jugadores: jugadores.filter((x) => x.rol !== 'master').map((x) => ({ id: x.id, nombre: x.nombre, rol: x.rol })) } satisfies EstadoAdmin }
+        : { t: 'estado', e: { ...base, misPistas: pistasDe.get(j.id) ?? [] } };
+      const json = JSON.stringify(msg);
       if (ultimos.get(j.id) === json) continue;
       ultimos.set(j.id, json);
-      enviar(j, { t: 'estado', e });
+      enviar(j, msg);
     }
+  }
+
+  function accionMaster(a: AccionMaster) {
+    if (a.a === 'pista' && typeof a.texto === 'string' && a.texto.trim()) {
+      const texto = a.texto.trim().slice(0, 200);
+      if (a.para === 'tele') m.darPista(texto);
+      else {
+        const para = sesion.jugadores().filter((j) => (a.para === 'ayudantes' ? j.rol === 'ayudante' : j.id === a.para));
+        for (const j of para) pistasDe.set(j.id, [texto, ...(pistasDe.get(j.id) ?? [])].slice(0, 8));
+      }
+    }
+    if (a.a === 'quitarPista') m.quitarPista();
+    if (a.a === 'resolver' && typeof a.id === 'string') m.resolverMaster(a.id);
+    if (a.a === 'sala' && COLORES.includes(a.c)) m.saltarA(a.c);
+    if (a.a === 'reiniciar') { m.reiniciar(); pistasDe.clear(); }
   }
 
   /** En la tele: el panel del acertijo abierto (para que todos lo vean) y la pista general. */
@@ -103,14 +115,14 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
     },
     recibir(j, dato) {
       const msg = dato as MensajeMovil;
-      // Por ahora solo la protagonista mueve a María y toca. Las ayudas de los demás están por decidir.
+      if (j.rol === 'master' && msg.t === 'master' && msg.a && typeof msg.a === 'object') { accionMaster(msg.a); mandarEstados(); return; }
+      // Solo la protagonista mueve a María y toca.
       if (j.rol !== 'protagonista') return;
       if (msg.t === 'mover') m.entrada = { x: limitar(msg.x), y: limitar(msg.y) };
       if (msg.t === 'usar') m.usar();
       if (msg.t === 'resolver') m.resolver();
       if (msg.t === 'panel' && msg.ac && typeof msg.ac === 'object') m.accion(msg.ac);
       if (msg.t === 'cerrar') m.cerrar();
-      if (msg.t === 'objeto' && typeof msg.id === 'string') m.tocarObjeto(msg.id);
     },
     frame(dt) {
       const tk = ejeTeclado();

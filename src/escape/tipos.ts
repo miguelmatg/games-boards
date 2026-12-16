@@ -1,4 +1,5 @@
 import type { AccionPanel, Panel } from './acertijos.ts';
+import type { Motor } from './motor.ts';
 // Tipos del motor del escape room. Todo lo que cambia entre habitaciones o personajes
 // vive en datos (salas.ts y personajes.ts); el motor no sabe nada de cada sala concreta.
 
@@ -137,8 +138,19 @@ export type MensajeMovil =
   /** La protagonista toca el panel del acertijo abierto. */
   | { t: 'panel'; ac: AccionPanel }
   | { t: 'cerrar' }
-  /** Mini mapa: tocar algo que María alcanza para usarlo. */
-  | { t: 'objeto'; id: string };
+  /** Solo el máster. */
+  | { t: 'master'; a: AccionMaster };
+
+/** Lo que puede hacer el máster desde su panel. */
+export type AccionMaster =
+  /** Enseñar una pista o un mensaje: en la tele, en el móvil de un jugador o en el de todos los ayudantes. */
+  | { a: 'pista'; texto: string; para: 'tele' | 'ayudantes' | string }
+  | { a: 'quitarPista' }
+  | { a: 'resolver'; id: string }
+  | { a: 'sala'; c: Color }
+  | { a: 'reiniciar' };
+
+export type EstadoAdmin = ReturnType<Motor['admin']> & { jugadores: { id: string; nombre: string; rol: string | null }[] };
 
 export interface EstadoMovil {
   fase: 'lobby' | 'juego' | 'victoria';
@@ -152,21 +164,8 @@ export interface EstadoMovil {
   abierto?: { id: string; nombre: string; panel: Panel; resuelto: boolean; secuencia?: number[] };
   /** Pista general de la tele, si llevan un rato sin avanzar. */
   pista?: string;
-  /** Para el mini mapa de la protagonista: posiciones (m) y lo que cambia del suelo. */
-  mapa?: {
-    m: [number, number];
-    l: [number, number];
-    resueltos: string[];
-    /** Objetos que María alcanza ahora (se pueden usar con un toque). */
-    cercanos: string[];
-    /** Casillas de la alfombra, si está levantada. */
-    alfombra?: Color[];
-    pisadas?: string[];
-    /** Columna verde de cada fila del camino, si ya está el puente. */
-    camino?: number[];
-  };
-  /** Las pistas repartidas que le tocan a este móvil (cada uno recibe las suyas). */
+  /** Las pistas que el máster ha mandado a este móvil (la más nueva primero). */
   misPistas?: string[];
 }
 
-export type MensajeTele = { t: 'estado'; e: EstadoMovil };
+export type MensajeTele = { t: 'estado'; e: EstadoMovil } | { t: 'admin'; a: EstadoAdmin };

@@ -6,6 +6,9 @@ import type { Color } from './tipos.ts';
 // Hay dos clases:
 // - De panel: la protagonista los abre al usarlos y se juegan en su móvil; la tele los enseña.
 // - De suelo: las casillas de la alfombra y el camino verde se juegan pisando con María.
+//
+// Los paneles y los indicios (cuadros, dados…) se enseñan con imágenes, sin explicar la
+// solución: la gracia es descubrirla. Las pistas las da el máster cuando quiere.
 
 export const COLOR_HEX: Record<Color, string> = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' };
 
@@ -79,65 +82,60 @@ export function nuevaPartida(azar: () => number = Math.random): Partida {
 
 export const codigoCofre = (p: Partida) => [p.dadoMesa, 7 - p.dadoMesa, p.dadoSuelo, 7 - p.dadoSuelo];
 
-/** Texto de los objetos de pista que dependen de la partida (cuadros, dados). */
-export function textoPista(id: string, p: Partida): string | undefined {
-  const cara = (n: number) => `${['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][n - 1]} ${n}`;
-  if (id === 'roja-cuadros')
-    return `Cuatro cuadros, de izquierda a derecha: ${p.cuadros.map((c) => `${CUADRO_DE[c].emoji} ${CUADRO_DE[c].nombre}`).join(', ')}.`;
-  if (id === 'roja-escritorio') return `Bajo la mesa hay un dado. Marca un ${cara(p.dadoMesa)}.`;
-  if (id === 'roja-dado') return `Un dado tirado en el suelo. Marca un ${cara(p.dadoSuelo)}.`;
+/** Lo que se ve al usar un objeto de pista: imágenes, sin explicaciones. */
+export function panelPista(id: string, p: Partida): Panel | undefined {
+  if (id === 'roja-cuadros') return { tipo: 'ver', piezas: p.cuadros.map((c) => ({ k: c, txt: CUADRO_DE[c].emoji })), marco: true };
+  if (id === 'roja-escritorio') return { tipo: 'ver', piezas: [{ k: 'dado', txt: CARA_DADO[p.dadoMesa - 1] }], dado: true };
+  if (id === 'roja-dado') return { tipo: 'ver', piezas: [{ k: 'dado', txt: CARA_DADO[p.dadoSuelo - 1] }], dado: true };
   return undefined;
 }
 
-// ---------- Pistas ----------
+export const CARA_DADO = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+// ---------- Pistas y soluciones (solo las ve el máster) ----------
+
+const nombres = (cs: Color[]) => cs.map((c) => NOMBRE_COLOR[c]).join(', ');
 
 /**
- * Pistas repartidas: cada ayudante recibe en su móvil algunas de las de la habitación en la que
- * están (se reparten por turnos). Si no hay ayudantes, las ve la protagonista.
+ * Pistas de cada acertijo, de la más suave a la más clara. El máster las ve todas y decide cuándo
+ * y a quién darlas (a la tele o al móvil de un ayudante). Sin máster, la tele da las dos primeras
+ * sola si pasa mucho rato sin avanzar.
  */
-export const PISTAS_AYUDANTES: Record<Color, string[]> = {
-  roja: [
-    'Cada cuadro de la pared es un color. Pisad las casillas de la alfombra en el orden de los cuadros, de izquierda a derecha.',
-    'En un dado, las caras opuestas siempre suman 7.',
-    'El candado del cofre: primero el dado de la mesa y luego el del suelo. De cada dado, la cara que se ve y la de debajo.',
-  ],
-  azul: [
-    'Cada libro lleva un dado en el lomo. Ordenadlos del 1 al 6 y saldrá una palabra.',
-    'La palabra de los libros dice dónde está escondida la ficha.',
-    'Los dados del cuadro están unidos: al girar uno, gira también el de su derecha. Empezad por la izquierda.',
-  ],
-  verde: [
-    'El puzle de la pared es un tablero de parchís visto desde arriba: amarillo arriba a la izquierda y, como las agujas del reloj, azul, rojo y verde.',
-    'Al terminar el puzle aparece un camino de cuadros verdes. Pisad solo los verdes: si pisáis el agua, vuelta a empezar.',
-  ],
-  amarilla: [
-    'Las llaves van en el orden de los colores del parchís: amarillo, azul, rojo y verde.',
-    'Con la moneda se puede rascar algo que esté pintado de negro.',
-    'La caja fuerte se abre girando el dado a los números que salgan al rascar, en orden.',
-    'Al final, cada ficha va a la casa de su color en el tablero.',
-  ],
-};
-
-/** Pista general en la tele si pasa un rato sin avanzar: primero una suave y luego otra más clara. */
-export function pistasTele(id: string, p: Partida): [string, string] | undefined {
-  const colores = (cs: Color[]) => cs.map((c) => NOMBRE_COLOR[c]).join(', ');
-  const pistas: Record<string, [string, string]> = {
-    'roja-alfombra': ['Mirad los cuadros de la pared: cada uno es un color.', `Pisad las casillas en este orden: ${colores(p.cuadros)}.`],
-    'roja-cofre': ['Hay dos dados en la habitación, y las caras opuestas de un dado suman 7.', `El código del candado es ${codigoCofre(p).join(' ')}.`],
-    'azul-estanteria': ['Ordenad los libros por el dado de su lomo, del 1 al 6.', `La palabra es ${PALABRA}.`],
-    'azul-cuadro': ['Al girar un dado gira también el de su derecha: empezad por el de la izquierda.', `Poned el primero en ${ICONO}, luego el segundo, y así hasta el último.`],
-    'verde-puzle': ['Es un tablero de parchís: cada esquina, de su color.', 'Amarillo arriba a la izquierda, azul arriba a la derecha, rojo abajo a la derecha y verde abajo a la izquierda.'],
-    'verde-camino': ['Solo se pisan los cuadros verdes.', 'El camino va en zigzag: id despacio de un cuadro verde al siguiente.'],
-    'amarilla-llaves': ['Las llaves van en el orden de los colores del parchís.', `${colores(ORDEN_PARCHIS)}.`],
-    'amarilla-rascar': ['La moneda de las llaves sirve para rascar el cuadro de la pared.', 'Acercaos al cuadro y rascad la esquina negra con el dedo.'],
-    'amarilla-caja': ['Los números del cuadro rascado son la combinación.', `Pulsad ${p.secuencia.join(', ')}.`],
-    tablero: ['Cada ficha va a la casa de su color.', 'Tocad una ficha y luego la casa de su mismo color.'],
+export function pistasDe(id: string, p: Partida): string[] {
+  const pistas: Record<string, string[]> = {
+    'roja-alfombra': ['¿Habéis mirado debajo de la alfombra?', 'Mirad bien los cuadros de la pared: cada uno tiene un color.', 'Pisad las casillas en el orden de los cuadros, de izquierda a derecha.', `Orden: ${nombres(p.cuadros)}.`],
+    'roja-cofre': ['Hay dos dados escondidos en la habitación.', 'En un dado, las caras de arriba y de abajo siempre suman 7.', 'Candado: dado de la mesa, su cara de abajo, dado del suelo, su cara de abajo.', `Código: ${codigoCofre(p).join(' ')}.`],
+    'azul-estanteria': ['Fijaos en el lomo de los libros.', 'Cada libro tiene un dado: ordenadlos del 1 al 6.', `La palabra es ${PALABRA}.`],
+    'azul-cuadro': ['La palabra de los libros dice dónde mirar.', 'Los dados del cuadro están unidos: al girar uno, gira también el de su derecha.', `Empezad por la izquierda y poned cada dado en ${ICONO} antes de pasar al siguiente.`],
+    'verde-puzle': ['Es un tablero visto desde arriba.', 'Cada esquina es un color del parchís, con la meta en el centro.', 'Amarillo arriba a la izquierda, azul arriba a la derecha, rojo abajo a la derecha y verde abajo a la izquierda.'],
+    'verde-camino': ['No todo el suelo aguanta.', 'Solo se pisan los cuadros verdes.', 'Id despacio: el camino va en zigzag.'],
+    'amarilla-llaves': ['Las llaves tienen los colores del parchís.', 'Van en el orden de los colores alrededor del tablero.', `${nombres(ORDEN_PARCHIS)}.`],
+    'amarilla-rascar': ['La moneda sirve para algo de esta habitación.', 'Hay un cuadro con una esquina negra: rascadla.'],
+    'amarilla-caja': ['Los números del cuadro rascado sirven para algo.', `Pulsad ${p.secuencia.join(', ')}.`],
+    tablero: ['Cada ficha tiene su casa.', 'Cada ficha va a la casa de su color.'],
   };
-  return pistas[id];
+  return pistas[id] ?? [];
 }
 
-/** Segundos sin avanzar hasta la primera y la segunda pista de la tele. */
-export const ESPERA_PISTAS = [90, 180];
+/** La solución de cada acertijo en una línea, para el panel del máster. */
+export function solucion(id: string, p: Partida): string {
+  const cols = p.camino.map((c) => ['izquierda', 'centro', 'derecha'][c]).join(' → ');
+  return ({
+    'roja-alfombra': `Pisar: ${nombres(p.cuadros)}`,
+    'roja-cofre': `${codigoCofre(p).join(' ')} (mesa ${p.dadoMesa}, suelo ${p.dadoSuelo})`,
+    'azul-estanteria': PALABRA,
+    'azul-cuadro': `Todos en ${ICONO}, de izquierda a derecha`,
+    'verde-puzle': 'Amarillo ↖, azul ↗, rojo ↘, verde ↙, meta en el centro',
+    'verde-camino': `De delante al fondo: ${cols}`,
+    'amarilla-llaves': nombres(ORDEN_PARCHIS),
+    'amarilla-rascar': `Rascar la esquina: sale ${p.secuencia.join(' ')}`,
+    'amarilla-caja': p.secuencia.join(' '),
+    tablero: 'Cada ficha en la casa de su color',
+  } as Record<string, string>)[id] ?? '';
+}
+
+/** Sin máster: segundos sin avanzar hasta que la tele da la primera y la segunda pista. */
+export const ESPERA_PISTAS = [180, 360];
 
 // ---------- Paneles ----------
 
@@ -162,6 +160,8 @@ export type Panel =
   | { tipo: 'rascar'; rascado: boolean }
   /** Caja fuerte: los números del dado que se llevan metidos. */
   | { tipo: 'secuencia'; entrada: number[] }
+  /** Solo mirar (cuadros, dados…): imágenes sin explicación. */
+  | { tipo: 'ver'; piezas: Pieza[]; marco?: boolean; dado?: boolean }
   /** Tablero final: qué ficha hay en cada casa y cuál está elegida. */
   | { tipo: 'tablero'; casas: (Color | null)[]; sel?: Color };
 
@@ -172,7 +172,7 @@ export type AccionPanel =
   | { a: 'numero'; n: number }
   | { a: 'ficha'; c: Color };
 
-const dadoTxt = (n: number) => ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][n - 1];
+const dadoTxt = (n: number) => CARA_DADO[n - 1];
 
 /** Estado inicial del panel de cada acertijo (desordenado, pero siempre igual). */
 export function panelInicial(id: string, partida: Partida): Panel | undefined {
@@ -182,7 +182,7 @@ export function panelInicial(id: string, partida: Partida): Panel | undefined {
     case 'azul-estanteria': {
       const orden = [3, 0, 5, 1, 4, 2];
       return {
-        tipo: 'orden', cols: 6, pregunta: 'Toca dos libros para cambiarlos de sitio',
+        tipo: 'orden', cols: 6, pregunta: '',
         piezas: orden.map((i) => ({ k: PALABRA[i], txt: PALABRA[i], sub: dadoTxt(i + 1), color: ['#7b4fd6', '#2a7de1', '#e07a2b', '#2bb673', '#e63946', '#c89b2b'][i] })),
       };
     }
@@ -192,11 +192,11 @@ export function panelInicial(id: string, partida: Partida): Panel | undefined {
       // 3 × 3: esquinas de colores, cruz blanca y el centro con la meta.
       const sol = puzleSolucion();
       const orden = [8, 4, 6, 1, 0, 3, 2, 7, 5];
-      return { tipo: 'orden', cols: 3, pregunta: 'Toca dos piezas para cambiarlas de sitio', piezas: orden.map((i) => sol[i]) };
+      return { tipo: 'orden', cols: 3, pregunta: '', piezas: orden.map((i) => sol[i]) };
     }
     case 'amarilla-llaves':
       return {
-        tipo: 'orden', cols: 4, pregunta: 'Toca dos llaves para cambiarlas de sitio',
+        tipo: 'orden', cols: 4, pregunta: '',
         piezas: (['verde', 'roja', 'amarilla', 'azul'] as Color[]).map((c) => ({ k: c, txt: '🗝️', color: COLOR_HEX[c] })),
       };
     case 'amarilla-rascar':
@@ -281,13 +281,13 @@ function ordenBueno(id: string, piezas: Pieza[]) {
   return false;
 }
 
-/** Lo que se dice al resolver cada acertijo (si no da ficha). */
+/** Lo que se dice al resolver cada acertijo (si no da ficha). Sin destripar lo siguiente. */
 export function alResolver(id: string, p: Partida): string | undefined {
   return {
-    'roja-alfombra': '¡Clic! Algo se ha abierto en el cofre… solo falta el candado',
-    'azul-estanteria': `Los libros dicen ${PALABRA}: ¿qué cuadro habrá en esta habitación?`,
-    'verde-puzle': 'El puzle encaja y aparece un camino de cuadros verdes sobre el agua',
-    'amarilla-llaves': '🪙 Las llaves abren un cajón con una moneda',
-    'amarilla-rascar': `Debajo de lo negro aparecen unos números: ${p.secuencia.join(' · ')}`,
+    'roja-alfombra': '¡Clic! Se ha oído algo…',
+    'azul-estanteria': '📚 Los libros encajan',
+    'verde-puzle': '🧩 ¡Clic! Algo ha cambiado en el agua',
+    'amarilla-llaves': '🪙 ¡Una moneda!',
+    'amarilla-rascar': `${p.secuencia.join(' · ')}`,
   }[id];
 }

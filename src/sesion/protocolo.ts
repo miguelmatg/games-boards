@@ -2,16 +2,37 @@ import type { PeerOptions } from 'peerjs';
 
 // Sesión común de la tele y los móviles para todo el cómic.
 //
-// La tele se abre una sola vez (la dirección principal) y crea una sala PeerJS con un nombre
-// fijo. Los móviles se unen escaneando el QR de la tele o cualquier QR impreso del cómic.
+// La tele se abre una sola vez (la dirección principal) y crea una sala PeerJS con un código de
+// 6 letras y números al azar, que lleva su QR. Así puede haber varias partidas a la vez, cada una con su
+// tele, y se puede jugar desde cualquier red. El móvil guarda el código: los QR impresos del
+// cómic, que no lo llevan, usan el último que escaneó.
 // Cuando María escanea el QR de una batalla, su móvil le pide a la tele ir a esa batalla y la
 // tele lleva a todos allí sin recargar nada.
 
-/** Nombre fijo de la sala de la tele en el servidor de PeerJS. */
-export const SALA_TELE = 'comic-maria-tele';
+/**
+ * Caracteres del código de sala: sin vocales (no forman palabras) ni los que se confunden
+ * (0/O, 1/I/L). 27⁶ ≈ 387 millones de códigos: nadie entra en una partida por casualidad.
+ */
+const LETRAS = 'BCDFGHJKMNPQRSTVWXZ23456789';
+const LARGO = 6;
+export const nuevoCodigo = () => {
+  const azar = crypto.getRandomValues(new Uint32Array(LARGO));
+  return Array.from(azar, (n) => LETRAS[n % LETRAS.length]).join('');
+};
+/** Deja un código escrito a mano como lo crea la tele (' bc4 df9 ' → 'BC4DF9'), o '' si no vale. */
+export const limpiarCodigo = (v: string | null | undefined) => {
+  const c = (v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return c.length === LARGO && [...c].every((x) => LETRAS.includes(x)) ? c : '';
+};
+/** Nombre de la sala de la tele en el servidor de PeerJS. */
+export const idTele = (codigo: string) => `comic-maria-${codigo}`;
 
-/** La protagonista (una sola) mueve a María y decide a qué batalla va la tele. */
-export type Rol = 'protagonista' | 'ayudante';
+/**
+ * La protagonista (una sola) mueve a María y decide a qué batalla va la tele. El máster (quien
+ * organiza; entra con ?master) ve las soluciones, da las pistas cuando quiere y lo controla todo.
+ */
+export type Rol = 'protagonista' | 'ayudante' | 'master';
+export const esRol = (v: unknown): v is Rol => v === 'protagonista' || v === 'ayudante' || v === 'master';
 
 /** 0 = pantalla de inicio; 1–4 = batallas. */
 export type Escena = 0 | 1 | 2 | 3 | 4;

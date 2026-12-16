@@ -6,7 +6,7 @@ import { crearLluviaTele } from '../lluvia/tele.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { Reproductor } from './reproductor.ts';
 import { activarSonido, pitido } from './sonidos.ts';
-import { esEscena, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { esEscena, esRol, idTele, limpiarCodigo, nuevoCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // La tele: se abre una vez y no se recarga. Crea la sesión, muestra la pantalla de inicio con
 // el QR para unirse, las animaciones, y cambia de batalla cuando la protagonista escanea un QR.
@@ -39,6 +39,8 @@ export interface JuegoTele {
 }
 
 const $ = (id: string) => document.getElementById(id)!;
+const leer = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
+const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
 
 export function iniciarTele(inicial: Escena) {
   $('tele').hidden = false;
@@ -63,27 +65,39 @@ export function iniciarTele(inicial: Escena) {
   let inicioVisto = inicial !== 0;
   const cine = new Reproductor($('cineVideo') as HTMLVideoElement);
 
-  // ---- QR para unirse: siempre la dirección principal con ?jugar ----
-  const url = `${location.origin}${import.meta.env.BASE_URL}?jugar`;
-  QRCode.toDataURL(url, { margin: 2, scale: 10 }).then((src) => {
-    $('qrGrande').innerHTML = `<img alt="QR para unirse" src="${src}">`;
-    $('qrEsquina').innerHTML = `<img alt="QR para unirse" src="${src}">`;
-  });
-  $('url').textContent = url.replace(/^https?:\/\//, '');
+  // ---- Código de sala: se guarda para que, si la tele se recarga, los móviles vuelvan solos ----
+  let codigo = limpiarCodigo(leer('salaTele')) || nuevoCodigo();
+  // ---- QR para unirse: la dirección principal con ?jugar y el código de esta tele ----
+  const pintarQR = () => {
+    guardar('salaTele', codigo);
+    const url = `${location.origin}${import.meta.env.BASE_URL}?jugar&sala=${codigo}`;
+    QRCode.toDataURL(url, { margin: 2, scale: 10 }).then((src) => {
+      $('qrGrande').innerHTML = `<img alt="QR para unirse" src="${src}"><span class="codigo"><small>Código de la tele</small>${codigo}</span>`;
+      $('qrEsquina').innerHTML = `<img alt="QR para unirse" src="${src}">`;
+    });
+    $('url').textContent = url.replace(/^https?:\/\//, '').replace(/[?&]sala=.*/, '');
+    $('codigoEsquina').textContent = codigo;
+  };
+  pintarQR();
   if (['localhost', '127.0.0.1'].includes(location.hostname))
     $('aviso').textContent = '⚠️ Abierto como localhost: los móviles no podrán entrar. Abre la IP del PC.';
 
-  // ---- Sala PeerJS con nombre fijo ----
+  // ---- Sala PeerJS con el código de esta tele ----
+  let ocupada = 0;
   const crearSala = () => {
-    const peer = new Peer(SALA_TELE, opcionesPeer());
+    const peer = new Peer(idTele(codigo), opcionesPeer());
+    peer.on('open', () => (ocupada = 0));
     peer.on('open', () => { $('estado').textContent = 'Lista para jugar ✅'; marcar('chkLuces', true); });
     peer.on('disconnected', () => marcar('chkLuces', false));
     peer.on('disconnected', () => !peer.destroyed && peer.reconnect());
     peer.on('error', (e) => {
       if (e.type === 'unavailable-id') {
-        // Hay otra tele abierta, o esta se acaba de recargar y la sala antigua aún no ha caducado.
-        $('estado').textContent = 'Hay otra tele abierta (o se acaba de recargar). Reintentando…';
+        // Esta tele se acaba de recargar y la sala antigua aún no ha caducado, o hay otra tele
+        // abierta con el mismo código (en otra pestaña o, muy raro, en otra casa). Tras varios
+        // intentos, se cambia de código.
         peer.destroy();
+        if (++ocupada >= 4) { ocupada = 0; codigo = nuevoCodigo(); pintarQR(); }
+        $('estado').textContent = `La sala ${codigo} está ocupada (¿otra pestaña con la tele?). Reintentando…`;
         setTimeout(crearSala, 4000);
       } else $('estado').textContent = 'Error de conexión: ' + e.type;
     });
@@ -124,8 +138,8 @@ export function iniciarTele(inicial: Escena) {
       j = { id, conn, nombre, rol: null };
       jugadores.set(id, j);
       // Vuelve con el rol que tenía o el que eligió la última vez, si sigue libre.
-      const r = recordados.get(id) ?? (m.r === 'protagonista' || m.r === 'ayudante' ? m.r : null);
-      if (r && (r === 'ayudante' || !protagonista())) j.rol = r;
+      const r = recordados.get(id) ?? (esRol(m.r) ? m.r : null);
+      if (r && (r !== 'protagonista' || !protagonista())) j.rol = r;
     }
     if (esEscena(m.quiere) && m.quiere !== 0) j.quiere = m.quiere;
     enviarTele(j, { t: 'rol', r: j.rol });
@@ -173,12 +187,13 @@ export function iniciarTele(inicial: Escena) {
   }
 
   function recibir(j: JugadorTele, m: MsgMovil) {
-    if (m.t === 'elegir' && (m.r === 'protagonista' || m.r === 'ayudante')) elegir(j, m.r);
-    if (j.rol === 'protagonista') {
+    if (m.t === 'elegir' && esRol(m.r)) elegir(j, m.r);
+    // La protagonista y el máster llevan la tele. El máster puede terminar cualquier batalla.
+    if (j.rol === 'protagonista' || j.rol === 'master') {
       if (m.t === 'ir' && esEscena(m.b)) irA(m.b);
       if (m.t === 'empezar' && (fase === 'menu' || fase === 'lectura')) empezar();
       if (m.t === 'saltar') cine.saltar();
-      if (m.t === 'terminar' && !juegos[escena]) terminar();
+      if (m.t === 'terminar' && (!juegos[escena] || j.rol === 'master')) terminar();
     }
     if (m.t === 'juego' && fase === 'juego') juegos[escena]?.recibir(j, m.m);
   }
@@ -252,7 +267,7 @@ export function iniciarTele(inicial: Escena) {
   function pintarJugadores() {
     const lista = [...jugadores.values()];
     $('jugadores').innerHTML =
-      lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
+      lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol === 'master' ? '🎩' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
       '<li class="tenue">Nadie conectado aún</li>';
     $('cuantos').textContent = lista.length === 1 ? '1 jugador' : `${lista.length} jugadores`;
     marcar('chkAccion', !!protagonista());
