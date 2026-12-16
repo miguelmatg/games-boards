@@ -87,7 +87,7 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
   type Pieza = { z: number; pintar: () => void };
   const piezas: Pieza[] = sala.objetos
     .filter((o) => !o.plano)
-    .map((o) => ({ z: o.z, pintar: () => (o.reloj ? relojPared(ctx, p, o, m.t) : objeto(ctx, p, o, m.resueltos.has(o.id))) }));
+    .map((o) => ({ z: o.z, pintar: () => objeto(ctx, p, o, m.resueltos.has(o.id)) }));
   for (const c of [m.madre, m.lucas]) piezas.push({ z: c.z, pintar: () => personaje(ctx, p, c) });
   piezas.sort((a, b) => b.z - a.z).forEach((x) => x.pintar());
 
@@ -234,13 +234,15 @@ function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefOb
   ctx.globalAlpha = 1;
 }
 
-/** El camino de la habitación verde: agua y, cuando está el puzle, cuadros verdes en zigzag. */
+/** El camino de la habitación verde: agua y, cuando está el puzle, las losas ya pisadas y la ficha al fondo. */
 function caminoVerde(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, m: Motor) {
   const abierto = m.resueltos.has('verde-puzle'), camino = m.partida.camino;
   const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / 3, h = o.alto / camino.length;
   celda(ctx, p, x0, z0, x0 + o.ancho, z0 + o.alto, '#2f8fd0', 'rgba(0,0,0,.35)');
   if (!abierto) return;
-  camino.forEach((col, fila) => {
+  // El camino no se ve: solo se iluminan las losas que María ya ha pisado bien. Quien tiene
+  // las huellas la guía hablando.
+  camino.slice(0, m.caminoPisado).forEach((col, fila) => {
     const cx = x0 + col * w, cz = z0 + fila * h;
     celda(ctx, p, cx + 0.05, cz + 0.04, cx + w - 0.05, cz + h - 0.04, '#4ad66d', '#1d6b3a');
   });
@@ -280,41 +282,6 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resu
     g.stroke();
     emoji(g, o.emoji, base.x, y - alto / 2, tam);
   });
-}
-
-/** Reloj de pared con las agujas girando hacia atrás (la pista del sentido de los colores). */
-function relojPared(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, t: number) {
-  const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
-  const r = (o.ancho * e) / 2, cx = base.x, cy = base.y - (o.elevacion ?? 0) * e - (o.alto * e) / 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = '#f4efe2';
-  ctx.fill();
-  ctx.lineWidth = Math.max(3, r * 0.12);
-  ctx.strokeStyle = '#5b3a1e';
-  ctx.stroke();
-  ctx.strokeStyle = '#2a0e5c';
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, l = i % 3 ? 0.1 : 0.2;
-    ctx.lineWidth = i % 3 ? 2 : 4;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.sin(a) * r * 0.85, cy - Math.cos(a) * r * 0.85);
-    ctx.lineTo(cx + Math.sin(a) * r * (0.85 - l), cy - Math.cos(a) * r * (0.85 - l));
-    ctx.stroke();
-  }
-  // Hacia atrás: el minutero da una vuelta cada 8 s en sentido contrario a las agujas del reloj.
-  const minuto = -(t / 8) * Math.PI * 2, hora = minuto / 12 - 1;
-  const aguja = (a: number, largo: number, grosor: number) => {
-    ctx.lineWidth = grosor;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.sin(a) * r * largo, cy - Math.cos(a) * r * largo);
-    ctx.stroke();
-  };
-  aguja(hora, 0.45, Math.max(4, r * 0.1));
-  aguja(minuto, 0.7, Math.max(3, r * 0.06));
-  ctx.lineCap = 'butt';
 }
 
 // ---------- Personajes ----------

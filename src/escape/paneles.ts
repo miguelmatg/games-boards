@@ -1,11 +1,11 @@
-import { COLOR_HEX, ICONO, CASAS_TABLERO, type AccionPanel, type Panel } from './acertijos.ts';
+import { CARA_DADO, COLOR_HEX, CASAS_TABLERO, SIMBOLOS, type AccionPanel, type Panel, type PistaOculta } from './acertijos.ts';
 import { COLORES, type Color } from './tipos.ts';
 
 // El panel de cada acertijo en HTML. El mismo dibujo sirve para el móvil de la protagonista
 // (que lo toca) y para la tele (que lo enseña a todos). Cada cosa que se puede tocar lleva su
 // acción en data-ac. No se explica qué hay que hacer: se ve y se descubre.
 
-const CARAS = ['⚀', '⚁', '⚂', '⚃', '⚄', ICONO];
+const CARAS = CARA_DADO;
 
 const ac = (a: AccionPanel) => `data-ac='${JSON.stringify(a)}'`;
 
@@ -20,7 +20,7 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
         `<b>${x.txt}</b>${x.sub ? `<small>${x.sub}</small>` : ''}</button>`).join('')}</div>`;
     case 'dados':
       return `<div class="dados">${p.caras.map((c, i) =>
-        `<button class="dado${c === 5 ? ' bien' : ''}" ${ac({ a: 'tocar', i })}>${CARAS[c]}</button>`).join('')}</div>`;
+        `<button class="dado" ${ac({ a: 'tocar', i })}>${SIMBOLOS[c]}</button>`).join('')}</div>`;
     case 'rascar':
       // Un parchís con la esquina de abajo a la derecha tapada de negro. En el móvil la tapa es un
       // lienzo que se rasca con el dedo.
@@ -41,5 +41,36 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
         `<div class="fichasMano">${COLORES.filter((c) => op.fichas.includes(c) && !puestas.has(c)).map((c) =>
           `<button class="ficha${p.sel === c ? ' sel' : ''}" style="--c:${COLOR_HEX[c]}" ${ac({ a: 'ficha', c })}></button>`).join('')}</div>`;
     }
+  }
+}
+
+/**
+ * Lo que le llega a un ayudante al encontrar un objeto oculto: una imagen animada, sin texto.
+ * Las animaciones son de CSS (estilos.css, «Objetos ocultos»).
+ */
+export function htmlOculta(o: PistaOculta): string {
+  switch (o.k) {
+    case 'reloj':
+      return `<div class="oc-reloj${o.sentido === -1 ? ' alreves' : ''}"><i class="hora"></i><i class="min"></i></div>`;
+    case 'tachado':
+      return `<div class="oc-tachado"><span>${o.txt}</span></div>`;
+    case 'volcado':
+      return `<div class="oc-volcado${o.abajo ? ' abajo' : ''}"><span>🎲</span><b>${o.abajo ? '⬇️' : '⬆️'}</b></div>`;
+    case 'espejo': {
+      const caras = o.desc ? [...CARA_DADO].reverse() : CARA_DADO;
+      return `<div class="oc-espejo">${caras.map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>`;
+    }
+    case 'simbolo':
+      return `<div class="oc-simbolo"><span>${o.txt}</span></div>`;
+    case 'arriba':
+      return `<div class="oc-arriba"><i style="--c:${o.color}"></i><i></i><i></i><i></i></div>`;
+    case 'huellas':
+      // Mapa del agua visto desde arriba: el fondo arriba, delante abajo.
+      return `<div class="oc-huellas">${[...o.camino].reverse().map((col) =>
+        [0, 1, 2].map((c) => `<i>${c === col ? '👣' : ''}</i>`).join('')).join('')}</div>`;
+    case 'empezar':
+      return `<div class="oc-empezar"><span style="--c:${o.color}">🪣</span><b style="--c:${o.color}"></b></div>`;
+    case 'escalera':
+      return `<div class="oc-escalera${o.sube ? '' : ' baja'}"><span>🪜</span><b>${o.sube ? '⚂ ➜ ⚃' : '⚃ ➜ ⚂'}</b></div>`;
   }
 }

@@ -58,7 +58,12 @@ export type MsgMovil =
   /** Prueba: da por terminada una batalla que aún no tiene juego. */
   | { t: 'terminar' }
   /** Mensaje para el juego de la escena actual. */
-  | { t: 'juego'; m: unknown };
+  | { t: 'juego'; m: unknown }
+  /** «Sigo aquí»: cada pocos segundos. Si un móvil deja de mandarlo, la tele lo da por ido. */
+  | { t: 'latido' };
+
+/** Cada cuánto manda el móvil su latido, y cuánto espera la tele sin oírlo antes de echarlo. */
+export const LATIDO_MS = 3000, SIN_LATIDO_MS = 12000;
 
 export type MsgTele =
   /** El rol de este móvil; null si aún no ha elegido. */

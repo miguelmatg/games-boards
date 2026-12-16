@@ -98,8 +98,12 @@ Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/pers
 poner fondos y sprites está en [`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
 
 Los acertijos están en `src/escape/acertijos.ts`: la protagonista los juega en su móvil (la tele
-los enseña a todos) o pisando el suelo (alfombra y camino verde). Las pistas de la habitación se
-ven como imágenes, sin explicaciones. Los números, órdenes y el camino cambian en cada partida nueva.
+los enseña a todos) o pisando el suelo (alfombra y camino verde). Se ven sencillos, pero cada sala
+tiene **objetos ocultos** que parecen decorado (reloj, cojín, papelera, espejo, maceta, regadera,
+barro, bote de pintura, escalera). Al tocarlos, suena y a un ayudante le llega una imagen animada
+que le da la vuelta al acertijo: el sentido del reloj, qué cuadro no cuenta, usar la cara de abajo
+del dado, el camino invisible del agua… Se reparten por turnos entre los ayudantes; sin ayudantes,
+le llegan a la protagonista. Todo cambia en cada partida nueva.
 
 El móvil de la protagonista va en vertical: arrastrando el dedo sale un joystick que mueve a María,
 y un toque en cualquier parte usa lo que tenga delante. Al acercarse, nada brilla ni dice su

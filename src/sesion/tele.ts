@@ -6,7 +6,7 @@ import { crearLluviaTele } from '../lluvia/tele.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { Reproductor } from './reproductor.ts';
 import { activarSonido, pitido } from './sonidos.ts';
-import { esEscena, esRol, idTele, limpiarCodigo, nuevoCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { esEscena, esRol, idTele, SIN_LATIDO_MS, limpiarCodigo, nuevoCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // La tele: se abre una vez y no se recarga. Crea la sesión, muestra la pantalla de inicio con
 // el QR para unirse, las animaciones, y cambia de batalla cuando la protagonista escanea un QR.
@@ -18,6 +18,8 @@ export interface JugadorTele {
   rol: Rol | null;
   /** Batalla del QR que escaneó antes de elegir rol: se va allí si elige protagonista. */
   quiere?: Escena;
+  /** Última vez que se supo de él (cualquier mensaje). */
+  visto?: number;
 }
 
 /** Lo que una batalla puede hacer con la sesión. */
@@ -109,6 +111,7 @@ export function iniciarTele(inicial: Escena) {
     let jugador: JugadorTele | undefined;
     conn.on('data', (d) => {
       const m = d as MsgMovil;
+      if (jugador) jugador.visto = Date.now();
       if (m.t === 'hola') jugador = hola(conn, m);
       // Una pestaña sustituida por otra del mismo móvil ya no manda.
       else if (jugador && jugadores.get(jugador.id)?.conn === conn) recibir(jugador, m);
@@ -141,6 +144,7 @@ export function iniciarTele(inicial: Escena) {
       const r = recordados.get(id) ?? (esRol(m.r) ? m.r : null);
       if (r && (r !== 'protagonista' || !protagonista())) j.rol = r;
     }
+    j.visto = Date.now();
     if (esEscena(m.quiere) && m.quiere !== 0) j.quiere = m.quiere;
     enviarTele(j, { t: 'rol', r: j.rol });
     enviarTele(j, { t: 'protagonista', n: protagonista()?.nombre ?? null });
@@ -178,6 +182,17 @@ export function iniciarTele(inicial: Escena) {
     for (const x of jugadores.values()) enviarTele(x, { t: 'protagonista', n });
     if (fase === 'lectura') pintarLectura();
   };
+
+  // Un móvil que se cierra de golpe (o se queda sin red) no siempre avisa: si deja de mandar su
+  // latido, se le da por ido. Si vuelve, entra solo con el rol que tenía.
+  setInterval(() => {
+    const ahora = Date.now();
+    for (const j of jugadores.values()) {
+      if (ahora - (j.visto ?? ahora) < SIN_LATIDO_MS) continue;
+      salir(j);
+      j.conn.close();
+    }
+  }, 2000);
 
   function salir(j: JugadorTele) {
     jugadores.delete(j.id);
