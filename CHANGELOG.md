@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.5.0](https://github.com/miguelmatg/games-boards/compare/v1.4.0...v1.5.0) (2026-12-16)
+
+
+### Features
+
+* cofre abierto, peones de parchís e iconos dibujados en lugar de emojis ([c205ed3](https://github.com/miguelmatg/games-boards/commit/c205ed36c7502a2bec51dc0b4c8d580bd73a9a3b))
+* **escape:** mazmorra dibujada en la habitación amarilla, con tablero en el suelo y escalera apoyada ([5f028fe](https://github.com/miguelmatg/games-boards/commit/5f028fe591deeab2114e32cd6f7cb037ed96cf22))
+* **escape:** orden del parchís a la vista en cada sala ([666434f](https://github.com/miguelmatg/games-boards/commit/666434fdce42eb0d1b5f06ca24176db87c0a112b))
+* **escape:** orden del parchís del cómic, a la vista en cada sala ([843bf4a](https://github.com/miguelmatg/games-boards/commit/843bf4ab902618bbb56118fb67fdcc511f33ee1a))
+* habitaciones dibujadas e iconos propios en los juegos ([9da4708](https://github.com/miguelmatg/games-boards/commit/9da47080717c2fedb4195a2216a4ae5c601a82e9))
+
+
+### Bug Fixes
+
+* **escape:** las casas del panel del tablero coinciden con el tablero de parchís ([7d7255d](https://github.com/miguelmatg/games-boards/commit/7d7255d6c9c3f2f635f3e7c9d882853ce827628a))
+
 ## [1.4.0](https://github.com/miguelmatg/games-boards/compare/v1.3.0...v1.4.0) (2026-12-16)
 
 
