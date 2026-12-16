@@ -19,10 +19,16 @@ público: solo imágenes estilizadas y optimizadas (WebP), nunca fotos reales.
 - Hoja de sprites con fotogramas del mismo tamaño, una fila por dirección (abajo, arriba,
   derecha; izquierda es opcional y si falta se usa derecha en espejo).
 - Los pies del personaje tocan el borde inferior del fotograma.
-- En `src/escape/personajes.ts`, descomenta y ajusta `sprite` (hay un ejemplo en la madre).
+- En `src/escape/personajes.ts`, ajusta `sprite`. `quieto` es la columna del personaje parado.
 
 ## Objetos
 
 - Imagen con fondo transparente, apoyada en el suelo y centrada.
-- En el objeto de `salas.ts`: `imagen: { src: 'assets/escape/cofre.webp', ancho: 1.1 }`
-  (ancho en metros; el alto sale de la proporción).
+- El archivo se llama como el `id` del objeto (`roja-cofre.webp`) y su ancho en metros se pone en
+  `ANCHOS`, en `src/escape/salas.ts`. El alto sale de la proporción.
+- Al resolver un acertijo, el juego pinta un ✓ verde en la esquina.
+
+## Créditos
+
+Algunos objetos usan modelos de [KayKit](https://github.com/KayKit-Game-Assets), de Kay Lousberg,
+con licencia CC0 (no obliga a citar, pero se agradece).

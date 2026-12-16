@@ -1,6 +1,6 @@
 # Imágenes de Lluvia de recursos (batalla 2)
 
-Los dibujos de esta carpeta son **provisionales**. Para poner el arte bueno, sustituye el
+Para cambiar un dibujo, sustituye el
 archivo por otro con **el mismo nombre**: no hay que tocar código. Recuerda que el repositorio
 es público: solo imágenes estilizadas y optimizadas (WebP con transparencia), nunca fotos reales.
 
@@ -20,3 +20,6 @@ verá más nítida.
 
 Si cambia la proporción o el número de fotogramas de una tira, se ajusta en una sola línea en
 `src/lluvia/recursos.ts`. La altura del suelo está en `SUELO_Y` del mismo archivo.
+
+Las casas, el molino y los árboles del fondo salen de modelos de
+[KayKit](https://github.com/KayKit-Game-Assets) (Kay Lousberg, licencia CC0).

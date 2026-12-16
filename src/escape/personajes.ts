@@ -9,11 +9,12 @@ export const madre: DefPersonaje = {
   altura: 1.65,
   radio: 0.3,
   color: '#ff6fae',
-  // sprite: {
-  //   src: 'assets/escape/madre.webp',
-  //   frameAncho: 128, frameAlto: 192, frames: 6, fps: 10,
-  //   filas: { abajo: 0, arriba: 1, derecha: 2 },
-  // },
+  // 6 fotogramas andando y el 7.º (índice 6) quieto.
+  sprite: {
+    src: 'assets/escape/madre.webp',
+    frameAncho: 224, frameAlto: 288, frames: 6, fps: 5, quieto: 6,
+    filas: { abajo: 0, arriba: 1, derecha: 2 },
+  },
 };
 
 export const lucas: DefPersonaje = {
@@ -22,6 +23,12 @@ export const lucas: DefPersonaje = {
   altura: 1.05,
   radio: 0.22,
   color: '#5ec8ff',
+  // 6 fotogramas andando y el 7.º (índice 6) quieto.
+  sprite: {
+    src: 'assets/escape/lucas.webp',
+    frameAncho: 224, frameAlto: 288, frames: 6, fps: 5, quieto: 6,
+    filas: { abajo: 0, arriba: 1, derecha: 2 },
+  },
 };
 
 /**

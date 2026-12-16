@@ -262,6 +262,7 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resu
     if (!o.elevacion) sombraSuelo(ctx, base.x, base.y, ancho * 0.55, ancho * 0.12);
     const w = o.imagen.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
     ctx.drawImage(img, base.x - w / 2, y - h, w, h);
+    if (resuelto) marcaResuelto(ctx, base.x + w / 2 - 14, y - h + 14);
     return;
   }
   const alto = o.alto * e, tam = Math.min(alto, ancho) * 0.6;
@@ -276,6 +277,27 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resu
     g.fill();
     g.stroke();
     emoji(g, o.emoji, base.x, y - alto / 2, tam);
+  });
+}
+
+/** Un ✓ verde en la esquina de lo que ya está resuelto. */
+function marcaResuelto(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  const r = 24;
+  cacheado(ctx, `hecho|${Math.round(x)}|${Math.round(y)}`, x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8, (g) => {
+    g.fillStyle = '#2bb673';
+    g.strokeStyle = '#29221c';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.strokeStyle = '#fff';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(x - 11, y + 1);
+    g.lineTo(x - 3, y + 9);
+    g.lineTo(x + 12, y - 9);
+    g.stroke();
   });
 }
 

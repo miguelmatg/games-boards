@@ -28,6 +28,37 @@ const puerta = (siguiente: string) => ({
   solido: true,
 });
 
+/**
+ * Dibujo de cada objeto: public/assets/escape/<id>.webp, con este ancho en metros (el alto sale de
+ * la proporción de la imagen). Lo que no está aquí (alfombra, agua, tablero) se pinta por código.
+ */
+const ANCHOS: Record<string, number> = {
+  'roja-cuadros': 2.2,
+  'roja-escritorio': 1.85,
+  'roja-estante': 0.95,
+  'roja-dado': 0.42,
+  'roja-cofre': 1.1,
+  'roja-reloj': 0.65,
+  'roja-cojin': 0.75,
+  'roja-papelera': 0.62,
+  'azul-estanteria': 2.6,
+  'azul-cuadro': 1.65,
+  'azul-mesa': 1.6,
+  'azul-espejo': 0.75,
+  'azul-maceta': 0.8,
+  'verde-puzle': 1.9,
+  'verde-arbusto': 1.25,
+  'verde-regadera': 0.95,
+  'verde-huellas': 0.85,
+  'amarilla-reloj': 0.75,
+  'amarilla-bote': 0.6,
+  'amarilla-escalera': 0.7,
+  'amarilla-llaves': 0.85,
+  'amarilla-rascar': 1.2,
+  'amarilla-caja': 1.05,
+  'puerta': 0.95,
+};
+
 export const salas: Record<Color, DefSala> = {
   roja: {
     id: 'roja',
@@ -148,3 +179,10 @@ export const salas: Record<Color, DefSala> = {
     ],
   },
 };
+
+for (const sala of Object.values(salas)) {
+  for (const o of sala.objetos) {
+    const ancho = ANCHOS[o.id];
+    if (ancho) o.imagen = { src: `assets/escape/${o.id}.webp`, ancho };
+  }
+}

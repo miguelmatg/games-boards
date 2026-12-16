@@ -147,7 +147,7 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor) {
   const fotograma = anda ? Math.floor(m.reloj * (SPRITES.maria.fps ?? 8)) : 0;
   const lado = m.mira >= 0 ? -1 : 1;
   sprite(ctx, SPRITES.maria, sx + lado * (ancho / 2 + SPRITES.maria.ancho * 0.35), SUELO_Y, { fotograma, espejo: m.mira < 0 });
-  sprite(ctx, SPRITES.lucas, sx, BOCA_Y + SPRITES.lucas.alto * 0.45);
+  sprite(ctx, SPRITES.lucas, sx, BOCA_Y + SPRITES.lucas.alto * 0.17);
   sprite(ctx, SPRITES.carro, sx, SUELO_Y, { ancho });
 
   // El perro cruza la pantalla.
