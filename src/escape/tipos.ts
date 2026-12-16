@@ -1,3 +1,4 @@
+import type { AccionPanel, Panel } from './acertijos.ts';
 // Tipos del motor del escape room. Todo lo que cambia entre habitaciones o personajes
 // vive en datos (salas.ts y personajes.ts); el motor no sabe nada de cada sala concreta.
 
@@ -129,7 +130,13 @@ export interface Cuerpo {
 
 // ---- Mensajes del escape room entre la tele y los móviles (van dentro de la sesión) ----
 
-export type MensajeMovil = { t: 'mover'; x: number; y: number } | { t: 'usar' } | { t: 'resolver' };
+export type MensajeMovil =
+  | { t: 'mover'; x: number; y: number }
+  | { t: 'usar' }
+  | { t: 'resolver' }
+  /** La protagonista toca el panel del acertijo abierto. */
+  | { t: 'panel'; ac: AccionPanel }
+  | { t: 'cerrar' };
 
 export interface EstadoMovil {
   fase: 'lobby' | 'juego' | 'victoria';
@@ -139,6 +146,12 @@ export interface EstadoMovil {
   fichas: Color[];
   cerca?: { nombre: string; tipo: TipoObjeto; resoluble: boolean };
   mensaje: string;
+  /** Acertijo abierto en el móvil de la protagonista (la tele también lo enseña). */
+  abierto?: { id: string; nombre: string; panel: Panel; resuelto: boolean; secuencia?: number[] };
+  /** Pista general de la tele, si llevan un rato sin avanzar. */
+  pista?: string;
+  /** Las pistas repartidas que le tocan a este móvil (cada uno recibe las suyas). */
+  misPistas?: string[];
 }
 
 export type MensajeTele = { t: 'estado'; e: EstadoMovil };

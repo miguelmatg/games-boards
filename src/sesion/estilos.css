@@ -87,7 +87,57 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #ayudaEmoji { font-size: 96px; line-height: 1; }
 #ayudaEspera { font-size: 18px; font-weight: 700; min-height: 1.2em; }
 #ayudaTexto { text-align: center; font-size: 16px; opacity: .85; margin: 0; }
-#mandoAyuda { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 18px; }
+#mandoAyuda { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: auto; font-size: 18px; }
+.pistas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pistas li { background: rgba(255,255,255,.08); border-left: 6px solid var(--sala, #ffe66d); border-radius: 12px; padding: 12px 14px; line-height: 1.35; }
+#pistaAyuda { background: #ffe66d; color: #2a0e5c; border-radius: 12px; padding: 12px 14px; font-weight: 700; margin: 0; }
+#pistasMaria summary { padding: 10px; font-weight: 800; opacity: .8; }
+#pistasMaria .pistas { max-height: 30vh; overflow: auto; font-size: 15px; }
+
+/* ---------- Paneles de los acertijos (móvil y tele) ---------- */
+#panelMovil { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#panelMovil header { display: flex; justify-content: space-between; align-items: center; font-size: 20px; }
+#btnCerrarPanel { padding: 10px 14px; background: rgba(255,255,255,.12); color: #fff; }
+#btnResolverPanel { padding: 10px; background: #2bb673; color: #fff; opacity: .7; }
+.panel { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+.panel .pregunta { margin: 0; font-size: 18px; opacity: .85; }
+.panel.resuelto::after { content: '✔ ¡Resuelto!'; font-size: 28px; font-weight: 900; color: #4ad66d; }
+.candado { display: flex; gap: 10px; }
+.rueda { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #2a2340; border-radius: 16px; padding: 8px; }
+.rueda b { font-size: 44px; width: 56px; }
+.rueda button { width: 56px; height: 48px; background: #ffe66d; color: #2a0e5c; font-size: 22px; }
+.rejilla { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 8px; padding: 10px 6px; width: 100%; max-width: 420px; }
+.pieza { min-width: 0; aspect-ratio: 3 / 4; background: var(--c); color: #fff; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 4px; padding: 4px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.25); }
+.rejilla[style*="--cols:3"] .pieza { aspect-ratio: 1; border-radius: 6px; color: #2a0e5c; }
+.pieza b { font-size: 28px; text-shadow: 0 2px 3px rgba(0,0,0,.35); }
+.pieza small { font-size: 22px; }
+.pieza.sel { outline: 5px solid #ffe66d; transform: translateY(-6px); }
+.dados { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.dado { width: 76px; height: 76px; font-size: 56px; line-height: 1; background: #f4efe2; color: #2a0e5c; border-radius: 16px; }
+.dado.bien { background: #4ad66d; }
+.dados.seis .dado { width: 64px; height: 64px; font-size: 46px; }
+.entrada { font-size: 44px; min-height: 1.2em; letter-spacing: 6px; }
+.rascar { display: grid; grid-template-columns: 1fr 1fr; width: 230px; height: 230px; flex: none; border: 6px solid #2a0e5c; border-radius: 10px; overflow: hidden; }
+.rascar i { background: var(--c); position: relative; }
+.rascar .esquina { background: #f4efe2; display: flex; align-items: center; justify-content: center; color: #2a0e5c; font-style: normal; font-weight: 900; font-size: 24px; }
+.rascar .tapa, .rascar canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: #111; touch-action: none; }
+.rascar canvas { background: none; }
+.tablero { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 200px; height: 200px; }
+.casa { background: #f4efe2; background: color-mix(in srgb, var(--c) 45%, #fff); border: 5px solid var(--c); display: flex; align-items: center; justify-content: center; }
+.tablero .centro { position: absolute; inset: 35%; background: #f4efe2; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; pointer-events: none; }
+.ficha { width: 52px; height: 52px; border-radius: 50%; background: var(--c); border: 4px solid #fff; display: inline-block; padding: 0; }
+.ficha.sel { outline: 5px solid #ffe66d; }
+.fichasMano { display: flex; gap: 12px; min-height: 60px; }
+
+/* En la tele, el panel del acertijo se ve a la derecha para que todos lo sigan. */
+#panelTele { position: absolute; right: 3%; top: 50%; transform: translateY(-50%); width: 34%; min-height: 40%; z-index: 4;
+  background: rgba(15,8,35,.88); border: 4px solid #ffe66d; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; }
+#panelTele h2 { margin: 0 0 8px; text-align: center; color: #ffe66d; font-size: 2.2vw; }
+#panelTele .panel { pointer-events: none; }
+#pistaTele { position: absolute; left: 3%; top: 13%; max-width: 58%; z-index: 4; background: #ffe66d;
+  color: #2a0e5c; font-weight: 800; font-size: 1.9vw; padding: .5em 1em; border-radius: 1em; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+#pistaTele::before { content: '💡 '; }
 
 /* ---------- Elegir tele o jugador ---------- */
 #elegir { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center;

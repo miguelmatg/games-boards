@@ -88,6 +88,13 @@ fuerzan una u otra. El código está en `src/sesion/` (sesión común) y `src/es
 Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/personajes.ts`; cómo
 poner fondos y sprites está en [`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
 
+Los acertijos están en `src/escape/acertijos.ts`: la protagonista los juega en su móvil (la tele
+los enseña a todos) o pisando el suelo (alfombra y camino verde). Los números, órdenes y el
+camino cambian en cada partida nueva. Cada ayudante recibe en su móvil una parte de las pistas de
+la habitación y, si pasan 90 s sin avanzar, la tele da una pista general (otra más clara a los
+180 s). El botón «Resolver (prueba)» sigue disponible para probar. Con `?prueba` en la dirección
+de la tele, la consola puede tocar el motor con `motorEscape()`.
+
 ## Batalla 2 · Lluvia de recursos
 
 Caen cartas de madera, piedra, ovejas y trigo. La protagonista arrastra el dedo por el móvil,

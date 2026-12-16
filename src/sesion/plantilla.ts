@@ -48,6 +48,8 @@ export const plantilla = /* html */ `
   <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><span id="cuantos"></span></aside>
   <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa y sonido</button>
   <div id="ajustes" hidden></div>
+  <div id="pistaTele" hidden></div>
+  <div id="panelTele" hidden><h2 id="panelTeleTitulo"></h2><div id="panelTeleCuerpo" class="panel"></div></div>
 </div>
 
 <!-- ===== Móvil ===== -->
@@ -93,10 +95,17 @@ export const plantilla = /* html */ `
       <div id="joystick"><div id="mandoBola"></div><span>Arrastra para mover a María</span></div>
       <button id="btnUsar" disabled>✋ Acércate a algo</button>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
+      <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>
+    </div>
+    <div id="panelMovil" hidden>
+      <header><b id="panelTitulo"></b><button id="btnCerrarPanel">✕ Cerrar</button></header>
+      <div id="panelCuerpo" class="panel"></div>
+      <button id="btnResolverPanel">✔ Resolver (prueba)</button>
     </div>
     <div id="mandoAyuda" hidden>
-      <p>Mira la tele y ayuda a María hablando.</p>
-      <p class="tenue">Las ayudas desde el móvil están por decidir.</p>
+      <p class="tenue">Solo tú tienes estas pistas: léelas en voz alta cuando sirvan.</p>
+      <ul id="misPistas" class="pistas"></ul>
+      <p id="pistaAyuda" hidden></p>
     </div>
   </div>
   <div id="mandoLluvia" hidden>

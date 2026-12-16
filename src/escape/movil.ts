@@ -1,15 +1,18 @@
 import type { Rol } from '../sesion/protocolo.ts';
+import type { AccionPanel } from './acertijos.ts';
+import { htmlPanel } from './paneles.ts';
 import { COLORES, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El mando del escape room en el móvil: joystick para mover a María y botón de usar.
-// Los ayudantes de momento solo ven el estado; sus ayudas están por decidir.
+// Al usar un acertijo, la protagonista lo juega en un panel de su móvil. Los ayudantes ven las
+// pistas que les han tocado (cada uno las suyas) y, si se atascan, la pista general de la tele.
 
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
 const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
 export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
-  let rol: Rol | undefined, ultimo: EstadoMovil | undefined, ultimaSala = '';
+  let rol: Rol | undefined, ultimo: EstadoMovil | undefined, ultimaSala = '', ultimoPanel = '', ultimasPistas = '';
 
   function pintar(e: EstadoMovil) {
     document.body.style.setProperty('--sala', e.color);
@@ -22,7 +25,48 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void) {
     usar.textContent = e.cerca ? `✋ ${e.cerca.nombre}` : '✋ Acércate a algo';
     $('btnResolver').hidden = !e.cerca?.resoluble;
     if (e.sala !== ultimaSala) { ultimaSala = e.sala; vibrar(60); }
+
+    // Panel del acertijo (solo la protagonista). Se rehace solo si cambia, para no cortar el rascado.
+    const abierto = rol === 'protagonista' ? e.abierto : undefined;
+    $('panelMovil').hidden = !abierto;
+    $('mandoMaria').hidden = rol !== 'protagonista' || !!abierto;
+    const clave = JSON.stringify(abierto ?? null) + e.fichas.join();
+    if (clave !== ultimoPanel) {
+      ultimoPanel = clave;
+      if (abierto) {
+        $('panelTitulo').textContent = abierto.nombre;
+        const cuerpo = $('panelCuerpo');
+        cuerpo.innerHTML = htmlPanel(abierto.panel, { resuelto: abierto.resuelto, fichas: e.fichas, secuencia: abierto.secuencia });
+        cuerpo.classList.toggle('resuelto', abierto.resuelto);
+        if (abierto.resuelto) vibrar(200);
+        const tapa = cuerpo.querySelector<HTMLElement>('.tapa');
+        if (tapa) montarRascar(tapa, () => enviar({ t: 'panel', ac: { a: 'rascado' } }));
+      }
+    }
+
+    // Pistas repartidas: las de este móvil. La protagonista las ve si no hay ayudantes.
+    const pistas = e.misPistas ?? [];
+    const clavePistas = pistas.join('|');
+    if (clavePistas !== ultimasPistas) {
+      ultimasPistas = clavePistas;
+      const html = pistas.map((p) => `<li>${escapar(p)}</li>`).join('');
+      $('misPistas').innerHTML = html || '<li>Ahora mismo no tienes pistas. Mira la tele y ayuda hablando.</li>';
+      document.querySelector('#pistasMaria .pistas')!.innerHTML = html;
+      if (pistas.length) vibrar(80);
+    }
+    $('pistasMaria').hidden = !pistas.length;
+    $('pistaAyuda').hidden = !e.pista;
+    $('pistaAyuda').textContent = e.pista ? `💡 La tele dice: ${e.pista}` : '';
   }
+
+  $('panelCuerpo').addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-ac]');
+    if (!b?.dataset.ac) return;
+    enviar({ t: 'panel', ac: JSON.parse(b.dataset.ac) as AccionPanel });
+    vibrar(15);
+  });
+  $('btnCerrarPanel').onclick = () => enviar({ t: 'cerrar' });
+  $('btnResolverPanel').onclick = () => enviar({ t: 'resolver' });
 
   $('btnUsar').onclick = () => { enviar({ t: 'usar' }); vibrar(20); };
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
@@ -76,4 +120,35 @@ function montarJoystick(alMover: (x: number, y: number) => void) {
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
+}
+
+const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Tapa negra que se rasca con el dedo. Cuando se ha rascado algo más de la mitad, avisa. */
+function montarRascar(tapa: HTMLElement, alAcabar: () => void) {
+  const lienzo = document.createElement('canvas');
+  tapa.replaceWith(lienzo);
+  const r = lienzo.getBoundingClientRect();
+  lienzo.width = Math.max(1, Math.round(r.width));
+  lienzo.height = Math.max(1, Math.round(r.height));
+  const g = lienzo.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#111';
+  g.fillRect(0, 0, lienzo.width, lienzo.height);
+  g.globalCompositeOperation = 'destination-out';
+  let rascando = false, trazos = 0, hecho = false;
+  const rascar = (e: PointerEvent) => {
+    const b = lienzo.getBoundingClientRect();
+    g.beginPath();
+    g.arc(e.clientX - b.left, e.clientY - b.top, Math.max(14, lienzo.width * 0.12), 0, Math.PI * 2);
+    g.fill();
+    if (++trazos % 8 || hecho) return;
+    const datos = g.getImageData(0, 0, lienzo.width, lienzo.height).data;
+    let claros = 0;
+    for (let i = 3; i < datos.length; i += 16) if (datos[i] < 128) claros++;
+    if (claros / (datos.length / 16) > 0.55) { hecho = true; alAcabar(); }
+  };
+  lienzo.addEventListener('pointerdown', (e) => { e.preventDefault(); rascando = true; lienzo.setPointerCapture(e.pointerId); rascar(e); });
+  lienzo.addEventListener('pointermove', (e) => { if (rascando) rascar(e); });
+  lienzo.addEventListener('pointerup', () => (rascando = false));
+  lienzo.addEventListener('pointercancel', () => (rascando = false));
 }
