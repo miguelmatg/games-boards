@@ -1,4 +1,4 @@
-import type { Escena } from './protocolo.ts';
+import { limpiarCodigo, type Escena } from './protocolo.ts';
 
 // Escáner de QR dentro de la web, para que la protagonista no tenga que salir a la cámara.
 // Usa BarcodeDetector si el navegador lo tiene y, si no, jsQR. Necesita HTTPS (GitHub Pages lo es).
@@ -16,9 +16,18 @@ export function batallaDeUrl(texto: string): Escena | undefined {
   }
 }
 
+/** Código de sala del QR de una tele (…?jugar&sala=BCDF → 'BCDF'), o ''. */
+export function salaDeUrl(texto: string) {
+  try {
+    return limpiarCodigo(new URL(texto).searchParams.get('sala'));
+  } catch {
+    return '';
+  }
+}
+
 type Detector = { detect(fuente: CanvasImageSource): Promise<{ rawValue: string }[]> };
 
-export function abrirEscaner(alLeer: (b: Escena) => void) {
+export function abrirEscaner(alLeer: (b: Escena) => void, alSala?: (codigo: string) => void) {
   const caja = $('escaner'), video = $('escanerVideo') as HTMLVideoElement, aviso = $('escanerTexto');
   const lienzo = document.createElement('canvas'), ctx = lienzo.getContext('2d', { willReadFrequently: true })!;
   let flujo: MediaStream | undefined, vivo = true;
@@ -59,6 +68,8 @@ export function abrirEscaner(alLeer: (b: Escena) => void) {
           cerrar();
           return alLeer(b);
         }
+        const c = salaDeUrl(texto);
+        if (c && alSala) { cerrar(); return alSala(c); }
         aviso.textContent = 'Ese QR no es de una batalla del cómic';
       }
     }

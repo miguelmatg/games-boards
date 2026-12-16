@@ -21,6 +21,8 @@ body.sin-cursor, body.sin-cursor * { cursor: none !important; }
 #jugadores { list-style: none; margin: 1em 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em .6em; }
 #jugadores li { background: rgba(255,255,255,.1); padding: .2em .7em; border-radius: 999px; }
 #url { font-size: .7em; margin: 0; }
+#qrGrande .codigo { display: block; margin-top: 10px; font-size: 2.4vw; font-weight: 900; letter-spacing: .15em; color: #ffe66d; text-align: center; }
+#qrGrande .codigo small { display: block; font-size: .4em; letter-spacing: 0; font-weight: 700; opacity: .7; }
 #estado { font-size: .65em; margin: .3em 0 0; }
 #aviso { color: #ff8a8a; font-size: .65em; }
 #cartel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -32,6 +34,7 @@ body.sin-cursor, body.sin-cursor * { cursor: none !important; }
 #esquina { position: absolute; right: 14px; bottom: 14px; width: 120px; padding: 8px; text-align: center; font-size: 12px;
   background: rgba(10,5,30,.8); border: 2px solid #ffe66d; border-radius: 14px; }
 #esquina span { display: block; margin-top: 4px; opacity: .8; }
+#codigoEsquina { display: block; margin-top: 4px; font-size: 17px; letter-spacing: .12em; color: #ffe66d; }
 #btnPantalla { position: absolute; top: 14px; right: 14px; padding: 10px 14px; font-size: 14px; background: rgba(255,255,255,.12); color: #fff; }
 #ajustes { position: absolute; left: 16px; bottom: 16px; width: 280px; padding: 12px; font-size: 13px;
   background: rgba(10,5,30,.9); border: 2px solid #5ec8ff; border-radius: 14px; display: grid; gap: 8px; }
@@ -52,6 +55,8 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
   justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #0b0620; }
 #entrar .grande { font-size: 44px; }
 #entrar input { width: 100%; max-width: 320px; padding: 12px; font-size: 20px; text-align: center; border: 0; border-radius: 12px; }
+#entrar #codigo { letter-spacing: .25em; text-transform: uppercase; }
+#entrar small { max-width: 320px; margin-top: -8px; }
 #entrar button { padding: 14px 30px; font-size: 22px; background: #ffe66d; color: #2a0e5c; }
 #movil header { display: flex; justify-content: space-between; align-items: center; }
 #rotulo { font-weight: 800; font-size: 18px; }

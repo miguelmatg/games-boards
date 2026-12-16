@@ -37,14 +37,23 @@ optimizadas de `public/assets/`. El `.gitignore` bloquea el resto.
    pantalla completa.
    Cualquier aparato puede hacer de tele (PC, tablet o móvil): en un móvil o tablet la principal
    pregunta si esa pantalla es la tele. La tele es la anfitriona: ejecuta el juego y no juega.
-2. La pantalla de inicio muestra un QR nuevo (solo en pantalla, no va impreso). Cada móvil lo
-   escanea, pone su nombre y elige rol: **protagonista** (solo una) o **ayudante**.
+2. La pantalla de inicio muestra un QR nuevo (solo en pantalla, no va impreso) y, debajo, el
+   **código de la tele** (6 letras y números al azar). Cada móvil escanea ese QR (o escribe el
+   código), pone su nombre y elige rol: **protagonista** (solo una), **ayudante** o **máster**.
+   El móvil recuerda el código, así que los QR impresos del cómic, que no lo llevan, abren esa
+   misma tele.
 3. La protagonista pulsa «Empezar el cómic»: la tele pone la animación de inicio y pasa a
    «Abrid el cómic y empezad a leer».
 4. Al llegar a un QR, la protagonista lo escanea con el botón 📷 de la web (o con la cámara del
    móvil). La tele pone la presentación de esa batalla, empieza el juego y, al terminarlo, la
    animación de fin y «Seguid leyendo en la página N». Así con cada batalla. Si otro escanea el
    QR, la tele no se mueve.
+
+**Varias partidas y redes distintas.** Cada tele tiene su propio código, así que puede haber
+varias partidas a la vez y cada móvil puede estar en su casa, con otra red. El servidor público de
+PeerJS solo sirve para que la tele y los móviles se encuentren: después, los datos del juego van
+directos entre ellos y cifrados (WebRTC). Si la tele se recarga, conserva su código y los móviles
+vuelven a entrar solos.
 
 ## Animaciones: vídeo para teles lentas
 

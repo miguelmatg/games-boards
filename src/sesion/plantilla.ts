@@ -45,7 +45,7 @@ export const plantilla = /* html */ `
     <p id="lecturaTexto"></p>
   </section>
   <video id="cineVideo" hidden playsinline preload="auto"></video>
-  <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><span id="cuantos"></span></aside>
+  <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><b id="codigoEsquina"></b><span id="cuantos"></span></aside>
   <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa y sonido</button>
   <div id="ajustes" hidden></div>
   <div id="pistaTele" hidden></div>
@@ -58,6 +58,8 @@ export const plantilla = /* html */ `
     <div class="grande">🎲</div>
     <b>¡Únete al tablero de María!</b>
     <input id="nombre" placeholder="Tu nombre" maxlength="14" autocomplete="off" />
+    <input id="codigo" placeholder="Código de la tele" maxlength="6" autocomplete="off" autocapitalize="characters" />
+    <small id="codigoAyuda" class="tenue">Está en la tele, debajo del QR. Si escaneas el QR de la tele, se pone solo.</small>
     <button id="btnUnirme">Unirme</button>
     <a id="soyTele" href="?tele">📺 ¿Esta pantalla es la tele? Ábrela aquí</a>
   </div>
@@ -81,7 +83,7 @@ export const plantilla = /* html */ `
       <button data-b="0">🏠</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button>
     </div>
     <button id="cambiarRol" class="enlace">Cambiar de rol</button>
-    <button id="cambiarNombre" class="enlace">Cambiar de nombre</button>
+    <button id="cambiarNombre" class="enlace">Cambiar de nombre o de tele</button>
   </div>
   <div id="escaner" hidden>
     <video id="escanerVideo" playsinline muted></video>

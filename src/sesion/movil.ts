@@ -5,7 +5,7 @@ import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
 import { montarMandoLluvia } from '../lluvia/movil.ts';
 import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
-import { esRol, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { esRol, idTele, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
@@ -32,18 +32,33 @@ export function iniciarMovil(quiere?: Escena) {
   let id = leer('jugadorId');
   if (!id) guardar('jugadorId', (id = Math.random().toString(36).slice(2, 12)));
 
-  const nombre = $('nombre') as HTMLInputElement;
+  // El código de la tele llega en su QR (?sala=…); el móvil lo recuerda para los QR del cómic.
+  const deUrl = limpiarCodigo(new URLSearchParams(location.search).get('sala'));
+  if (deUrl) guardar('sala', deUrl);
+  let sala = limpiarCodigo(leer('sala'));
+
+  const nombre = $('nombre') as HTMLInputElement, codigo = $('codigo') as HTMLInputElement;
   nombre.value = leer('nombre');
+  codigo.value = sala;
+  codigo.oninput = () => (codigo.value = codigo.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
   $('btnUnirme').onclick = () => {
-    const n = nombre.value.trim();
+    const n = nombre.value.trim(), c = limpiarCodigo(codigo.value);
     if (!n) return nombre.focus();
+    if (!c) return codigo.focus();
     guardar('nombre', n);
+    guardar('sala', (sala = c));
     unirse(n);
   };
-  $('cambiarNombre').onclick = () => { guardar('nombre', ''); location.reload(); };
-  // Si ya se unió alguna vez, entra solo: basta con escanear.
-  if (nombre.value) unirse(nombre.value);
-  else $('entrar').hidden = false;
+  $('cambiarNombre').onclick = () => { sessionStorage.setItem('editar', '1'); location.reload(); };
+  // Si ya se unió alguna vez y sabe a qué tele, entra solo: basta con escanear.
+  const editar = sessionStorage.getItem('editar');
+  sessionStorage.removeItem('editar');
+  if (nombre.value && sala && !editar) unirse(nombre.value);
+  else {
+    $('entrar').hidden = false;
+    // Con el código ya puesto, solo hace falta el nombre (y al revés).
+    (nombre.value && !sala ? codigo : nombre).focus();
+  }
 
   function unirse(n: string) {
     miNombre = n;
@@ -61,7 +76,7 @@ export function iniciarMovil(quiere?: Escena) {
     const conectar = () => {
       if (peer.destroyed) return;
       if (peer.disconnected) peer.reconnect();
-      const c = peer.connect(SALA_TELE, { reliable: true });
+      const c = peer.connect(idTele(sala), { reliable: true });
       c.on('open', () => {
         conn = c;
         const r = leer('rol');
@@ -73,7 +88,8 @@ export function iniciarMovil(quiere?: Escena) {
     };
     const sinTele = () => {
       const b = quiere ? findBattle(quiere) : undefined;
-      return `No encuentro la tele. Abre ${location.host}${import.meta.env.BASE_URL} en la tele. Reintentando…` +
+      return `No encuentro la tele con el código <b>${sala}</b>. Abre ${location.host}${import.meta.env.BASE_URL} en la tele ` +
+        `y escanea su QR, o toca «Cambiar de nombre o de tele». Reintentando…` +
         (b ? `<br><br>Si hoy no hay tele, seguid leyendo en la página ${b.continuePage}.` : '');
     };
     peer.on('open', conectar);
@@ -177,7 +193,11 @@ export function iniciarMovil(quiere?: Escena) {
   $('btnEmpezarComic').onclick = () => enviar({ t: 'empezar' });
   $('btnSaltar').onclick = () => enviar({ t: 'saltar' });
   $('btnTerminar').onclick = () => enviar({ t: 'terminar' });
-  $('btnEscanear').onclick = () => abrirEscaner((b) => enviar({ t: 'ir', b }));
+  $('btnEscanear').onclick = () => abrirEscaner((b) => enviar({ t: 'ir', b }), (c) => {
+    // Ha escaneado el QR de otra tele: se cambia a esa.
+    guardar('sala', c);
+    location.href = `${import.meta.env.BASE_URL}?jugar`;
+  });
 
   // La protagonista también puede elegir a mano a dónde va la tele.
   document.querySelectorAll<HTMLButtonElement>('#elegirBatalla [data-b]').forEach((btn) =>
