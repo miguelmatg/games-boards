@@ -1,4 +1,4 @@
-import { AGUA } from './acertijos.ts';
+import { AGUA, ORDEN_PARCHIS } from './acertijos.ts';
 import type { Motor } from './motor.ts';
 import { crearProyeccion, type Proyeccion } from './perspectiva.ts';
 import type { Cuerpo, DefObjeto, DefSala } from './tipos.ts';
@@ -138,6 +138,30 @@ function decorado(ctx: CanvasRenderingContext2D, s: DefSala, p: Proyeccion) {
   ctx.textAlign = 'center';
   ctx.fillText(s.nombre.toUpperCase(), (fi.x + fd.x) / 2, techo + 90);
   ctx.globalAlpha = 1;
+  // El parchís del juego en la pared, para saber cómo van sus colores (↻ = agujas del reloj).
+  parchisPared(ctx, fd.x - 110, techo + 34, 76);
+}
+
+function parchisPared(ctx: CanvasRenderingContext2D, x: number, y: number, lado: number) {
+  const m = lado / 2, [a, b, c, d] = ORDEN_PARCHIS.map((k) => HEX[k]);
+  ctx.fillStyle = '#f4efe2';
+  ctx.fillRect(x - 5, y - 5, lado + 10, lado + 10);
+  ([[a, 0, 0], [b, m, 0], [c, m, m], [d, 0, m]] as const).forEach(([col, dx, dy]) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(x + dx + 2, y + dy + 2, m - 4, m - 4);
+  });
+  ctx.strokeStyle = 'rgba(0,0,0,.5)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x - 5, y - 5, lado + 10, lado + 10);
+  ctx.font = `900 ${Math.round(lado * 0.6)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#000';
+  ctx.strokeText('↻', x + m, y + m + 2);
+  ctx.fillStyle = '#fff';
+  ctx.fillText('↻', x + m, y + m + 2);
+  ctx.textBaseline = 'alphabetic';
 }
 
 // ---------- Caché de dibujos ----------
