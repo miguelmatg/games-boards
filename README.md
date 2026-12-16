@@ -88,6 +88,19 @@ fuerzan una u otra. El código está en `src/sesion/` (sesión común) y `src/es
 Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/personajes.ts`; cómo
 poner fondos y sprites está en [`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
 
+## Batalla 2 · Lluvia de recursos
+
+Caen cartas de madera, piedra, ovejas y trigo. La protagonista arrastra el dedo por el móvil,
+como en un trackpad, para mover el carro y completar pedidos (camino 1 punto, poblado 2,
+ciudad 3). Caben 6 cartas y el ladrón roba 2. Meta: 12 puntos en 2 minutos; si se acaba el
+tiempo se vuelve a intentar con 15 segundos más. Cada ayudante recibe al entrar una ayuda con
+recarga: perro pastor, carro grande o imán. En la tele, las flechas mueven el carro y 1, 2 y 3
+usan las ayudas, para probar sin móviles.
+
+- Las reglas (tiempos, velocidades, recargas) están en `src/lluvia/reglas.ts`.
+- **Arte:** basta con sustituir las imágenes de `public/assets/lluvia/` por otras con el mismo
+  nombre. Tamaños y proporciones en `public/assets/lluvia/LEEME.md`.
+
 ## Desarrollo
 
 Requiere Node 26 (`.nvmrc`).
