@@ -1,4 +1,4 @@
-import { CARA_DADO, COLOR_HEX, CASAS_TABLERO, SIMBOLOS, type AccionPanel, type Panel, type PistaOculta } from './acertijos.ts';
+import { AGUA, CARA_DADO, COLOR_HEX, CASAS_TABLERO, SIMBOLOS, type AccionPanel, type Panel, type PistaOculta } from './acertijos.ts';
 import { COLORES, type Color } from './tipos.ts';
 
 // El panel de cada acertijo en HTML. El mismo dibujo sirve para el móvil de la protagonista
@@ -64,10 +64,18 @@ export function htmlOculta(o: PistaOculta): string {
       return `<div class="oc-simbolo"><span>${o.txt}</span></div>`;
     case 'arriba':
       return `<div class="oc-arriba"><i style="--c:${o.color}"></i><i></i><i></i><i></i></div>`;
-    case 'huellas':
-      // Mapa del agua visto desde arriba: el fondo arriba, delante abajo.
-      return `<div class="oc-huellas">${[...o.camino].reverse().map((col) =>
-        [0, 1, 2].map((c) => `<i>${c === col ? '👣' : ''}</i>`).join('')).join('')}</div>`;
+    case 'huellas': {
+      // Mapa del agua visto desde arriba (el fondo arriba, delante abajo), con las orillas: por
+      // dónde se entra a la izquierda y la puerta a la derecha.
+      const ini = o.camino[0], fin = o.camino[o.camino.length - 1];
+      const filas = [...Array(AGUA.carriles).keys()].reverse().map((f) => [
+        `<i class="orilla">${f === ini.f ? '➡️' : ''}</i>`,
+        ...[...Array(AGUA.columnas).keys()].map((c) =>
+          `<i>${o.camino.some((k) => k.c === c && k.f === f) ? '👣' : ''}</i>`),
+        `<i class="orilla">${f === fin.f ? '🚪' : ''}</i>`,
+      ].join(''));
+      return `<div class="oc-huellas" style="--cols:${AGUA.columnas + 2}">${filas.join('')}</div>`;
+    }
     case 'empezar':
       return `<div class="oc-empezar"><span style="--c:${o.color}">🪣</span><b style="--c:${o.color}"></b></div>`;
     case 'escalera':

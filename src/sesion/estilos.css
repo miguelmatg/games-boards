@@ -84,6 +84,19 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #joystick { position: relative; flex: 1; overflow: hidden; min-height: 0; border-radius: 22px; background: rgba(255,255,255,.04); touch-action: none; user-select: none; -webkit-user-select: none;
   display: flex; align-items: center; justify-content: center; }
 #joystick span { opacity: .4; pointer-events: none; text-align: center; line-height: 1.6; }
+/* Cruceta del agua: cuatro botones grandes en cruz, del color de la sala. */
+#cruceta { flex: 1; min-height: 0; display: grid; grid-template: auto repeat(3, 1fr) / repeat(3, 1fr); gap: 10px;
+  padding: 10px; max-width: 420px; width: 100%; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+#cruceta[hidden] { display: none; }
+#cruceta p { grid-column: 1 / -1; margin: 0; text-align: center; opacity: .8; }
+#cruceta button { border: 0; border-radius: 22px; font-size: 44px; color: #fff; background: var(--sala, #2bb673);
+  box-shadow: 0 6px 0 rgba(0,0,0,.35); touch-action: none; }
+#cruceta button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); filter: brightness(1.15); }
+#cruceta [data-d="arriba"] { grid-area: 2 / 2; }
+#cruceta [data-d="izquierda"] { grid-area: 3 / 1; }
+#cruceta [data-d="derecha"] { grid-area: 3 / 3; }
+#cruceta [data-d="abajo"] { grid-area: 4 / 2; }
+#joystick[hidden] { display: none; }
 /* Joystick: aparece donde se pone el dedo; aro de base y bola que se arrastra. */
 #mandoBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
   border: 3px solid rgba(255,255,255,.55); background: radial-gradient(circle, rgba(255,255,255,.05) 40%, rgba(255,255,255,.18));
@@ -314,9 +327,11 @@ body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
 .oc-arriba i { height: 64px; border: 4px solid #f4efe2; border-radius: 8px; }
 .oc-arriba i:first-child { background: var(--c); animation: latir 1.2s ease-in-out infinite; }
 
-.oc-huellas { display: grid; grid-template-columns: repeat(3, 54px); gap: 4px; padding: 6px; border-radius: 10px; background: #1f5f8a; }
-.oc-huellas i { height: 42px; border-radius: 6px; background: #2f8fd0; display: flex; align-items: center; justify-content: center;
-  font-style: normal; font-size: 26px; }
+.oc-huellas { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 34px)); gap: 3px; padding: 6px;
+  border-radius: 10px; background: #1f5f8a; max-width: 100%; }
+.oc-huellas i { height: 38px; border-radius: 5px; background: #2f8fd0; display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 20px; }
+.oc-huellas i.orilla { background: #6b8e3a; }
 
 .oc-empezar { display: flex; align-items: center; gap: 14px; }
 .oc-empezar span { font-size: 72px; }

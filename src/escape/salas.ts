@@ -59,7 +59,7 @@ export const salas: Record<Color, DefSala> = {
         requiere: ['roja-alfombra'], da: 'roja' },
       // Ocultos: parecen decorado; al tocarlos, la pista le llega a un ayudante.
       { id: 'roja-reloj', nombre: 'Reloj de la mesilla', tipo: 'oculto', emoji: '🕰️', x: 0.5, z: 2.8, ancho: 0.6, alto: 0.6 },
-      { id: 'roja-cojin', nombre: 'Cojín', tipo: 'oculto', emoji: '🛋️', x: 3.0, z: 0.6, ancho: 0.6, alto: 0.6 },
+      { id: 'roja-cojin', nombre: 'Cojín', tipo: 'oculto', emoji: '🛋️', x: 2.3, z: 0.5, ancho: 0.6, alto: 0.6 },
       { id: 'roja-papelera', nombre: 'Papelera', tipo: 'oculto', emoji: '🗑️', x: 6.2, z: 0.7, ancho: 0.6, alto: 0.6 },
       puerta('azul'),
     ],
@@ -105,15 +105,15 @@ export const salas: Record<Color, DefSala> = {
     siguiente: 'amarilla',
     objetos: [
       { id: 'verde-puzle', nombre: 'Puzle de la pared', tipo: 'acertijo', emoji: '🧩',
-        x: 2.4, z: FONDO - 0.1, ancho: 1.8, alto: 1.2, elevacion: 1.0 },
-      { id: 'verde-camino', nombre: 'Camino de cuadros verdes', tipo: 'acertijo', emoji: '🟩',
-        x: 6.0, z: 2.8, ancho: 3.0, alto: 3.4, plano: true,
-        requiere: ['verde-puzle'], da: 'verde' },
+        x: 1.9, z: FONDO - 0.1, ancho: 1.8, alto: 1.2, elevacion: 1.0, da: 'verde' },
+      // El agua corta la habitación de lado a lado antes de la puerta: se cruza con la cruceta,
+      // casilla a casilla (AGUA en acertijos.ts), por un camino que no se ve.
+      { id: 'verde-camino', nombre: 'Agua', tipo: 'acertijo', emoji: '🌊',
+        x: 5.75, z: FONDO / 2, ancho: 5.5, alto: FONDO, plano: true },
       { id: 'verde-arbusto', nombre: 'Arbusto', tipo: 'decorado', emoji: '🌳',
         x: 1.3, z: 1.0, ancho: 1.0, alto: 1.4, solido: true },
       { id: 'verde-regadera', nombre: 'Regadera', tipo: 'oculto', emoji: '🚿', x: 0.8, z: 4.6, ancho: 0.6, alto: 0.6 },
-      { id: 'verde-huellas', nombre: 'Barro', tipo: 'oculto', emoji: '🟫', x: 3.2, z: 0.6, ancho: 0.6, alto: 0.6 },
-
+      { id: 'verde-huellas', nombre: 'Barro', tipo: 'oculto', emoji: '🟫', x: 2.3, z: 0.5, ancho: 0.6, alto: 0.6 },
       puerta('amarilla'),
     ],
   },

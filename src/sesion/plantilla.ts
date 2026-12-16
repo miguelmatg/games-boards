@@ -101,6 +101,13 @@ export const plantilla = /* html */ `
     <div id="avisoMovil"></div>
     <div id="mandoMaria" hidden>
       <div id="joystick"><div id="mandoBase"><div id="mandoBola"></div></div><span>Arrastra para mover a María<br>✋ Toca para mirar lo que tiene delante</span></div>
+      <div id="cruceta" hidden>
+        <p>🌊 En el agua: casilla a casilla</p>
+        <button data-d="arriba" aria-label="Hacia el fondo">▲</button>
+        <button data-d="izquierda" aria-label="Izquierda">◀</button>
+        <button data-d="derecha" aria-label="Derecha">▶</button>
+        <button data-d="abajo" aria-label="Hacia delante">▼</button>
+      </div>
       <button id="btnResolver" hidden>✔ Resolver (prueba)</button>
       <details id="ocultosMaria" hidden open><summary>🔎 Lo que has encontrado</summary><div class="ocultos"></div></details>
       <details id="pistasMaria" hidden><summary>💡 Pistas</summary><ul class="pistas"></ul></details>

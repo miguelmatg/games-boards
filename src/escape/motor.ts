@@ -1,12 +1,12 @@
 import {
-  alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, ordenAlfombra, panelInicial, panelPista, pistaOculta, pistasDe,
+  AGUA, alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, ordenAlfombra, panelInicial, panelPista, pistaOculta, pistasDe,
   significado, solucion,
-  type AccionPanel, type Panel, type Partida,
+  type AccionPanel, type Casilla, type Panel, type Partida,
 } from './acertijos.ts';
 import { lucas, madre, movimientoMadre, seguimientoLucas } from './personajes.ts';
 import { salas } from './salas.ts';
 import { acelerarHacia, Seguidor } from './seguir.ts';
-import { COLORES, type Color, type Cuerpo, type DefObjeto, type DefPersonaje, type DefSala, type EstadoMovil } from './tipos.ts';
+import { COLORES, type Color, type Cuerpo, type DefObjeto, type DefPersonaje, type DefSala, type Direccion, type EstadoMovil } from './tipos.ts';
 
 // Estado y reglas del escape room. Solo lo simula la tele; los móviles mandan entradas.
 
@@ -52,8 +52,10 @@ export class Motor {
   encontrados: string[] = [];
   /** Lo avisa la tele, que sabe a quién le ha llegado. */
   alEncontrar?: (o: DefObjeto) => void;
-  /** Filas del camino verde que María ya ha pisado bien (se ven iluminadas). */
-  caminoPisado = 0;
+  /** María dentro del agua verde: la casilla en la que está. Ahí se mueve con la cruceta. */
+  enAgua?: Casilla;
+  /** Casillas del camino que ya ha pisado en este intento (se ven iluminadas). */
+  pisadasAgua: Casilla[] = [];
 
   constructor() {
     this.entrarEn('roja');
@@ -94,6 +96,8 @@ export class Motor {
     let mejor: DefObjeto | undefined, dMejor = DIST_USAR;
     for (const o of this.sala.objetos) {
       if (o.tipo === 'decorado') continue;
+      // El agua ya cruzada no tapa a la puerta, que está al lado.
+      if (o.id === 'verde-camino' && this.resueltos.has(o.id)) continue;
       const d = this.distancia(o);
       if (d < dMejor) { dMejor = d; mejor = o; }
     }
@@ -216,7 +220,8 @@ export class Motor {
     this.pisadas = [];
     this.casillaAntes = -1;
     this.encontrados = [];
-    this.caminoPisado = 0;
+    this.enAgua = undefined;
+    this.pisadasAgua = [];
   }
 
   // ---------- Pistas y máster ----------
@@ -264,6 +269,7 @@ export class Motor {
     if (!o || this.fase !== 'juego' || this.resueltos.has(id) || (o.tipo !== 'acertijo' && o.tipo !== 'tablero')) return;
     if (id === 'roja-alfombra') this.alfombraLevantada = true;
     if (this.abierto === id) this.abierto = undefined;
+    if (id === 'verde-camino') return this.salirDelAgua(1);
     this.resolverAcertijo(id);
   }
 
@@ -317,25 +323,98 @@ export class Motor {
     }
   }
 
-  /** Camino verde (3 columnas × 5 filas): fuera de los cuadros verdes hay agua. */
-  private pisarCamino() {
-    const o = this.sala.objetos.find((x) => x.id === 'verde-camino');
-    if (!o || this.resueltos.has(o.id)) return;
-    const cel = celdaCamino(o, this.madre.x, this.madre.z), camino = this.partida.camino;
-    if (!cel) return;
-    const abierto = this.resueltos.has('verde-puzle');
-    if (abierto && camino[cel.fila] === cel.col && cel.fila <= this.caminoPisado) {
-      this.caminoPisado = Math.max(this.caminoPisado, cel.fila + 1);
-      if (cel.fila === camino.length - 1) this.resolverAcertijo(o.id);
+  // ---------- Agua de la habitación verde ----------
+  // Al meterse en el agua, María deja el joystick y va casilla a casilla con la cruceta
+  // (sin diagonales). Fuera del camino, ¡plof!, vuelta a la orilla. Al otro lado está la puerta.
+
+  private agua() {
+    return this.sala.id === 'verde' ? this.sala.objetos.find((o) => o.id === 'verde-camino') : undefined;
+  }
+
+  /** Centro de una casilla del agua, en metros. */
+  centroAgua(o: DefObjeto, k: Casilla) {
+    const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2;
+    return { x: x0 + ((k.c + 0.5) * o.ancho) / AGUA.columnas, z: z0 + ((k.f + 0.5) * o.alto) / AGUA.carriles };
+  }
+
+  private enCamino = (k: Casilla) => this.partida.camino.some((x) => x.c === k.c && x.f === k.f);
+
+  /** María ha llegado andando al borde del agua: entra en la casilla de ese lado. */
+  private entrarAgua() {
+    const o = this.agua();
+    if (!o || this.enAgua || this.fase !== 'juego') return;
+    const { x, z } = this.madre;
+    if (Math.abs(x - o.x) > o.ancho / 2 || Math.abs(z - o.z) > o.alto / 2) return;
+    // Lo que quedara del joystick no sigue empujando al salir.
+    this.entrada = { x: 0, y: 0 };
+    const f = Math.min(AGUA.carriles - 1, Math.max(0, Math.floor(((z - (o.z - o.alto / 2)) / o.alto) * AGUA.carriles)));
+    const k = { c: x < o.x ? 0 : AGUA.columnas - 1, f };
+    // Desde la orilla de la puerta no se cae: si ahí no hay piedra, no deja entrar.
+    if (k.c > 0 && !this.enCamino(k)) {
+      Object.assign(this.madre, { x: o.x + o.ancho / 2 + 0.3, vx: 0, vz: 0 });
+      this.decir('Ahí no hay piedra', 2);
       return;
     }
-    // ¡Al agua! Vuelta al principio del camino.
-    const z = o.z - o.alto / 2 - 0.6;
-    Object.assign(this.madre, { x: o.x - o.ancho / 3, z, vx: 0, vz: 0 });
-    Object.assign(this.lucas, { x: o.x - o.ancho / 3 - 0.8, z: z - 0.2, vx: 0, vz: 0 });
+    this.pisar(k);
+  }
+
+  private pisar(k: Casilla) {
+    if (!this.enCamino(k)) return this.caer();
+    this.enAgua = k;
+    if (!this.pisadasAgua.some((x) => x.c === k.c && x.f === k.f)) this.pisadasAgua.push(k);
+  }
+
+  /** Un toque en la cruceta: una casilla arriba (hacia el fondo), abajo, a la izquierda o a la derecha. */
+  paso(d: Direccion) {
+    const o = this.agua(), k = this.enAgua;
+    if (!o || !k || this.fase !== 'juego') return;
+    // Hasta que no llega a la casilla, no da otro paso.
+    const c = this.centroAgua(o, k);
+    if (Math.hypot(this.madre.x - c.x, this.madre.z - c.z) > 0.12) return;
+    const sig = { c: k.c + (d === 'derecha' ? 1 : d === 'izquierda' ? -1 : 0), f: k.f + (d === 'arriba' ? 1 : d === 'abajo' ? -1 : 0) };
+    if (sig.f < 0 || sig.f >= AGUA.carriles) return;
+    if (sig.c >= AGUA.columnas) return this.salirDelAgua(1);
+    if (sig.c < 0) return this.salirDelAgua(-1);
+    this.pisar(sig);
+  }
+
+  /** Sale del agua a la orilla de la puerta (1) o a la de entrada (-1). */
+  private salirDelAgua(lado: 1 | -1) {
+    const o = this.agua();
+    if (!o) return;
+    const z = this.enAgua ? this.centroAgua(o, this.enAgua).z
+      : lado === 1 ? this.centroAgua(o, { c: 0, f: AGUA.carrilPuerta }).z : this.madre.z;
+    const x = o.x + lado * (o.ancho / 2 + 0.38);
+    Object.assign(this.madre, { x, z, vx: 0, vz: 0 });
+    Object.assign(this.lucas, { x: x + lado * 0.05, z: Math.max(0.3, z - 0.7), vx: 0, vz: 0 });
     this.seguidor.reiniciar();
-    this.caminoPisado = 0;
-    this.decir(abierto ? '¡Plof! Al agua' : '¡Plof! Es agua', 3);
+    this.entrada = { x: 0, y: 0 };
+    this.enAgua = undefined;
+    this.pisadasAgua = [];
+    if (lado === 1 && !this.resueltos.has(o.id)) this.resolverAcertijo(o.id);
+  }
+
+  /** ¡Plof! Fuera del camino: vuelta a la orilla de entrada. */
+  private caer() {
+    const o = this.agua();
+    if (!o) return;
+    const z = Math.min(o.z + o.alto / 2 - 0.4, Math.max(o.z - o.alto / 2 + 0.4, this.madre.z));
+    const x = o.x - o.ancho / 2 - 0.5;
+    Object.assign(this.madre, { x, z, vx: 0, vz: 0, dir: 'izquierda' });
+    Object.assign(this.lucas, { x: x - 0.8, z: Math.max(0.3, z - 0.3), vx: 0, vz: 0 });
+    this.seguidor.reiniciar();
+    this.entrada = { x: 0, y: 0 };
+    this.enAgua = undefined;
+    this.pisadasAgua = [];
+    this.decir('¡Plof! Al agua', 3);
+  }
+
+  /** En el agua, María va sola al centro de su casilla; Lucas espera en la orilla. */
+  private moverEnAgua(o: DefObjeto, dt: number) {
+    const c = this.centroAgua(o, this.enAgua!), dx = c.x - this.madre.x, dz = c.z - this.madre.z, d = Math.hypot(dx, dz);
+    const v = d < 0.01 ? 0 : Math.min(2.6, d / dt);
+    this.madre.vx = d ? (dx / d) * v : 0;
+    this.madre.vz = d ? (dz / d) * v : 0;
   }
 
   /** Atajo de prueba: salta a una sala con las fichas de las anteriores. */
@@ -369,13 +448,20 @@ export class Motor {
     let { x: ix, y: iy } = quieta ? { x: 0, y: 0 } : this.entrada;
     const n = Math.hypot(ix, iy);
     if (n > 1) { ix /= n; iy /= n; }
-    acelerarHacia(this.madre, ix * movimientoMadre.velMax, iy * movimientoMadre.velMax, movimientoMadre.aceleracion, dt);
+    const agua = this.agua();
+    if (this.enAgua && agua) this.moverEnAgua(agua, dt);
+    else acelerarHacia(this.madre, ix * movimientoMadre.velMax, iy * movimientoMadre.velMax, movimientoMadre.aceleracion, dt);
     this.seguidor.actualizar(dt, this.t, this.madre, this.lucas);
 
     for (const c of [this.madre, this.lucas]) this.mover(c, dt);
+    // Lucas no se mete en el agua: espera en la orilla.
+    if (agua && Math.abs(this.lucas.x - agua.x) < agua.ancho / 2 + this.lucas.def.radio && Math.abs(this.lucas.z - agua.z) < agua.alto / 2) {
+      this.lucas.x = this.lucas.x < agua.x ? agua.x - agua.ancho / 2 - this.lucas.def.radio : agua.x + agua.ancho / 2 + this.lucas.def.radio;
+      this.lucas.vx = 0;
+    }
     if (this.fase === 'juego' && !this.salaPendiente) {
       if (this.sala.id === 'roja') this.pisarAlfombra();
-      if (this.sala.id === 'verde') this.pisarCamino();
+      if (this.sala.id === 'verde') this.entrarAgua();
     }
   }
 
@@ -413,6 +499,7 @@ export class Motor {
       color: this.sala.color,
       fichas: COLORES.filter((c) => this.fichas.has(c)),
       resoluble: !!o && o.tipo === 'acertijo' && !this.resueltos.has(o.id) && !this.faltan(o).length,
+      cruceta: !!this.enAgua,
       mensaje: this.mensaje,
       abierto: this.abierto ? {
         id: this.abierto,
@@ -424,13 +511,4 @@ export class Motor {
       pista: this.pistaTele(),
     };
   }
-}
-
-const FILAS_CAMINO = 5;
-
-/** Celda del camino verde en la que está un punto (fila 0 = la de delante), o undefined. */
-export function celdaCamino(o: DefObjeto, x: number, z: number) {
-  const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2;
-  if (x < x0 || x >= x0 + o.ancho || z < z0 || z >= z0 + o.alto) return undefined;
-  return { col: Math.floor(((x - x0) / o.ancho) * 3), fila: Math.floor(((z - z0) / o.alto) * FILAS_CAMINO) };
 }

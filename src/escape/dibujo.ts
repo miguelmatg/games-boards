@@ -1,3 +1,4 @@
+import { AGUA } from './acertijos.ts';
 import type { Motor } from './motor.ts';
 import { crearProyeccion, type Proyeccion } from './perspectiva.ts';
 import type { Cuerpo, DefObjeto, DefSala } from './tipos.ts';
@@ -234,28 +235,22 @@ function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefOb
   ctx.globalAlpha = 1;
 }
 
-/** El camino de la habitación verde: agua y, cuando está el puzle, las losas ya pisadas y la ficha al fondo. */
+/**
+ * El agua de la habitación verde, con su cuadrícula apenas marcada. El camino no se ve: solo se
+ * iluminan las piedras que María ya ha pisado bien (quien tiene las huellas la guía hablando).
+ * Una vez cruzada, el camino entero queda a la vista para poder volver.
+ */
 function caminoVerde(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, m: Motor) {
-  const abierto = m.resueltos.has('verde-puzle'), camino = m.partida.camino;
-  const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / 3, h = o.alto / camino.length;
+  const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / AGUA.columnas, h = o.alto / AGUA.carriles;
   celda(ctx, p, x0, z0, x0 + o.ancho, z0 + o.alto, '#2f8fd0', 'rgba(0,0,0,.35)');
-  if (!abierto) return;
-  // El camino no se ve: solo se iluminan las losas que María ya ha pisado bien. Quien tiene
-  // las huellas la guía hablando.
-  camino.slice(0, m.caminoPisado).forEach((col, fila) => {
-    const cx = x0 + col * w, cz = z0 + fila * h;
-    celda(ctx, p, cx + 0.05, cz + 0.04, cx + w - 0.05, cz + h - 0.04, '#4ad66d', '#1d6b3a');
-  });
-  // La ficha verde espera al final del camino.
-  if (!m.resueltos.has(o.id)) {
-    const q = p.aPantalla(x0 + camino[camino.length - 1] * w + w / 2, z0 + o.alto - h / 2);
-    ctx.beginPath();
-    ctx.arc(q.x, q.y - 30, 26, 0, Math.PI * 2);
-    ctx.fillStyle = HEX.verde;
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#fff';
-    ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  ctx.lineWidth = 2;
+  for (let c = 1; c < AGUA.columnas; c++) linea(ctx, p.aPantalla(x0 + c * w, z0), p.aPantalla(x0 + c * w, z0 + o.alto));
+  for (let f = 1; f < AGUA.carriles; f++) linea(ctx, p.aPantalla(x0, z0 + f * h), p.aPantalla(x0 + o.ancho, z0 + f * h));
+  const piedras = m.resueltos.has(o.id) ? m.partida.camino : m.pisadasAgua;
+  for (const k of piedras) {
+    const cx = x0 + k.c * w, cz = z0 + k.f * h;
+    celda(ctx, p, cx + 0.08, cz + 0.1, cx + w - 0.08, cz + h - 0.1, '#4ad66d', '#1d6b3a');
   }
 }
 

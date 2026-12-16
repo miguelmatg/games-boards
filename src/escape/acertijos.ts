@@ -5,7 +5,7 @@ import type { Color } from './tipos.ts';
 //
 // Hay dos clases:
 // - De panel: la protagonista los abre al usarlos y se juegan en su móvil; la tele los enseña.
-// - De suelo: las casillas de la alfombra y el camino verde se juegan pisando con María.
+// - De suelo: las casillas de la alfombra se pisan con María; el agua verde se cruza con la cruceta.
 //
 // Los paneles y los indicios (cuadros, dados…) se enseñan con imágenes, sin explicar la
 // solución: la gracia es descubrirla. Las pistas las da el máster cuando quiere.
@@ -60,8 +60,8 @@ export interface Partida {
   dadosInicio: number[];
   /** Verde (regadera): el color que va arriba a la izquierda en el puzle. */
   arriba: Color;
-  /** Verde (huellas): columna del camino en cada fila (3 columnas × 5 filas, de delante al fondo). */
-  camino: number[];
+  /** Verde (huellas): las casillas del camino del agua, de la orilla a la puerta (ver CaminoAgua). */
+  camino: Casilla[];
   /** Amarilla (reloj): hacia dónde se da la vuelta al parchís con las llaves. */
   relojAmarilla: Sentido;
   /** Amarilla (bote de pintura): el color de la primera llave. */
@@ -81,16 +81,58 @@ function barajar<T>(xs: T[], azar: () => number): T[] {
   return r;
 }
 
+/**
+ * Agua de la habitación verde: COLUMNAS casillas de la orilla (izquierda) a la puerta (derecha) y
+ * CARRILES de delante (0) al fondo. En el agua María va casilla a casilla con la cruceta.
+ */
+export const AGUA = { columnas: 7, carriles: 4, carrilPuerta: 2 };
+export interface Casilla { c: number; f: number }
+
+const vecinas = (k: Casilla): Casilla[] =>
+  [{ c: k.c + 1, f: k.f }, { c: k.c, f: k.f + 1 }, { c: k.c, f: k.f - 1 }, { c: k.c - 1, f: k.f }];
+
+/**
+ * Camino al azar de la orilla a la otra orilla, sin diagonales y con giros (también hacia atrás).
+ * Cada casilla del camino toca por sus lados solo a la anterior y a la siguiente: nunca tres
+ * vecinas del camino, así no hay bloques ni bifurcaciones que confundan. Solo pisa la primera
+ * columna al entrar y la última al salir, justo delante de la puerta.
+ */
+function nuevoCamino(azar: () => number): Casilla[] {
+  const { columnas, carriles } = AGUA;
+  const dentro = (k: Casilla) => k.c >= 0 && k.c < columnas && k.f >= 0 && k.f < carriles;
+  const igual = (a: Casilla, b: Casilla) => a.c === b.c && a.f === b.f;
+  for (;;) {
+    const camino: Casilla[] = [{ c: 0, f: Math.floor(azar() * carriles) }];
+    // Paseo al azar con vuelta atrás (en profundidad), con un tope de intentos.
+    let intentos = 0;
+    const andar = (): boolean => {
+      if (++intentos > 400) return false;
+      const k = camino[camino.length - 1];
+      // Se sale por delante de la puerta (su carril).
+      if (k.c === columnas - 1) return k.f === AGUA.carrilPuerta;
+      const opciones = vecinas(k).filter((s) => dentro(s)
+        && !camino.some((x) => igual(x, s))
+        && s.c > 0
+        // La nueva casilla solo puede tocar a la actual.
+        && vecinas(s).every((v) => igual(v, k) || !camino.some((x) => igual(x, v))));
+      for (const s of barajar(opciones, azar)) {
+        camino.push(s);
+        if (andar()) return true;
+        camino.pop();
+      }
+      return false;
+    };
+    if (!andar()) continue;
+    const giros = camino.filter((x, i) => i && x.f !== camino[i - 1].f).length;
+    if (camino.length >= columnas + 4 && giros >= 3) return camino;
+  }
+}
+
 export function nuevaPartida(azar: () => number = Math.random): Partida {
   const entre = (a: number, b: number) => a + Math.floor(azar() * (b - a + 1));
   const sentido = (): Sentido => (azar() < 0.5 ? 1 : -1);
   const color = () => ORDEN_PARCHIS[entre(0, 3)];
-  // El camino va en zigzag: cada fila, una columna a la izquierda o a la derecha de la anterior.
-  const camino = [entre(0, 2)];
-  while (camino.length < 5) {
-    const c = camino[camino.length - 1];
-    camino.push(c === 0 ? 1 : c === 2 ? 1 : azar() < 0.5 ? 0 : 2);
-  }
+  const camino = nuevoCamino(azar);
   const simbolo = entre(0, 5);
   let dadosInicio: number[];
   do dadosInicio = [0, 1, 2, 3].map(() => entre(0, 5)); while (dadosInicio.every((c) => c === simbolo));
@@ -161,7 +203,7 @@ export type PistaOculta =
   /** Un tablero con la esquina de arriba a la izquierda pintada de un color. */
   | { k: 'arriba'; color: string }
   /** Mapa del camino del agua, con huellas. */
-  | { k: 'huellas'; camino: number[] }
+  | { k: 'huellas'; camino: Casilla[] }
   /** Bote de pintura de un color: por ahí se empieza. */
   | { k: 'empezar'; color: string }
   /** Escalera que sube (+1) o baja (−1). */
@@ -216,7 +258,7 @@ export function pistasDe(id: string, p: Partida): string[] {
     'azul-estanteria': ['Los libros tienen un dado en el lomo.', 'Hay que ordenarlos por el dado, pero ¿hacia dónde?', p.espejo ? 'El espejo: del 6 al 1.' : 'El espejo: del 1 al 6.'],
     'azul-cuadro': ['La palabra de los libros dice dónde mirar.', 'Al girar un dado, gira también el de su derecha: empezad por la izquierda.', `La maceta dice el símbolo: ${SIMBOLOS[p.simbolo]}.`],
     'verde-puzle': ['Es un tablero de parchís visto desde arriba.', 'Toca una pieza y luego otra para cambiarlas. La meta en el centro y las blancas en cruz.', `La regadera dice el color de arriba a la izquierda: ${NOMBRE_COLOR[p.arriba]}.`, `Esquinas: ↖ ${NOMBRE_COLOR[esq[0]]}, ↗ ${NOMBRE_COLOR[esq[1]]}, ↘ ${NOMBRE_COLOR[esq[2]]}, ↙ ${NOMBRE_COLOR[esq[3]]}.`],
-    'verde-camino': ['El camino no se ve: hay alguien que lo sabe.', 'Las huellas del barro dibujan el camino.', `De delante al fondo: ${caminoTxt(p)}.`],
+    'verde-camino': ['El agua no se cruza a ciegas: alguien sabe el camino.', 'En el agua, María va casilla a casilla con las flechas.', 'Las huellas del barro dibujan el camino hasta la puerta.', `${caminoTxt(p)}.`],
     'amarilla-llaves': ['Las llaves tienen los colores del parchís.', 'El bote de pintura dice por qué color empezar; el reloj, hacia dónde dar la vuelta al parchís.', `${nombres(ordenLlaves(p))}.`],
     'amarilla-rascar': ['La moneda sirve para algo de esta habitación.', 'Hay un cuadro con una esquina negra: rascadla.'],
     'amarilla-caja': ['Los números del cuadro rascado son para la caja… casi.', p.sube ? 'La escalera sube: uno más a cada número.' : 'La escalera baja: uno menos a cada número.', `Pulsad ${codigoCaja(p).join(', ')}.`],
@@ -225,7 +267,14 @@ export function pistasDe(id: string, p: Partida): string[] {
   return pistas[id] ?? [];
 }
 
-const caminoTxt = (p: Partida) => p.camino.map((c) => ['izquierda', 'centro', 'derecha'][c]).join(' → ');
+/** «Entrar por el carril 2; → ↑ → ← …»: los pasos de la cruceta (↑ = hacia el fondo). */
+const caminoTxt = (p: Partida) => {
+  const pasos = p.camino.slice(1).map((x, i) => {
+    const a = p.camino[i];
+    return x.c > a.c ? '→' : x.c < a.c ? '←' : x.f > a.f ? '↑' : '↓';
+  });
+  return `Entrar por el carril ${p.camino[0].f + 1} (1 = delante); ${[...pasos, '→'].join(' ')}`;
+};
 
 /** La solución de cada acertijo en una línea, para el panel del máster. */
 export function solucion(id: string, p: Partida): string {
@@ -236,7 +285,7 @@ export function solucion(id: string, p: Partida): string {
     'azul-estanteria': p.espejo ? 'Libros del 6 al 1' : 'Libros del 1 al 6',
     'azul-cuadro': `Todos en ${SIMBOLOS[p.simbolo]}, de izquierda a derecha`,
     'verde-puzle': `Meta en el centro, blancas en cruz; ↖ ${esq[0]}, ↗ ${esq[1]}, ↘ ${esq[2]}, ↙ ${esq[3]}`,
-    'verde-camino': `De delante al fondo: ${caminoTxt(p)}`,
+    'verde-camino': caminoTxt(p),
     'amarilla-llaves': nombres(ordenLlaves(p)),
     'amarilla-rascar': `Rascar la esquina: sale ${p.secuencia.join(' ')}`,
     'amarilla-caja': `${codigoCaja(p).join(' ')} (rascado ${p.secuencia.join(' ')} ${p.sube ? '+1' : '−1'})`,
@@ -410,7 +459,6 @@ export function alResolver(id: string, p: Partida): string | undefined {
   return {
     'roja-alfombra': '¡Clic! Se ha oído algo…',
     'azul-estanteria': '📚 Los libros encajan',
-    'verde-puzle': '🧩 ¡Clic! Algo ha cambiado en el agua',
     'amarilla-llaves': '🪙 ¡Una moneda!',
     'amarilla-rascar': `${p.secuencia.join(' · ')}`,
   }[id];

@@ -105,6 +105,12 @@ que le da la vuelta al acertijo: el sentido del reloj, qué cuadro no cuenta, us
 del dado, el camino invisible del agua… Se reparten por turnos entre los ayudantes; sin ayudantes,
 le llegan a la protagonista. Todo cambia en cada partida nueva.
 
+En la habitación verde, el puzle de la pared da la ficha y el **agua** (más de media habitación,
+7×4 casillas) corta el paso a la puerta. Al meterse, el móvil de la protagonista cambia el joystick
+por una **cruceta**: un toque, una casilla, sin diagonales. El camino es invisible, nuevo en cada
+partida y nunca se toca a sí mismo (cada piedra solo tiene al lado la anterior y la siguiente);
+pisar fuera es volver a la orilla. Quien encuentra el barro ve el mapa de huellas y la guía hablando.
+
 El móvil de la protagonista va en vertical: arrastrando el dedo sale un joystick que mueve a María,
 y un toque en cualquier parte usa lo que tenga delante. Al acercarse, nada brilla ni dice su
 nombre: hay que ir tocando las cosas para descubrir qué son. Los personajes tampoco llevan nombre.

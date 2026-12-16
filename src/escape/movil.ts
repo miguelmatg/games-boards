@@ -1,7 +1,7 @@
 import type { Rol } from '../sesion/protocolo.ts';
 import type { AccionPanel } from './acertijos.ts';
 import { htmlOculta, htmlPanel } from './paneles.ts';
-import { COLORES, type AccionMaster, type Color, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { COLORES, type AccionMaster, type Color, type Direccion, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El mando del escape room en el móvil, en vertical.
 // - Protagonista: arrastra en cualquier sitio para mover a María y toca para usar lo que tenga delante.
@@ -33,6 +33,9 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
     $('avisoMovil').textContent = e.mensaje;
     // El botón de resolver es solo para probar: sale con ?prueba en la dirección.
     $('btnResolver').hidden = !PRUEBA || !e.resoluble;
+    // En el agua no hay joystick: cruceta, un paso por toque y sin diagonales.
+    $('joystick').hidden = !!e.cruceta;
+    $('cruceta').hidden = !e.cruceta;
 
     // Panel del acertijo (solo la protagonista). Se rehace solo si cambia, para no cortar el rascado.
     const abierto = rol === 'protagonista' ? e.abierto : undefined;
@@ -187,6 +190,7 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
   $('btnResolver').onclick = () => { enviar({ t: 'resolver' }); vibrar(40); };
   // Arrastrar mueve a María; un toque en cualquier sitio usa lo que tenga delante (si hay algo).
   montarJoystick((x, y) => enviar({ t: 'mover', x, y }), () => { enviar({ t: 'usar' }); vibrar(25); });
+  montarCruceta((d) => { enviar({ t: 'paso', d }); vibrar(15); });
 
   return {
     rol(r: Rol | null) {
@@ -245,6 +249,16 @@ function montarJoystick(alMover: (x: number, y: number) => void, alTocar: () => 
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
+}
+
+/** Cruceta del agua: cada toque es un paso. */
+function montarCruceta(alPaso: (d: Direccion) => void) {
+  $('cruceta').querySelectorAll<HTMLButtonElement>('button[data-d]').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      alPaso(b.dataset.d as Direccion);
+    });
+  });
 }
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
