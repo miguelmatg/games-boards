@@ -1,7 +1,8 @@
 import { AGUA } from './acertijos.ts';
 import type { Motor } from './motor.ts';
+import { salas } from './salas.ts';
 import { crearProyeccion, type Proyeccion } from './perspectiva.ts';
-import type { Cuerpo, DefObjeto, DefSala } from './tipos.ts';
+import type { Cuerpo, DefObjeto, DibujoFijo, DefSala } from './tipos.ts';
 
 // Pinta la escena en un lienzo de referencia de 1920 × 1080, escalado a la pantalla.
 // Con imágenes (fondo, sprites) las usa; si faltan o no han cargado, pinta placeholders.
@@ -68,6 +69,8 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
   }
   const ctx = lienzo.getContext('2d', { alpha: false })!;
   const sala = m.sala, p = proyeccion(sala);
+  // El fondo de la sala siguiente se va cargando para que no aparezca tarde al cruzar la puerta.
+  if (sala.siguiente) imagen(salas[sala.siguiente].fondo);
   const fondo = fondoDeSala(sala, p);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (fondo) ctx.drawImage(fondo, 0, 0);
@@ -84,10 +87,17 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, op: OpcionesDibujo 
     else objetoPlano(ctx, p, o, m.resueltos.has(o.id));
   }
 
+  // La puerta es parte de la pared: todo lo demás pasa por delante.
+  for (const o of sala.objetos) {
+    if (!o.enPared) continue;
+    imagen(o.enPared.abierta.src);
+    dibujoFijo(ctx, m.fichas.has(sala.id) ? o.enPared.abierta : o.enPared.cerrada);
+  }
+
   // El resto, del fondo hacia delante para que lo cercano tape lo lejano.
   type Pieza = { z: number; pintar: () => void };
   const piezas: Pieza[] = sala.objetos
-    .filter((o) => !o.plano)
+    .filter((o) => !o.plano && !o.enPared)
     .map((o) => ({ z: o.z, pintar: () => objeto(ctx, p, o, m.resueltos.has(o.id)) }));
   for (const c of [m.madre, m.lucas]) piezas.push({ z: c.z, pintar: () => personaje(ctx, p, c) });
   piezas.sort((a, b) => b.z - a.z).forEach((x) => x.pintar());
@@ -196,7 +206,15 @@ function cartel(ctx: CanvasRenderingContext2D, texto: string, x: number, y: numb
 
 // ---------- Objetos ----------
 
+function dibujoFijo(ctx: CanvasRenderingContext2D, d?: DibujoFijo) {
+  const img = imagen(d?.src);
+  if (!d || !img) return false;
+  ctx.drawImage(img, d.x, d.y, d.ancho, d.alto);
+  return true;
+}
+
 function objetoPlano(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {
+  if (dibujoFijo(ctx, o.enSuelo)) return;
   const a = o.ancho / 2, b = o.alto / 2;
   const esquinas = [p.aPantalla(o.x - a, o.z + b), p.aPantalla(o.x + a, o.z + b), p.aPantalla(o.x + a, o.z - b), p.aPantalla(o.x - a, o.z - b)];
   const xs = esquinas.map((q) => q.x), ys = esquinas.map((q) => q.y);
@@ -229,7 +247,9 @@ function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefOb
   m.partida.casillas.forEach((c, i) => {
     const cx = x0 + (i % 2) * w, cz = z0 + Math.floor(i / 2) * h;
     const encendida = resuelto || m.pisadas.includes(c);
-    ctx.globalAlpha = encendida ? 1 : 0.55;
+    // Debajo, una base oscura para que no se transparente el suelo pintado.
+    celda(ctx, p, cx + 0.06, cz + 0.06, cx + w - 0.06, cz + h - 0.06, '#2b1d1a');
+    ctx.globalAlpha = encendida ? 1 : 0.62;
     celda(ctx, p, cx + 0.06, cz + 0.06, cx + w - 0.06, cz + h - 0.06, HEX[c], encendida ? '#fff' : 'rgba(0,0,0,.4)');
   });
   ctx.globalAlpha = 1;
@@ -237,30 +257,46 @@ function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefOb
 
 /**
  * El agua de la habitación verde, con su cuadrícula apenas marcada. El camino no se ve: solo se
- * iluminan las piedras que María ya ha pisado bien (quien tiene las huellas la guía hablando).
+ * ven los nenúfares que María ya ha pisado bien (quien tiene las huellas la guía hablando).
  * Una vez cruzada, el camino entero queda a la vista para poder volver.
  */
 function caminoVerde(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, m: Motor) {
   const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / AGUA.columnas, h = o.alto / AGUA.carriles;
-  celda(ctx, p, x0, z0, x0 + o.ancho, z0 + o.alto, '#2f8fd0', 'rgba(0,0,0,.35)');
-  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  if (!imagen(m.sala.fondo)) celda(ctx, p, x0, z0, x0 + o.ancho, z0 + o.alto, '#2f8fd0', 'rgba(0,0,0,.35)');
+  ctx.strokeStyle = 'rgba(255,255,255,.3)';
   ctx.lineWidth = 2;
   for (let c = 1; c < AGUA.columnas; c++) linea(ctx, p.aPantalla(x0 + c * w, z0), p.aPantalla(x0 + c * w, z0 + o.alto));
   for (let f = 1; f < AGUA.carriles; f++) linea(ctx, p.aPantalla(x0, z0 + f * h), p.aPantalla(x0 + o.ancho, z0 + f * h));
-  const piedras = m.resueltos.has(o.id) ? m.partida.camino : m.pisadasAgua;
-  for (const k of piedras) {
+  const hoja = imagen('assets/escape/nenufar.webp');
+  const nenufares = m.resueltos.has(o.id) ? m.partida.camino : m.pisadasAgua;
+  for (const k of nenufares) {
     const cx = x0 + k.c * w, cz = z0 + k.f * h;
-    celda(ctx, p, cx + 0.08, cz + 0.1, cx + w - 0.08, cz + h - 0.1, '#4ad66d', '#1d6b3a');
+    if (hoja) tumbado(ctx, p, hoja, cx + w / 2, cz + h / 2, w, w);
+    else celda(ctx, p, cx + 0.08, cz + 0.1, cx + w - 0.08, cz + h - 0.1, '#4ad66d', '#1d6b3a');
   }
 }
 
+/** Imagen vista desde arriba, tumbada en el suelo con centro en (x, z). Vale para cosas pequeñas. */
+function tumbado(ctx: CanvasRenderingContext2D, p: Proyeccion, img: HTMLImageElement, x: number, z: number, ancho: number, fondo: number) {
+  const c = p.aPantalla(x, z);
+  const i = p.aPantalla(x - ancho / 2, z), d = p.aPantalla(x + ancho / 2, z);
+  const a = p.aPantalla(x, z + fondo / 2), b = p.aPantalla(x, z - fondo / 2);
+  ctx.save();
+  ctx.transform(d.x - i.x, d.y - i.y, b.x - a.x, b.y - a.y, c.x, (a.y + b.y) / 2);
+  ctx.drawImage(img, -0.5, -0.5, 1, 1);
+  ctx.restore();
+}
+
 function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resuelto: boolean) {
+  if (dibujoFijo(ctx, o.enSuelo)) return;
   const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
   const ancho = o.ancho * e, y = base.y - (o.elevacion ?? 0) * e;
-  const img = imagen(o.imagen?.src);
-  if (img && o.imagen) {
+  // El dibujo ya resuelto se pide desde el principio, para que no tarde en aparecer.
+  const abierto = imagen(o.imagen?.resuelto?.src), cambia = resuelto && !!abierto;
+  const def = cambia ? o.imagen?.resuelto : o.imagen, img = cambia ? abierto : imagen(def?.src);
+  if (img && def) {
     if (!o.elevacion) sombraSuelo(ctx, base.x, base.y, ancho * 0.55, ancho * 0.12);
-    const w = o.imagen.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
+    const w = def.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
     ctx.drawImage(img, base.x - w / 2, y - h, w, h);
     if (resuelto) marcaResuelto(ctx, base.x + w / 2 - 14, y - h + 14);
     return;
@@ -269,7 +305,7 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resu
   const x0 = base.x - ancho * 0.6 - 6, y0 = y - alto - 6, w = ancho * 1.2 + 12, h = base.y + ancho * 0.12 + 6 - y0;
   cacheado(ctx, `obj|${o.id}|${resuelto}`, x0, y0, w, h, (g) => {
     if (!o.elevacion) sombraSuelo(g, base.x, base.y, ancho * 0.55, ancho * 0.12);
-    g.fillStyle = o.tipo === 'puerta' ? '#6b4423' : resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
+    g.fillStyle = resuelto ? '#3d8a5a' : 'rgba(250,240,220,.92)';
     g.strokeStyle = 'rgba(0,0,0,.5)';
     g.lineWidth = 3;
     g.beginPath();
@@ -353,6 +389,15 @@ function hud(ctx: CanvasRenderingContext2D, m: Motor) {
   // Fichas conseguidas, arriba a la izquierda.
   const colores = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
   (Object.keys(colores) as (keyof typeof colores)[]).forEach((c, i) => {
+    const img = imagen(`assets/escape/ficha-${c}.webp`);
+    if (img) {
+      // Sin conseguir, solo se adivina.
+      const h = 88, w = (h * img.naturalWidth) / img.naturalHeight;
+      ctx.globalAlpha = m.fichas.has(c) ? 1 : 0.28;
+      ctx.drawImage(img, 60 + i * 70 - w / 2, 20, w, h);
+      ctx.globalAlpha = 1;
+      return;
+    }
     ctx.beginPath();
     ctx.arc(60 + i * 70, 60, 26, 0, Math.PI * 2);
     ctx.fillStyle = m.fichas.has(c) ? colores[c] : 'rgba(255,255,255,.12)';

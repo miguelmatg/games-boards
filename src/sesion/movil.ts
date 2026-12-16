@@ -7,6 +7,7 @@ import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
 import { montarMandoLluvia } from '../lluvia/movil.ts';
 import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
+import { iconoRol } from './iconos.ts';
 import { esRol, idTele, LATIDO_MS, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
@@ -202,7 +203,8 @@ export function iniciarMovil(quiere?: Escena) {
     const soyProta = rol === 'protagonista' || master;
     const quien = protagonista ?? 'la protagonista';
     const pagina = b ? findBattle(b)?.continuePage : undefined;
-    $('esperaRol').innerHTML = master ? '🎩 Eres el máster' : rol === 'protagonista' ? '⭐ Eres la protagonista' : '🤝 Eres ayudante';
+    $('esperaRol').innerHTML = master ? `${iconoRol('master')} Eres el máster` : rol === 'protagonista'
+      ? `${iconoRol('protagonista')} Eres la protagonista` : `${iconoRol('ayudante')} Eres ayudante`;
     const textos: Record<Fase, string> = {
       menu: soyProta
         ? 'Cuando estéis todos, pulsa «Empezar el cómic».'

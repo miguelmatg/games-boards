@@ -6,7 +6,7 @@ import type { DefPersonaje } from './tipos.ts';
 export const madre: DefPersonaje = {
   id: 'madre',
   nombre: 'María',
-  altura: 1.65,
+  altura: 2.4,
   radio: 0.3,
   color: '#ff6fae',
   // 6 fotogramas andando y el 7.º (índice 6) quieto.
@@ -20,7 +20,7 @@ export const madre: DefPersonaje = {
 export const lucas: DefPersonaje = {
   id: 'lucas',
   nombre: 'Lucas',
-  altura: 1.05,
+  altura: 1.6,
   radio: 0.22,
   color: '#5ec8ff',
   // 6 fotogramas andando y el 7.º (índice 6) quieto.
@@ -40,7 +40,7 @@ export const lucas: DefPersonaje = {
  */
 export const seguimientoLucas = {
   retardo: 0.35,
-  distancia: 1.0,
+  distancia: 1.35,
   aceleracion: 7,
   velMax: 3.6,
 };

@@ -1,4 +1,5 @@
 import { AGUA, CARA_DADO, COLOR_HEX, CASAS_TABLERO, SIMBOLOS, type AccionPanel, type Panel, type PistaOculta } from './acertijos.ts';
+import { icono } from '../sesion/iconos.ts';
 import { COLORES, type Color } from './tipos.ts';
 
 // El panel de cada acertijo en HTML. El mismo dibujo sirve para el móvil de la protagonista
@@ -6,6 +7,11 @@ import { COLORES, type Color } from './tipos.ts';
 // acción en data-ac. No se explica qué hay que hacer: se ve y se descubre.
 
 const CARAS = CARA_DADO;
+
+/** Los símbolos de los dados, en el mismo orden que SIMBOLOS. */
+const DIBUJO_SIMBOLO = ['luna', 'estrella', 'sol', 'trebol', 'corazon', 'robot'];
+const simbolo = (i: number) => icono(`assets/escape/icono-${DIBUJO_SIMBOLO[i]}.webp`, SIMBOLOS[i]);
+const ficha = (c: Color) => icono(`assets/escape/ficha-${c}.webp`, c);
 
 const ac = (a: AccionPanel) => `data-ac='${JSON.stringify(a)}'`;
 
@@ -20,12 +26,12 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
         `<b>${x.txt}</b>${x.sub ? `<small>${x.sub}</small>` : ''}</button>`).join('')}</div>`;
     case 'dados':
       return `<div class="dados">${p.caras.map((c, i) =>
-        `<button class="dado" ${ac({ a: 'tocar', i })}>${SIMBOLOS[c]}</button>`).join('')}</div>`;
+        `<button class="dado" ${ac({ a: 'tocar', i })}>${simbolo(c)}</button>`).join('')}</div>`;
     case 'rascar':
       // Un parchís con la esquina de abajo a la derecha tapada de negro. En el móvil la tapa es un
       // lienzo que se rasca con el dedo.
-      return `<div class="rascar"><i style="--c:${COLOR_HEX.amarilla}"></i><i style="--c:${COLOR_HEX.azul}"></i>` +
-        `<i style="--c:${COLOR_HEX.verde}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' · ')}</span>` +
+      return `<div class="rascar"><i style="--c:${COLOR_HEX.amarilla}"></i><i style="--c:${COLOR_HEX.verde}"></i>` +
+        `<i style="--c:${COLOR_HEX.azul}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' · ')}</span>` +
         `${p.rascado ? '' : '<span class="tapa"></span>'}</i></div>`;
     case 'secuencia':
       return `<div class="entrada">${p.entrada.map((n) => CARAS[n - 1]).join(' ') || '·'}</div>` +
@@ -33,13 +39,14 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
     case 'ver':
       return `<div class="ver${p.marco ? ' marcos' : ''}${p.dado ? ' grande' : ''}">${p.piezas.map((x) => `<span>${x.txt}</span>`).join('')}</div>`;
     case 'tablero': {
+      // Las casas van en el sentido del reloj y la rejilla, por filas: abajo, primero la izquierda.
       const puestas = new Set(p.casas.filter(Boolean));
-      return `<div class="tablero">${CASAS_TABLERO.map((c, i) => {
-          const f = p.casas[i];
-          return `<button class="casa" style="--c:${COLOR_HEX[c]}" ${ac({ a: 'tocar', i })}>${f ? `<span class="ficha" style="--c:${COLOR_HEX[f]}"></span>` : ''}</button>`;
+      return `<div class="tablero">${[0, 1, 3, 2].map((i) => {
+          const c = CASAS_TABLERO[i], f = p.casas[i];
+          return `<button class="casa" style="--c:${COLOR_HEX[c]}" ${ac({ a: 'tocar', i })}>${f ? `<span class="ficha">${ficha(f)}</span>` : ''}</button>`;
         }).join('')}<div class="centro">🏁</div></div>` +
         `<div class="fichasMano">${COLORES.filter((c) => op.fichas.includes(c) && !puestas.has(c)).map((c) =>
-          `<button class="ficha${p.sel === c ? ' sel' : ''}" style="--c:${COLOR_HEX[c]}" ${ac({ a: 'ficha', c })}></button>`).join('')}</div>`;
+          `<button class="ficha${p.sel === c ? ' sel' : ''}" ${ac({ a: 'ficha', c })}>${ficha(c)}</button>`).join('')}</div>`;
     }
   }
 }
@@ -61,7 +68,7 @@ export function htmlOculta(o: PistaOculta): string {
       return `<div class="oc-espejo">${caras.map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div>`;
     }
     case 'simbolo':
-      return `<div class="oc-simbolo"><span>${o.txt}</span></div>`;
+      return `<div class="oc-simbolo"><span>${simbolo(SIMBOLOS.indexOf(o.txt))}</span></div>`;
     case 'arriba':
       return `<div class="oc-arriba"><i style="--c:${o.color}"></i><i></i><i></i><i></i></div>`;
     case 'huellas': {
