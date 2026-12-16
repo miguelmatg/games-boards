@@ -28,7 +28,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const servidor = await createServer({ root: raiz, logLevel: 'error', server: { port: 5199, host: '127.0.0.1' } });
 await servidor.listen();
 const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const pagina = await navegador.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const pagina = await navegador.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 pagina.on('pageerror', (e) => console.error('Error en la página:', e.message));
 await pagina.goto('http://127.0.0.1:5199/games-boards/herramientas/grabar/');
 await pagina.waitForFunction(() => globalThis.grabador);
@@ -59,7 +59,7 @@ for (const nombre of elegidas) {
   const sonido = join(tmp, `${nombre}.webm`);
   writeFileSync(sonido, Buffer.from(audio, 'base64'));
 
-  // H.264 Main 4.0 en 720p30 y AAC: lo que cualquier Firestick o tele decodifica por hardware.
+  // H.264 Main 4.0 en 1080p30 y AAC: lo que cualquier Firestick o tele decodifica por hardware.
   await ffmpeg([
     '-f', 'mjpeg', '-framerate', String(FPS), '-i', imagenes,
     '-ss', recorte.toFixed(3), '-i', sonido,

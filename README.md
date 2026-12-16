@@ -58,7 +58,7 @@ vuelven a entrar solos.
 ## Animaciones: vídeo para teles lentas
 
 La tele puede ser un Firestick o una tele antigua, así que **no pinta animaciones en directo: solo
-reproduce MP4** (H.264 Main, 720p30, AAC), que esos aparatos decodifican por hardware. Los vídeos
+reproduce MP4** (H.264 Main, 1080p30, AAC), que esos aparatos decodifican por hardware. Los vídeos
 están en `public/assets/videos/`:
 
 | Vídeo | Qué es |

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/miguelmatg/games-boards/compare/v1.3.0...v1.4.0) (2026-12-16)
+
+
+### Features
+
+* animaciones a 1080p con las viñetas escaladas ([23ce3b8](https://github.com/miguelmatg/games-boards/commit/23ce3b8a873c65d5326d1ba7f0534280ec9f5b56))
+* animaciones a 1080p con las viñetas escaladas ([ac73794](https://github.com/miguelmatg/games-boards/commit/ac73794c53dd7b9e7ab07acef02733265959cfc2))
+
 ## [1.3.0](https://github.com/miguelmatg/games-boards/compare/v1.2.0...v1.3.0) (2026-12-16)
 
 
