@@ -27,7 +27,11 @@ export function salaDeUrl(texto: string) {
 
 type Detector = { detect(fuente: CanvasImageSource): Promise<{ rawValue: string }[]> };
 
-export function abrirEscaner(alLeer: (b: Escena) => void, alSala?: (codigo: string) => void) {
+/**
+ * Abre la cámara y lee QR. Con `alLeer`, los de las batallas del cómic; con `alSala`, el de una
+ * tele (para unirse a ella). Sin `alLeer` solo vale el de la tele.
+ */
+export function abrirEscaner(alLeer: ((b: Escena) => void) | null, alSala?: (codigo: string) => void) {
   const caja = $('escaner'), video = $('escanerVideo') as HTMLVideoElement, aviso = $('escanerTexto');
   const lienzo = document.createElement('canvas'), ctx = lienzo.getContext('2d', { willReadFrequently: true })!;
   let flujo: MediaStream | undefined, vivo = true;
@@ -42,7 +46,7 @@ export function abrirEscaner(alLeer: (b: Escena) => void, alSala?: (codigo: stri
   };
   $('btnCerrarEscaner').onclick = cerrar;
   caja.hidden = false;
-  aviso.textContent = 'Apunta al QR del cómic';
+  aviso.textContent = alLeer ? 'Apunta al QR del cómic' : 'Apunta al QR que sale en la tele';
 
   const leerTexto = async (): Promise<string | undefined> => {
     if (detector) {
@@ -62,15 +66,19 @@ export function abrirEscaner(alLeer: (b: Escena) => void, alSala?: (codigo: stri
     if (video.readyState >= 2) {
       const texto = await leerTexto();
       if (texto) {
-        const b = batallaDeUrl(texto);
-        if (b) {
+        const b = alLeer ? batallaDeUrl(texto) : undefined;
+        if (alLeer && b) {
           try { navigator.vibrate?.(120); } catch { /* sin vibración */ }
           cerrar();
           return alLeer(b);
         }
         const c = salaDeUrl(texto);
-        if (c && alSala) { cerrar(); return alSala(c); }
-        aviso.textContent = 'Ese QR no es de una batalla del cómic';
+        if (c && alSala) {
+          try { navigator.vibrate?.(120); } catch { /* sin vibración */ }
+          cerrar();
+          return alSala(c);
+        }
+        aviso.textContent = alLeer ? 'Ese QR no es de una batalla del cómic' : 'Ese QR no es el de la tele';
       }
     }
     setTimeout(buscar, 150);
