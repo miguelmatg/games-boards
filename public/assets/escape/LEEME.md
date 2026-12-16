@@ -26,7 +26,9 @@ público: solo imágenes estilizadas y optimizadas (WebP), nunca fotos reales.
 - Imagen con fondo transparente, apoyada en el suelo y centrada.
 - El archivo se llama como el `id` del objeto (`roja-cofre.webp`) y su ancho en metros se pone en
   `ANCHOS`, en `src/escape/salas.ts`. El alto sale de la proporción.
-- Al resolver un acertijo, el juego pinta un ✓ verde en la esquina.
+- Al resolver un acertijo, el juego pinta un ✓ verde en la esquina. Si además cambia de dibujo
+  (`roja-cofre-abierto.webp`), se apunta en `ABIERTOS`, en el mismo archivo.
+- `ficha-<color>.webp` son los peones que se ganan y `icono-*.webp`, los símbolos de los dados.
 
 ## Créditos
 

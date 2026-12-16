@@ -57,6 +57,8 @@ export interface ImagenObjeto {
   src: string;
   /** Ancho en metros; el alto sale de la proporción de la imagen. */
   ancho: number;
+  /** Dibujo que lo sustituye al resolverlo (el cofre, ya abierto). */
+  resuelto?: ImagenObjeto;
 }
 
 export type TipoObjeto =

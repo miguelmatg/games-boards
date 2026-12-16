@@ -17,6 +17,7 @@ verá más nítida.
 | `perro.webp` | Perro pastor corriendo hacia la derecha: **tira de 2 fotogramas** | 220 × 160 cada fotograma | 11:8 por fotograma |
 | `ladron.webp` | Carta del ladrón (el Máster enmascarado) | 130 × 182 | 5:7 |
 | `carta-madera.webp`, `carta-piedra.webp`, `carta-oveja.webp`, `carta-trigo.webp` | Cartas de recursos | 130 × 182 | 5:7 |
+| `icono-perro.webp`, `icono-grande.webp`, `icono-iman.webp` | Botón de cada ayuda en el móvil | 190 × 190 | 1:1 |
 
 Si cambia la proporción o el número de fotogramas de una tira, se ajusta en una sola línea en
 `src/lluvia/recursos.ts`. La altura del suelo está en `SUELO_Y` del mismo archivo.

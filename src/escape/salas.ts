@@ -63,6 +63,9 @@ const ANCHOS: Record<string, number> = {
   'amarilla-caja': 1.55,
 };
 
+/** Los que cambian de dibujo al resolverse: <id>-abierto.webp, con su ancho en metros. */
+const ABIERTOS: Record<string, number> = { 'roja-cofre': 1.82 };
+
 export const salas: Record<Color, DefSala> = {
   roja: {
     id: 'roja',
@@ -196,5 +199,7 @@ for (const sala of Object.values(salas)) {
   for (const o of sala.objetos) {
     const ancho = ANCHOS[o.id];
     if (ancho) o.imagen = { src: `assets/escape/${o.id}.webp`, ancho };
+    const abierto = ABIERTOS[o.id];
+    if (o.imagen && abierto) o.imagen.resuelto = { src: `assets/escape/${o.id}-abierto.webp`, ancho: abierto };
   }
 }

@@ -1,4 +1,5 @@
 import type { Rol } from '../sesion/protocolo.ts';
+import { icono, iconoRol } from '../sesion/iconos.ts';
 import { vibrar } from '../sesion/vibrar.ts';
 import { DEF_AYUDA } from './reglas.ts';
 import type { EstadoLluvia, MensajeMovil, MensajeTele } from './tipos.ts';
@@ -13,14 +14,14 @@ export function montarMandoLluvia(enviar: (m: MensajeMovil) => void) {
   const boton = $('btnAyuda') as HTMLButtonElement;
 
   function pintar(e: EstadoLluvia) {
-    $('lluviaRotulo').innerHTML = `${rol === 'protagonista' ? '⭐ Protagonista' : '🤝 Ayudante'}<small>Pedido: ${e.pedido}</small>`;
+    $('lluviaRotulo').innerHTML = `${rol === 'protagonista' ? `${iconoRol('protagonista')} Protagonista` : `${iconoRol('ayudante')} Ayudante`}<small>Pedido: ${e.pedido}</small>`;
     $('lluviaPuntos').textContent = `${e.puntos} / ${e.meta} pt · ${Math.floor(e.tiempo / 60)}:${String(e.tiempo % 60).padStart(2, '0')}`;
     $('lluviaMaria').hidden = rol !== 'protagonista';
     $('lluviaAyuda').hidden = rol !== 'ayudante';
     if (rol === 'ayudante') {
       if (!e.ayuda) return;
       const a = DEF_AYUDA[e.ayuda];
-      $('ayudaEmoji').textContent = a.emoji;
+      $('ayudaEmoji').innerHTML = icono(`assets/lluvia/icono-${e.ayuda}.webp`, a.emoji);
       $('ayudaNombre').textContent = a.nombre;
       $('ayudaTexto').textContent = a.texto;
       // La cuenta atrás se lleva en el móvil a partir de lo que dice la tele.

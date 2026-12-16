@@ -291,10 +291,12 @@ function objeto(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, resu
   if (dibujoFijo(ctx, o.enSuelo)) return;
   const base = p.aPantalla(o.x, o.z), e = p.escala(o.x, o.z);
   const ancho = o.ancho * e, y = base.y - (o.elevacion ?? 0) * e;
-  const img = imagen(o.imagen?.src);
-  if (img && o.imagen) {
+  // El dibujo ya resuelto se pide desde el principio, para que no tarde en aparecer.
+  const abierto = imagen(o.imagen?.resuelto?.src), cambia = resuelto && !!abierto;
+  const def = cambia ? o.imagen?.resuelto : o.imagen, img = cambia ? abierto : imagen(def?.src);
+  if (img && def) {
     if (!o.elevacion) sombraSuelo(ctx, base.x, base.y, ancho * 0.55, ancho * 0.12);
-    const w = o.imagen.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
+    const w = def.ancho * e, h = (w * img.naturalHeight) / img.naturalWidth;
     ctx.drawImage(img, base.x - w / 2, y - h, w, h);
     if (resuelto) marcaResuelto(ctx, base.x + w / 2 - 14, y - h + 14);
     return;
@@ -387,6 +389,15 @@ function hud(ctx: CanvasRenderingContext2D, m: Motor) {
   // Fichas conseguidas, arriba a la izquierda.
   const colores = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
   (Object.keys(colores) as (keyof typeof colores)[]).forEach((c, i) => {
+    const img = imagen(`assets/escape/ficha-${c}.webp`);
+    if (img) {
+      // Sin conseguir, solo se adivina.
+      const h = 88, w = (h * img.naturalWidth) / img.naturalHeight;
+      ctx.globalAlpha = m.fichas.has(c) ? 1 : 0.28;
+      ctx.drawImage(img, 60 + i * 70 - w / 2, 20, w, h);
+      ctx.globalAlpha = 1;
+      return;
+    }
     ctx.beginPath();
     ctx.arc(60 + i * 70, 60, 26, 0, Math.PI * 2);
     ctx.fillStyle = m.fichas.has(c) ? colores[c] : 'rgba(255,255,255,.12)';
