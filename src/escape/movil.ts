@@ -1,4 +1,5 @@
 import type { Rol } from '../sesion/protocolo.ts';
+import { icono, iconoRol } from '../sesion/iconos.ts';
 import { vibrar } from '../sesion/vibrar.ts';
 import type { AccionPanel } from './acertijos.ts';
 import { htmlOculta, htmlPanel } from './paneles.ts';
@@ -13,7 +14,11 @@ import { COLORES, type AccionMaster, type Color, type Direccion, type EstadoAdmi
 const $ = (id: string) => document.getElementById(id)!;
 const COLOR_FICHA = { roja: '#e63946', azul: '#2a7de1', verde: '#2bb673', amarilla: '#f4c430' } as const;
 const PRUEBA = new URLSearchParams(location.search).has('prueba');
-const ROTULO: Record<Rol, string> = { protagonista: '⭐ Protagonista', ayudante: '🤝 Ayudante', master: '🎩 Máster' };
+const ROTULO: Record<Rol, string> = {
+  protagonista: `${iconoRol('protagonista')} Protagonista`,
+  ayudante: `${iconoRol('ayudante')} Ayudante`,
+  master: `${iconoRol('master')} Máster`,
+};
 const ESTADO = { hecho: '✅ Resuelto', pendiente: '🔓 Pendiente', bloqueado: '🔒 Aún no' } as const;
 
 export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: () => void) {
@@ -24,7 +29,7 @@ export function montarMandoEscape(enviar: (m: MensajeMovil) => void, terminar: (
     document.body.style.setProperty('--sala', color);
     $('rotulo').innerHTML = `${rol ? ROTULO[rol] : ''}<small>${salaNombre}</small>`;
     $('fichas').innerHTML = COLORES.map((c) =>
-      `<span style="--c:${COLOR_FICHA[c]}" class="${fichas.includes(c) ? 'tiene' : ''}"></span>`).join('');
+      `<span class="${fichas.includes(c) ? 'tiene' : ''}">${icono(`assets/escape/ficha-${c}.webp`, c)}</span>`).join('');
     if (sala !== ultimaSala) { ultimaSala = sala; vibrar(60); }
   }
 

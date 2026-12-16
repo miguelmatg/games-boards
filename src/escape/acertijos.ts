@@ -20,10 +20,11 @@ export const COLOR_HEX: Record<Color, string> = { roja: '#e63946', azul: '#2a7de
 
 /**
  * Orden de las casas del parchís del juego, en el sentido de las agujas del reloj desde arriba a la
- * izquierda: el mismo que el cómic (roja, azul, verde, amarilla, como las salas). Se ve en la pared de
- * cada sala y en los paneles que lo usan, así que no hace falta saberse ningún parchís.
+ * izquierda: el del tablero dibujado (assets/escape/tablero.webp) y el parchís español (amarillo,
+ * verde, rojo, azul; enfrente, amarillo con rojo y azul con verde). Se ve en la pared de cada sala
+ * y en los paneles que lo usan, así que no hace falta saberse ningún parchís.
  */
-export const ORDEN_PARCHIS: Color[] = ['roja', 'azul', 'verde', 'amarilla'];
+export const ORDEN_PARCHIS: Color[] = ['amarilla', 'verde', 'roja', 'azul'];
 
 /** Azul: la palabra que forman los libros bien ordenados; dice dónde mirar después. */
 export const PALABRA = 'CUADRO';

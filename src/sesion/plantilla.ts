@@ -1,6 +1,8 @@
 // Pantallas de la tele y del móvil. Es la misma en la página principal y en /1/ a /4/:
 // cada una solo cambia en qué escena empieza.
 
+import { iconoRol } from './iconos.ts';
+
 export const plantilla = /* html */ `
 <!-- En un ordenador que abre una batalla directamente se elige qué es -->
 <div id="elegir" hidden>
@@ -74,9 +76,9 @@ export const plantilla = /* html */ `
   </div>
   <div id="rolElegir" hidden>
     <b id="rolSaludo"></b>
-    <button id="btnProta">⭐ Protagonista<small id="protaNota"></small></button>
-    <button id="btnAyudante">🤝 Ayudante<small>Ayuda a la protagonista a resolver los acertijos</small></button>
-    <button id="btnMaster">🎩 Máster<small id="masterNota">Quien organiza: ve las soluciones, da las pistas y lo controla todo</small></button>
+    <button id="btnProta">${iconoRol('protagonista')} Protagonista<small id="protaNota"></small></button>
+    <button id="btnAyudante">${iconoRol('ayudante')} Ayudante<small>Ayuda a la protagonista a resolver los acertijos</small></button>
+    <button id="btnMaster">${iconoRol('master')} Máster<small id="masterNota">Quien organiza: ve las soluciones, da las pistas y lo controla todo</small></button>
   </div>
   <div id="espera" hidden>
     <div id="esperaRol"></div>
