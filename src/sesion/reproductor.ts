@@ -1,4 +1,4 @@
-// Reproduce las animaciones de la tele, que son vídeos MP4 (H.264 720p). Un Firestick o una tele
+// Reproduce las animaciones de la tele, que son vídeos MP4 (H.264 1080p). Un Firestick o una tele
 // antigua los decodifican por hardware, sin gastar CPU. Se graban con `npm run videos`.
 
 export interface Video {

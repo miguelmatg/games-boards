@@ -5,7 +5,7 @@ import { ajustar, finBatalla, inicioComic, type Animacion } from './procedurales
 // Página de herramientas (herramientas/grabar/): dibuja cada animación fotograma a fotograma y
 // graba su sonido, para que scripts/grabar-videos.mjs haga los MP4 que reproduce la tele.
 
-export const ANCHO = 1280, ALTO = 720;
+export const ANCHO = 1920, ALTO = 1080;
 
 /** Lo que se graba: nombre del vídeo → animación de código o cinemática de cine.js. */
 const PIEZAS: Record<string, () => Animacion | { cine: number }> = {
