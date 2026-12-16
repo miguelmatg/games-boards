@@ -21,6 +21,16 @@ export const plantilla = /* html */ `
         <p class="paso"><b>1.</b> Escanead este QR con el móvil para uniros y elegid quién es la protagonista.</p>
         <p class="paso"><b>2.</b> ⭐ Protagonista: cuando el cómic lo diga, escanea su QR y la tele irá sola a la batalla.</p>
         <p id="avisoHost" class="tenue" hidden>Esta pantalla hace de tele: déjala encendida y con esta página delante.</p>
+        <div id="checks">
+          <b>🎬 ¡Asegúrate de que todo está listo!</b>
+          <ul>
+            <li id="chkCamaras"><span>🎥</span> ¡Cámaras! <small>Pantalla completa</small></li>
+            <li id="chkLuces"><span>💡</span> ¡Luces! <small>Tele conectada</small></li>
+            <li id="chkSonido"><span>🔊</span> ¡Sonido! <small>Pulsa una tecla o haz clic aquí</small></li>
+            <li id="chkAccion"><span>🎬</span> ¡Botón de acción! <small>La protagonista está lista</small></li>
+          </ul>
+          <p id="todoListo" hidden>✅ ¡Todo listo! La protagonista ya puede empezar el cómic.</p>
+        </div>
         <ul id="jugadores"></ul>
         <p id="url" class="tenue"></p>
         <p id="estado" class="tenue">Conectando…</p>
@@ -29,8 +39,16 @@ export const plantilla = /* html */ `
     </div>
   </section>
   <section id="cartel" hidden></section>
+  <section id="lectura" hidden>
+    <div class="libro">📖</div>
+    <h1 id="lecturaTitulo"></h1>
+    <p id="lecturaTexto"></p>
+  </section>
+  <canvas id="cine" hidden></canvas>
+  <canvas id="cineComic" hidden></canvas>
+  <video id="cineVideo" hidden playsinline></video>
   <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><span id="cuantos"></span></aside>
-  <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa</button>
+  <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa y sonido</button>
   <div id="ajustes" hidden></div>
 </div>
 
@@ -51,12 +69,24 @@ export const plantilla = /* html */ `
   <div id="espera" hidden>
     <div id="esperaRol"></div>
     <p id="esperaTexto"></p>
+    <div id="accionesProta" hidden>
+      <button id="btnEmpezarComic">▶ Empezar el cómic</button>
+      <button id="btnEscanear">📷 Escanear QR del cómic</button>
+      <button id="btnSaltar">⏭ Saltar animación</button>
+      <button id="btnTerminar">✔ Terminar batalla (prueba)</button>
+    </div>
     <div id="elegirBatalla" hidden>
       <p class="tenue">O elige a mano a dónde va la tele:</p>
       <button data-b="0">🏠</button><button data-b="1">1</button><button data-b="2">2</button><button data-b="3">3</button><button data-b="4">4</button>
     </div>
     <button id="cambiarRol" class="enlace">Cambiar de rol</button>
     <button id="cambiarNombre" class="enlace">Cambiar de nombre</button>
+  </div>
+  <div id="escaner" hidden>
+    <video id="escanerVideo" playsinline muted></video>
+    <div class="marco"></div>
+    <p id="escanerTexto">Apunta al QR del cómic</p>
+    <button id="btnCerrarEscaner">✕ Cerrar</button>
   </div>
   <div id="mandoEscape" hidden>
     <header><div id="rotulo">…</div><div id="fichas"></div></header>

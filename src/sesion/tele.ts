@@ -2,10 +2,13 @@ import { Peer, type DataConnection } from 'peerjs';
 import QRCode from 'qrcode';
 import { findBattle } from '../battles.ts';
 import { crearEscapeTele } from '../escape/tele.ts';
-import { esEscena, opcionesPeer, SALA_TELE, type Escena, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { Reproductor } from './animaciones.ts';
+import { CINEMATICS, playSound, preload, unlockAudio } from './cine.js';
+import { animacionInicio, batallas } from './batallas.ts';
+import { esEscena, opcionesPeer, SALA_TELE, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // La tele: se abre una vez y no se recarga. Crea la sesión, muestra la pantalla de inicio con
-// el QR para unirse y cambia de batalla cuando María escanea un QR del cómic.
+// el QR para unirse, las animaciones, y cambia de batalla cuando la protagonista escanea un QR.
 
 export interface JugadorTele {
   id: string;
@@ -21,6 +24,8 @@ export interface Sesion {
   jugadores(): JugadorTele[];
   enviar(j: JugadorTele, m: unknown): void;
   aTodos(m: unknown): void;
+  /** La batalla ha terminado: la tele pasa a la animación de fin. */
+  terminar(): void;
 }
 
 /** Una batalla en la tele. */
@@ -46,11 +51,15 @@ export function iniciarTele(inicial: Escena) {
     jugadores: () => [...jugadores.values()],
     enviar: (j, m) => enviarTele(j, { t: 'juego', m }),
     aTodos: (m) => jugadores.forEach((j) => enviarTele(j, { t: 'juego', m })),
+    terminar: () => terminar(),
   };
   const juegos: Partial<Record<Escena, JuegoTele>> = {
-    1: crearEscapeTele(sesion, { textoFinal: `Seguid leyendo en la página ${findBattle(1)?.continuePage}.` }),
+    1: crearEscapeTele(sesion),
   };
-  let escena: Escena | undefined;
+  let escena: Escena = 0, fase: Fase = 'menu';
+  // Si la tele se abre directamente en una batalla, no se repite el inicio del cómic.
+  let inicioVisto = inicial !== 0;
+  const cine = new Reproductor($('cine') as HTMLCanvasElement, $('cineVideo') as HTMLVideoElement, $('cineComic') as HTMLCanvasElement);
 
   // ---- QR para unirse: siempre la dirección principal con ?jugar ----
   const url = `${location.origin}${import.meta.env.BASE_URL}?jugar`;
@@ -65,7 +74,8 @@ export function iniciarTele(inicial: Escena) {
   // ---- Sala PeerJS con nombre fijo ----
   const crearSala = () => {
     const peer = new Peer(SALA_TELE, opcionesPeer());
-    peer.on('open', () => ($('estado').textContent = 'Lista para jugar ✅'));
+    peer.on('open', () => { $('estado').textContent = 'Lista para jugar ✅'; marcar('chkLuces', true); });
+    peer.on('disconnected', () => marcar('chkLuces', false));
     peer.on('disconnected', () => !peer.destroyed && peer.reconnect());
     peer.on('error', (e) => {
       if (e.type === 'unavailable-id') {
@@ -118,8 +128,8 @@ export function iniciarTele(inicial: Escena) {
     if (esEscena(m.quiere) && m.quiere !== 0) j.quiere = m.quiere;
     enviarTele(j, { t: 'rol', r: j.rol });
     enviarTele(j, { t: 'protagonista', n: protagonista()?.nombre ?? null });
-    enviarTele(j, { t: 'escena', b: escena ?? 0 });
-    if (escena !== undefined) juegos[escena]?.alUnirse(j);
+    enviarTele(j, { t: 'escena', b: escena, f: fase });
+    if (fase === 'juego') juegos[escena]?.alUnirse(j);
     if (j.rol) alElegir(j);
     pintarJugadores();
     return j;
@@ -150,6 +160,7 @@ export function iniciarTele(inicial: Escena) {
   const avisarProtagonista = () => {
     const n = protagonista()?.nombre ?? null;
     for (const x of jugadores.values()) enviarTele(x, { t: 'protagonista', n });
+    if (fase === 'lectura') pintarLectura();
   };
 
   function salir(j: JugadorTele) {
@@ -161,30 +172,78 @@ export function iniciarTele(inicial: Escena) {
 
   function recibir(j: JugadorTele, m: MsgMovil) {
     if (m.t === 'elegir' && (m.r === 'protagonista' || m.r === 'ayudante')) elegir(j, m.r);
-    if (m.t === 'ir' && j.rol === 'protagonista' && esEscena(m.b)) irA(m.b);
-    if (m.t === 'juego' && escena !== undefined) juegos[escena]?.recibir(j, m.m);
+    if (j.rol === 'protagonista') {
+      if (m.t === 'ir' && esEscena(m.b)) irA(m.b);
+      if (m.t === 'empezar' && (fase === 'menu' || fase === 'lectura')) empezar();
+      if (m.t === 'saltar') cine.saltar();
+      if (m.t === 'terminar' && !juegos[escena]) terminar();
+    }
+    if (m.t === 'juego' && fase === 'juego') juegos[escena]?.recibir(j, m.m);
   }
 
-  /** Cambia de escena en la tele y en todos los móviles, sin recargar. */
-  function irA(b: Escena) {
-    if (b === escena) return;
-    if (escena !== undefined) juegos[escena]?.salir();
+  // ---- Escenas y fases ----
+  // menu → inicio (animación) → lectura → presentacion (animación) → juego → final (animación)
+  // → lectura → presentacion de la siguiente batalla…
+
+  /** Cambia de fase en la tele y en todos los móviles, sin recargar. */
+  function ponerFase(b: Escena, f: Fase) {
+    if (fase === 'juego' && (b !== escena || f !== 'juego')) juegos[escena]?.salir();
+    const entra = f === 'juego' && !(fase === 'juego' && b === escena);
     escena = b;
-    const juego = juegos[b];
-    $('inicio').hidden = b !== 0;
+    fase = f;
+    const juego = f === 'juego' ? juegos[b] : undefined;
+    $('inicio').hidden = f !== 'menu';
     $('lienzo').hidden = !juego;
-    $('esquina').hidden = b === 0;
-    $('cartel').hidden = b === 0 || !!juego;
-    if (b !== 0 && !juego) {
-      const batalla = findBattle(b);
+    $('cartel').hidden = !(f === 'juego' && !juego);
+    $('lectura').hidden = f !== 'lectura';
+    $('esquina').hidden = f === 'menu';
+    if (f === 'juego' && !juego)
       $('cartel').innerHTML = `<div class="dado">${b}</div><h1>Batalla ${b}</h1><p>Llega pronto.</p>` +
-        (batalla ? `<p class="tenue">Seguid leyendo en la página ${batalla.continuePage}</p>` : '');
-    }
-    juego?.entrar();
+        '<p class="tenue">La protagonista puede darla por terminada desde su móvil.</p>';
+    if (f === 'lectura') pintarLectura();
+    // Precarga la cinemática de la siguiente batalla mientras se lee.
+    if (f === 'lectura' || f === 'menu') { const sig = CINEMATICS[f === 'menu' ? 0 : escena]; if (sig) preload(sig).catch(() => {}); }
+    if (entra) juego?.entrar();
     for (const j of jugadores.values()) {
-      enviarTele(j, { t: 'escena', b });
-      juego?.alUnirse(j);
+      enviarTele(j, { t: 'escena', b, f });
+      if (entra) juego?.alUnirse(j);
     }
+  }
+
+  function pintarLectura() {
+    const pagina = escena ? findBattle(escena)?.continuePage : undefined;
+    $('lecturaTitulo').textContent = pagina ? `Seguid leyendo en la página ${pagina}` : '¡Abrid el cómic y empezad a leer!';
+    const quien = protagonista()?.nombre ?? 'Protagonista';
+    $('lecturaTexto').textContent = `⭐ ${quien}: cuando lleguéis a un QR, escanéalo con el botón 📷 de tu móvil.`;
+  }
+
+  /** La protagonista ha escaneado el QR de una batalla (o la ha elegido a mano). */
+  function irA(b: Escena) {
+    if (b === 0) { cine.parar(); return ponerFase(0, 'menu'); }
+    if (b === escena && (fase === 'juego' || fase === 'presentacion')) return;
+    // Si aún no se ha visto el inicio del cómic, va primero.
+    if (!inicioVisto) return empezar(b);
+    ponerFase(b, 'presentacion');
+    cine.reproducir(batallas[b].presentacion(), () => ponerFase(b, 'juego'));
+  }
+
+  /** Animación de inicio del cómic. */
+  function empezar(despues?: Escena) {
+    if (fase === 'inicio') return;
+    ponerFase(0, 'inicio');
+    cine.reproducir(animacionInicio(), () => {
+      inicioVisto = true;
+      if (despues) irA(despues);
+      else ponerFase(0, 'lectura');
+    });
+  }
+
+  /** La batalla actual ha terminado: animación de fin y a seguir leyendo. */
+  function terminar() {
+    if (fase !== 'juego' || escena === 0) return;
+    const b = escena;
+    ponerFase(b, 'final');
+    cine.reproducir(batallas[b].fin(), () => ponerFase(b, 'lectura'));
   }
 
   function pintarJugadores() {
@@ -193,6 +252,20 @@ export function iniciarTele(inicial: Escena) {
       lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
       '<li class="tenue">Nadie conectado aún</li>';
     $('cuantos').textContent = lista.length === 1 ? '1 jugador' : `${lista.length} jugadores`;
+    marcar('chkAccion', !!protagonista());
+  }
+
+  // ---- Checks antes de empezar: cámaras, luces, sonido y acción ----
+  let sonidoListo = false;
+  const sonidos: Record<string, string> = { chkCamaras: 'whoosh', chkLuces: 'sparkle', chkSonido: 'dice', chkAccion: 'boing' };
+  function marcar(id: string, ok: boolean) {
+    const li = $(id);
+    if (li.classList.contains('ok') === ok) return;
+    li.classList.toggle('ok', ok);
+    li.classList.toggle('nuevo', ok);
+    const todos = ['chkCamaras', 'chkLuces', 'chkSonido', 'chkAccion'].every((x) => $(x).classList.contains('ok'));
+    $('todoListo').hidden = !todos;
+    if (ok && sonidoListo) playSound(todos ? 'fanfare' : sonidos[id]);
   }
 
   // ---- Que la pantalla no se apague (sobre todo si la tele es un móvil o una tablet) ----
@@ -207,11 +280,16 @@ export function iniciarTele(inicial: Escena) {
   // Los navegadores solo dejan entrar en pantalla completa tras pulsar algo, así que la primera
   // tecla o clic en la tele la activa. El ratón se esconde si no se mueve.
   const pantallaCompleta = () => {
+    unlockAudio(); // el sonido de las cinemáticas también necesita un primer toque
+    if (!sonidoListo) { sonidoListo = true; marcar('chkSonido', true); }
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
   };
   addEventListener('pointerdown', pantallaCompleta);
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') pantallaCompleta(); });
-  document.addEventListener('fullscreenchange', () => ($('btnPantalla').hidden = !!document.fullscreenElement));
+  document.addEventListener('fullscreenchange', () => {
+    $('btnPantalla').hidden = !!document.fullscreenElement;
+    marcar('chkCamaras', !!document.fullscreenElement);
+  });
   let reposo: ReturnType<typeof setTimeout> | undefined;
   addEventListener('pointermove', () => {
     document.body.classList.remove('sin-cursor');
@@ -219,14 +297,19 @@ export function iniciarTele(inicial: Escena) {
     reposo = setTimeout(() => document.body.classList.add('sin-cursor'), 2500);
   });
 
+  // Saltar la animación desde la tele (espacio o Intro).
+  addEventListener('keydown', (e) => { if (cine.activa && (e.key === ' ' || e.key === 'Enter')) cine.saltar(); });
+
   pintarJugadores();
-  irA(inicial);
+  ponerFase(0, 'menu');
+  if (inicial) irA(inicial);
 
   let antes = performance.now();
   const bucle = (ahora: number) => {
     const dt = Math.min(0.05, (ahora - antes) / 1000);
     antes = ahora;
-    if (escena !== undefined) juegos[escena]?.frame(dt);
+    cine.frame(dt);
+    if (fase === 'juego') juegos[escena]?.frame(dt);
     requestAnimationFrame(bucle);
   };
   requestAnimationFrame(bucle);
