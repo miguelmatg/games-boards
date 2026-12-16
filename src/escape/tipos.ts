@@ -136,9 +136,13 @@ export interface Cuerpo {
 
 // ---- Mensajes del escape room entre la tele y los móviles (van dentro de la sesión) ----
 
+export const DIRECCIONES: Direccion[] = ['arriba', 'abajo', 'izquierda', 'derecha'];
+
 export type MensajeMovil =
   | { t: 'mover'; x: number; y: number }
   | { t: 'usar' }
+  /** Un paso de la cruceta, en el agua de la habitación verde. */
+  | { t: 'paso'; d: Direccion }
   | { t: 'resolver' }
   /** La protagonista toca el panel del acertijo abierto. */
   | { t: 'panel'; ac: AccionPanel }
@@ -169,6 +173,8 @@ export interface EstadoMovil {
    */
   resoluble?: boolean;
   mensaje: string;
+  /** María está en el agua: el mando cambia el joystick por la cruceta. */
+  cruceta?: boolean;
   /** Acertijo abierto en el móvil de la protagonista (la tele también lo enseña). */
   abierto?: { id: string; nombre: string; panel: Panel; resuelto: boolean; secuencia?: number[] };
   /** Pista general de la tele, si llevan un rato sin avanzar. */

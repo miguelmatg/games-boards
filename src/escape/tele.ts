@@ -5,7 +5,7 @@ import { dibujar } from './dibujo.ts';
 import { htmlPanel } from './paneles.ts';
 import { Motor } from './motor.ts';
 import { seguimientoLucas } from './personajes.ts';
-import { COLORES, type AccionMaster, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { COLORES, DIRECCIONES, type AccionMaster, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 type Ocultos = NonNullable<EstadoMovil['ocultos']>;
 
@@ -59,6 +59,9 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
     if (k === 'd' && e.shiftKey) depurar = !depurar;
     if (k === 't') $('ajustes').hidden = !$('ajustes').hidden;
     if (['1', '2', '3', '4'].includes(k)) m.saltarA(COLORES[Number(k) - 1]);
+    // En el agua, las flechas dan pasos de casilla en casilla, como la cruceta del móvil.
+    const flecha = ({ arrowup: 'arriba', arrowdown: 'abajo', arrowleft: 'izquierda', arrowright: 'derecha' } as const)[k as 'arrowup'];
+    if (flecha && m.enAgua) m.paso(flecha);
   });
   addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
   addEventListener('blur', () => teclas.clear());
@@ -151,6 +154,7 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       if (j.rol !== 'protagonista') return;
       if (msg.t === 'mover') m.entrada = { x: limitar(msg.x), y: limitar(msg.y) };
       if (msg.t === 'usar') m.usar();
+      if (msg.t === 'paso' && DIRECCIONES.includes(msg.d)) m.paso(msg.d);
       if (msg.t === 'resolver') m.resolver();
       if (msg.t === 'panel' && msg.ac && typeof msg.ac === 'object') m.accion(msg.ac);
       if (msg.t === 'cerrar') m.cerrar();
