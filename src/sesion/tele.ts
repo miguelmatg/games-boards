@@ -142,12 +142,12 @@ export function iniciarTele(inicial: Escena) {
       jugadores.set(id, j);
       // Vuelve con el rol que tenía o el que eligió la última vez, si sigue libre.
       const r = recordados.get(id) ?? (esRol(m.r) ? m.r : null);
-      if (r && (r !== 'protagonista' || !protagonista())) j.rol = r;
+      if (r && libre(r)) j.rol = r;
     }
     j.visto = Date.now();
     if (esEscena(m.quiere) && m.quiere !== 0) j.quiere = m.quiere;
     enviarTele(j, { t: 'rol', r: j.rol });
-    enviarTele(j, { t: 'protagonista', n: protagonista()?.nombre ?? null });
+    enviarTele(j, { t: 'protagonista', n: protagonista()?.nombre ?? null, master: elMaster()?.nombre ?? null });
     enviarTele(j, { t: 'escena', b: escena, f: fase });
     if (fase === 'juego') juegos[escena]?.alUnirse(j);
     if (j.rol) alElegir(j);
@@ -156,11 +156,16 @@ export function iniciarTele(inicial: Escena) {
   }
 
   const protagonista = () => [...jugadores.values()].find((x) => x.rol === 'protagonista');
+  const elMaster = () => [...jugadores.values()].find((x) => x.rol === 'master');
+  /** Protagonista y máster solo hay uno de cada; ayudantes, los que quieran. */
+  const libre = (r: Rol, j?: JugadorTele) => {
+    const otro = r === 'protagonista' ? protagonista() : r === 'master' ? elMaster() : undefined;
+    return !otro || otro === j;
+  };
 
-  /** Cambia el rol de un jugador. Solo puede haber una protagonista. */
+  /** Cambia el rol de un jugador. Solo puede haber una protagonista y un máster. */
   function elegir(j: JugadorTele, r: Rol) {
-    const otra = protagonista();
-    if (r === 'protagonista' && otra && otra !== j) {
+    if (!libre(r, j)) {
       enviarTele(j, { t: 'rol', r: j.rol }); // ocupado: se queda como estaba
       return;
     }
@@ -178,8 +183,8 @@ export function iniciarTele(inicial: Escena) {
   }
 
   const avisarProtagonista = () => {
-    const n = protagonista()?.nombre ?? null;
-    for (const x of jugadores.values()) enviarTele(x, { t: 'protagonista', n });
+    const n = protagonista()?.nombre ?? null, master = elMaster()?.nombre ?? null;
+    for (const x of jugadores.values()) enviarTele(x, { t: 'protagonista', n, master });
     if (fase === 'lectura') pintarLectura();
   };
 

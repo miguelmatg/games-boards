@@ -67,7 +67,7 @@ export const plantilla = /* html */ `
     <b id="rolSaludo"></b>
     <button id="btnProta">⭐ Protagonista<small id="protaNota"></small></button>
     <button id="btnAyudante">🤝 Ayudante<small>Ayuda a la protagonista a resolver los acertijos</small></button>
-    <button id="btnMaster" hidden>🎩 Máster<small>Ve las soluciones, da las pistas y lo controla todo</small></button>
+    <button id="btnMaster">🎩 Máster<small id="masterNota">Quien organiza: ve las soluciones, da las pistas y lo controla todo</small></button>
   </div>
   <div id="espera" hidden>
     <div id="esperaRol"></div>

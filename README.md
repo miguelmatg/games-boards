@@ -109,7 +109,7 @@ El móvil de la protagonista va en vertical: arrastrando el dedo sale un joystic
 y un toque en cualquier parte usa lo que tenga delante. Al acercarse, nada brilla ni dice su
 nombre: hay que ir tocando las cosas para descubrir qué son. Los personajes tampoco llevan nombre.
 
-**Máster.** Quien abre `?jugar&master` una vez en su móvil ve el botón «🎩 Máster». El máster ve
+**Máster.** Es un rol más al unirse («🎩 Máster»), y solo puede haber uno. El máster ve
 cada acertijo con su solución y sus pistas (de suave a clara) y decide cuándo darlas: en la tele,
 en el móvil de un jugador o en el de todos los ayudantes. También puede escribir mensajes, dar un
 acertijo por resuelto, cambiar de habitación, reiniciar la partida y terminar la batalla.
