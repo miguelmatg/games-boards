@@ -210,6 +210,14 @@ quién mueven las flechas cuando no hay ayudantes; R empieza el nivel otra vez.
 - Los niveles y la física están en `src/juntos/niveles.ts`; el aspecto de los muñecos, también.
   Abajo a la derecha de la tele va el QR para unirse: ahí no se pone nada importante.
 
+## Batalla 4 · Contra el Máster
+
+Clicker individual: cada jugador pelea con su propio Máster en su móvil (toca el sombrero 🎩), en 10
+fases cada vez más duras. Entre fases elige 1 de 3 cartas con bonos que se acumulan; la primera oferta
+trae el auto-ataque, y hay cartas de daño, velocidad, crítico y sangrado. La tele muestra el Máster
+de cada jugador y la batalla acaba cuando todos han ganado la fase 10. Reglas, escalado y cartas:
+[`src/clicker/DISENO.md`](src/clicker/DISENO.md); números en `src/clicker/reglas.ts`.
+
 ## Desarrollo
 
 Requiere Node 26 (`.nvmrc`).
