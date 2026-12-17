@@ -5,6 +5,7 @@ import { crearEscapeTele } from '../escape/tele.ts';
 import { crearLluviaTele } from '../lluvia/tele.ts';
 import { montarPanelAjustes } from './ajustes.ts';
 import { batallas, videoInicio } from './batallas.ts';
+import { reglasJuego } from './reglas.ts';
 import { Reproductor } from './reproductor.ts';
 import {
   activarSonido, ajustesSonido, cambiarAjustes, limpiarAjustes, musica, pitido, precargarMusica, siCambiaLeyendo,
@@ -70,6 +71,8 @@ export function iniciarTele(inicial: Escena) {
   // Si la tele se abre directamente en una batalla, no se repite el inicio del cómic.
   let inicioVisto = inicial !== 0;
   const cine = new Reproductor($('cineVideo') as HTMLVideoElement);
+  /** Pantalla de reglas: quién ha pulsado ya «Jugar» en su móvil (por id). */
+  const listos = new Set<string>();
 
   // ---- Código de sala: se guarda para que, si la tele se recarga, los móviles vuelvan solos ----
   let codigo = limpiarCodigo(leer('salaTele')) || nuevoCodigo();
@@ -156,6 +159,7 @@ export function iniciarTele(inicial: Escena) {
     enviarTele(j, { t: 'sonido', a: ajustesSonido() });
     if (fase === 'juego') juegos[escena]?.alUnirse(j);
     if (j.rol) alElegir(j);
+    if (fase === 'reglas') avisarListos();
     pintarJugadores();
     return j;
   }
@@ -213,6 +217,8 @@ export function iniciarTele(inicial: Escena) {
 
   function recibir(j: JugadorTele, m: MsgMovil) {
     if (m.t === 'elegir' && esRol(m.r)) elegir(j, m.r);
+    if (m.t === 'listo' && fase === 'reglas' && j.rol) { listos.add(j.id); pintarReglas(); }
+    if (m.t === 'jugarYa' && fase === 'reglas' && j.rol === 'master') jugar();
     // La protagonista y el máster llevan la tele. El máster puede terminar cualquier batalla.
     if (j.rol === 'protagonista' || j.rol === 'master') {
       if (m.t === 'ir' && esEscena(m.b)) irA(m.b);
@@ -239,12 +245,14 @@ export function iniciarTele(inicial: Escena) {
     $('lienzo').hidden = !juego;
     $('cartel').hidden = !(f === 'juego' && !juego);
     $('lectura').hidden = f !== 'lectura';
+    $('reglas').hidden = f !== 'reglas';
     $('esquina').hidden = f === 'menu';
     panelAjustes.menu(f !== 'menu');
     if (f === 'juego' && !juego)
       $('cartel').innerHTML = `<div class="dado">${b}</div><h1>Batalla ${b}</h1><p>Llega pronto.</p>` +
         '<p class="tenue">La protagonista puede darla por terminada desde su móvil.</p>';
     if (f === 'lectura') pintarLectura();
+    if (f === 'reglas') { listos.clear(); montarReglas(); }
     // Precarga la cinemática de la siguiente batalla mientras se lee.
     if (f === 'menu') cine.precargar(videoInicio);
     if (f === 'lectura' && escena < 4) cine.precargar(batallas[(escena + 1) as 1 | 2 | 3 | 4].presentacion);
@@ -255,6 +263,50 @@ export function iniciarTele(inicial: Escena) {
       enviarTele(j, { t: 'escena', b, f });
       if (entra) juego?.alUnirse(j);
     }
+    if (f === 'reglas') pintarReglas();
+  }
+
+  // ---- Reglas: antes de cada juego, qué hace la protagonista y qué hacen los ayudantes ----
+  // Se empieza cuando todos los que tienen rol pulsan «Jugar» en su móvil (o el máster no espera).
+
+  /** Lo fijo de la pantalla de reglas: el texto de esta batalla. */
+  function montarReglas() {
+    const r = reglasJuego[escena as 1 | 2 | 3 | 4];
+    if (!r) return;
+    const lista = (xs: string[]) => xs.map((x) => `<li>${x}</li>`).join('');
+    $('reglasTitulo').textContent = r.titulo;
+    $('reglasProta').innerHTML = lista(r.protagonista);
+    $('reglasAyuda').innerHTML = lista(r.ayudantes);
+  }
+
+  /** Quién juega, quién está listo y el botón «Jugar (n/n)». Si ya están todos, empieza. */
+  function pintarReglas() {
+    if (fase !== 'reglas') return;
+    const conRol = [...jugadores.values()].filter((j) => j.rol);
+    for (const id of listos) if (!conRol.some((j) => j.id === id)) listos.delete(id);
+    const chip = (j: JugadorTele) =>
+      `<span class="${listos.has(j.id) ? 'listo' : ''}">${escapar(j.nombre)}${listos.has(j.id) ? ' ✅' : ' ⏳'}</span>`;
+    const prota = conRol.filter((j) => j.rol === 'protagonista'), ayuda = conRol.filter((j) => j.rol === 'ayudante');
+    const master = conRol.filter((j) => j.rol === 'master');
+    $('reglasQuien').innerHTML =
+      `<div><b>⭐ Protagonista</b>${prota.map(chip).join('') || '<span class="tenue">Nadie aún</span>'}</div>` +
+      `<div><b>🤝 Ayudantes</b>${ayuda.map(chip).join('') || '<span class="tenue">Ninguno: juega sola</span>'}</div>` +
+      (master.length ? `<div><b>🎩 Máster</b>${master.map(chip).join('')}</div>` : '');
+    const r = reglasJuego[escena as 1 | 2 | 3 | 4];
+    $('reglasNotas').innerHTML = r ? `<span>☝️ ${r.sola}</span>` + (master.length ? `<span>🎩 ${r.master}</span>` : '') : '';
+    $('reglasJugar').textContent = `▶ Jugar (${listos.size}/${conRol.length})`;
+    avisarListos();
+    if (conRol.length && listos.size >= conRol.length) jugar();
+  }
+
+  const avisarListos = () => {
+    const total = [...jugadores.values()].filter((j) => j.rol).length;
+    for (const j of jugadores.values()) enviarTele(j, { t: 'listos', n: listos.size, total, yo: listos.has(j.id) });
+  };
+
+  /** De las reglas al juego. */
+  function jugar() {
+    if (fase === 'reglas') ponerFase(escena, 'juego');
   }
 
   /**
@@ -262,7 +314,7 @@ export function iniciarTele(inicial: Escena) {
    * del menú en la pantalla de inicio y, si está puesto, mientras se lee. En las animaciones, nada.
    */
   function ponerMusica() {
-    const pista: Pista = fase === 'juego' && escena ? `b${escena}`
+    const pista: Pista = (fase === 'juego' || fase === 'reglas') && escena ? `b${escena}`
       : fase === 'menu' || (fase === 'lectura' && ajustesSonido().leyendo) ? 'menu' : '';
     musica(pista);
   }
@@ -277,11 +329,12 @@ export function iniciarTele(inicial: Escena) {
   /** La protagonista ha escaneado el QR de una batalla (o la ha elegido a mano). */
   function irA(b: Escena) {
     if (b === 0) { cine.parar(); return ponerFase(0, 'menu'); }
-    if (b === escena && (fase === 'juego' || fase === 'presentacion')) return;
+    if (b === escena && (fase === 'juego' || fase === 'presentacion' || fase === 'reglas')) return;
     // Si aún no se ha visto el inicio del cómic, va primero.
     if (!inicioVisto) return empezar(b);
     ponerFase(b, 'presentacion');
-    cine.reproducir(batallas[b].presentacion, () => ponerFase(b, 'juego'));
+    // Si la batalla tiene juego, antes de empezar se explican sus reglas.
+    cine.reproducir(batallas[b].presentacion, () => ponerFase(b, juegos[b] && reglasJuego[b] ? 'reglas' : 'juego'));
   }
 
   /** Animación de inicio del cómic. */
@@ -310,6 +363,7 @@ export function iniciarTele(inicial: Escena) {
       '<li class="tenue">Nadie conectado aún</li>';
     $('cuantos').textContent = lista.length === 1 ? '1 jugador' : `${lista.length} jugadores`;
     marcar('chkAccion', !!protagonista());
+    pintarReglas();
   }
 
   // ---- Checks antes de empezar: cámaras, luces, sonido y acción ----
@@ -355,7 +409,11 @@ export function iniciarTele(inicial: Escena) {
   });
 
   // Saltar la animación desde la tele (espacio o Intro).
-  addEventListener('keydown', (e) => { if (cine.activa && (e.key === ' ' || e.key === 'Enter')) cine.saltar(); });
+  // En las reglas, Intro en la tele empieza el juego sin esperar a los móviles.
+  addEventListener('keydown', (e) => {
+    if (cine.activa && (e.key === ' ' || e.key === 'Enter')) cine.saltar();
+    else if (fase === 'reglas' && e.key === 'Enter') jugar();
+  });
 
   // ---- Ajustes de sonido (⚙️ en la tele, o desde el móvil de la protagonista o del máster) ----
   // «Salir al menú principal» deja la batalla a medias para poder ir a otra sin terminarla.

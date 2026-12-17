@@ -46,6 +46,17 @@ export const plantilla = /* html */ `
     <h1 id="lecturaTitulo"></h1>
     <p id="lecturaTexto"></p>
   </section>
+  <section id="reglas" hidden>
+    <h1 id="reglasTitulo"></h1>
+    <div class="cols">
+      <div class="rol prota"><h2>⭐ La protagonista</h2><ul id="reglasProta"></ul></div>
+      <div class="rol ayuda"><h2>🤝 Los ayudantes</h2><ul id="reglasAyuda"></ul></div>
+    </div>
+    <p id="reglasNotas"></p>
+    <div id="reglasQuien"></div>
+    <div id="reglasJugar"></div>
+    <p class="pulsad">Pulsad «Jugar» en vuestro móvil cuando lo tengáis claro</p>
+  </section>
   <video id="cineVideo" hidden playsinline preload="auto"></video>
   <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><b id="codigoEsquina"></b><span id="cuantos"></span></aside>
   <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa y sonido</button>
@@ -83,6 +94,9 @@ export const plantilla = /* html */ `
   <div id="espera" hidden>
     <div id="esperaRol"></div>
     <p id="esperaTexto"></p>
+    <ul id="misReglas" hidden></ul>
+    <button id="btnJugar" hidden>▶ Jugar</button>
+    <button id="btnJugarYa" class="secundario" hidden>⏭ Empezar sin esperar a todos</button>
     <div id="accionesProta" hidden>
       <button id="btnEmpezarComic">▶ Empezar el cómic</button>
       <button id="btnEscanear">📷 Escanear QR del cómic</button>

@@ -383,3 +383,32 @@ body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
 .ordenParchis i { width: 34px; height: 34px; border-radius: 4px; background: var(--c); }
 .ordenParchis b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 30px; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+
+/* ---------- Reglas antes de cada juego (tele y móvil) ---------- */
+#reglas { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.6vh; padding: 3vh 5vw; text-align: center; font-size: clamp(14px, min(1.7vw, 2.8vh), 30px); }
+#reglas h1 { margin: 0; font: 400 2.4em Bangers, Impact, sans-serif; letter-spacing: .02em; color: #ffcf1f;
+  -webkit-text-stroke: .04em #111; text-shadow: .06em .06em 0 #111; }
+#reglas .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2vw; width: 100%; max-width: 1500px; text-align: left; }
+#reglas .rol { padding: .6em 1em; border-radius: .6em; background: rgba(0,0,0,.28); border: 3px solid #ffe66d; }
+#reglas .rol.ayuda { border-color: #7dd3ff; }
+#reglas h2 { margin: 0 0 .3em; font: 400 1.5em Bangers, Impact, sans-serif; letter-spacing: .03em; color: #ffe66d; }
+#reglas .ayuda h2 { color: #7dd3ff; }
+#reglas ul { margin: 0; padding-left: 1.1em; line-height: 1.35; }
+#reglas li { margin: .25em 0; }
+#reglasNotas { margin: 0; display: flex; flex-direction: column; gap: .2em; opacity: .8; font-size: .9em; }
+#reglasQuien { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em 2em; }
+#reglasQuien div { display: flex; flex-wrap: wrap; align-items: center; gap: .35em; }
+#reglasQuien b { margin-right: .2em; }
+#reglasQuien span { background: rgba(255,255,255,.1); padding: .15em .7em; border-radius: 999px; transition: background .3s; }
+#reglasQuien span.listo { background: rgba(125,255,176,.25); }
+#reglasJugar { padding: .35em 1.4em; border-radius: .5em; font-size: 1.6em; font-weight: 900; color: #2a0e5c; background: #ffe66d;
+  box-shadow: 0 .15em 0 #0006; animation: latir 1.6s ease-in-out infinite; }
+#reglas .pulsad { margin: 0; font-size: .8em; opacity: .7; }
+@keyframes latir { 50% { transform: scale(1.05); } }
+#misReglas { margin: 0; padding: 12px 14px 12px 32px; max-width: 360px; text-align: left; font-size: 16px; line-height: 1.4;
+  border-radius: 14px; background: rgba(255,255,255,.08); }
+#misReglas li { margin: 4px 0; }
+#btnJugar { width: 100%; max-width: 360px; padding: 18px; font-size: 21px; color: #2a0e5c; background: #ffe66d; }
+#btnJugar:disabled { opacity: 1; background: #7dffb0; font-size: 18px; }
+#btnJugarYa { width: 100%; max-width: 360px; padding: 12px; font-size: 16px; background: #3a2a7a; color: #fff; }
