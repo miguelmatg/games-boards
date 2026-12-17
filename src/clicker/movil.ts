@@ -3,7 +3,8 @@ import { iconoRol } from '../sesion/iconos.ts';
 import { vibrar } from '../sesion/vibrar.ts';
 import { ECO_MAL, ECO_MS, ECO_REGULAR } from '../juntos/tipos.ts';
 import { Partida } from './juego.ts';
-import { BLOQUEO_CARTAS, carta, FASES, MEJORAS, textoCarta } from './reglas.ts';
+import { formato as num } from './formato.ts';
+import { BLOQUEO_CARTAS, carta, CRIT_X, MEJORAS, textoCarta } from './reglas.ts';
 import { ARTE, HUECO_BARRA, iconoCarta, iconoMejora, rutaArte } from './arte.ts';
 import { DANO_MS, GUARDAR_MS, type MensajeMovil, type MensajeTele, type Mundo } from './tipos.ts';
 
@@ -14,11 +15,12 @@ import { DANO_MS, GUARDAR_MS, type MensajeMovil, type MensajeTele, type Mundo } 
 const $ = (id: string) => document.getElementById(id)!;
 /** Una imagen pequeña dentro del texto (iconos, monedas). */
 const ico = (src: string, clase = 'ico') => `<img class="${clase}" src="${src}" alt="" draggable="false">`;
-const num = (n: number) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('es');
 
 export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: () => RTCPeerConnection | undefined = () => undefined) {
   let rol: Rol | undefined, p = new Partida(), sacudida = 0;
-  let mundo: Mundo = { fase: 1, estado: 'luchando', vida: 1, vidaMax: 1, elegidos: 0, total: 0 };
+  let mundo: Mundo = { fase: 1, estado: 'luchando', barra: 1, elegidos: 0, total: 0 };
+  /** La tienda está abierta (se abre y se cierra con el botón de abajo). */
+  let tiendaAbierta = false;
 
   // ---- Conexión con la tele: un eco cada pocos ms para medir el retraso ----
   let eco = 0, mediana: number | undefined, servidor = false, ruta = 0;
@@ -68,28 +70,44 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
   for (const n of [ARTE.golpe, ARTE.critico, ARTE.trofeo, ARTE.moneda]) new Image().src = rutaArte(n);
   let lleno = '', bloqueo = 0, elegida = '';
   // La tienda se construye una vez y luego solo se actualiza (así un toque no se pierde si se repinta).
-  tienda.innerHTML = MEJORAS.map((m) => `<button data-id="${m.id}"><b>${ico(iconoMejora(m.id), '')}</b><span><strong>${m.nombre}</strong><small></small></span><em></em></button>`).join('');
+  tienda.innerHTML = MEJORAS.map((m) => `<button data-id="${m.id}" hidden><b>${ico(iconoMejora(m.id), '')}</b><span><strong>${m.nombre}</strong><small></small></span><em></em></button>`).join('');
   function pintarTienda() {
+    let nuevas = 0;
     for (const btn of tienda.querySelectorAll<HTMLButtonElement>('button')) {
       const m = MEJORAS.find((x) => x.id === btn.dataset.id)!, n = p.nivel(m.id);
-      const tope = m.max !== undefined && n >= m.max;
+      const sale = p.visible(m.id, mundo.fase), tope = m.max !== undefined && n >= m.max;
+      if (sale && btn.hidden) btn.dataset.nueva = '1';
+      btn.hidden = !sale;
+      if (!sale) continue;
+      if (btn.dataset.nueva) nuevas++;
       btn.querySelector('small')!.textContent = tope ? 'Al máximo' : `Nv. ${n} → ${m.desc(n + 1)}`;
       btn.querySelector('em')!.innerHTML = tope ? '✔' : `${ico(rutaArte(ARTE.moneda))} ${num(p.precio(m.id))}`;
-      btn.disabled = !p.puede(m.id);
+      btn.disabled = !p.puede(m.id, mundo.fase);
     }
+    // El botón de la tienda: avisa si hay algo nuevo que no se ha mirado y si ya se puede comprar algo.
+    const hay = MEJORAS.some((m) => p.visible(m.id, mundo.fase));
+    const abrir = $('clickAbrirTienda');
+    abrir.hidden = !hay || mundo.estado !== 'luchando';
+    abrir.classList.toggle('aviso', !tiendaAbierta && (nuevas > 0 || MEJORAS.some((m) => p.puede(m.id, mundo.fase))));
+    // Mientras no haya dibujo propio (tienda.webp), el icono es un emoji.
+    abrir.innerHTML = tiendaAbierta ? '✕ Cerrar la tienda' : '<span class="carrito">🛒</span> Tienda';
+    tienda.hidden = !tiendaAbierta || !hay || mundo.estado !== 'luchando';
+    $('clickMandoLucha').classList.toggle('conTienda', !tienda.hidden);
   }
 
   function pintar() {
     const quien = rol === 'protagonista' ? `${iconoRol('protagonista')} Protagonista` : `${iconoRol('ayudante')} Ayudante`;
-    $('clickRotulo').innerHTML = `${quien}<small>Fase ${mundo.fase} de ${FASES}</small>`;
-    // Una sola barra de vida, sin números.
-    const f = mundo.vidaMax ? Math.max(0, mundo.vida / mundo.vidaMax) : 1;
+    $('clickRotulo').innerHTML = quien;
+    // Una sola barra de vida para todo el combate, sin números ni fases.
+    const f = Math.max(0, mundo.barra);
     ($('clickVidaRelleno') as HTMLElement).style.width = `${f * 100}%`;
     barra.classList.toggle('baja', f < 0.25);
     $('clickDinero').innerHTML = `${ico(rutaArte(ARTE.monedas))}${num(Math.floor(p.dinero))}`;
-    const chips = [`${ico(iconoMejora('fuerza'))} ${num(p.golpe)}`, p.auto ? `${ico(iconoMejora('auto'))} ${num(p.autoPorSeg)}/s` : '',
-      p.critico ? `${ico(iconoMejora('crit'))} ${Math.round(p.critico * 100)} %` : '',
-      p.mult.vel > 1 ? `${ico(iconoCarta('vel'))} ×${num(p.mult.vel)}` : '', p.mult.dinero > 1 ? `${ico(iconoCarta('dinero'))} ×${num(p.mult.dinero)}` : ''].filter(Boolean);
+    // Lo que vale cada golpe (a mano y automático), cada cuánto golpeas a mano y, si hay, lo del auto-ataque.
+    const chips = [`${ico(iconoMejora('fuerza'))} ${num(p.golpe)}`, `⏱ ${num(1 / p.recargaMano)}/s`,
+      p.auto ? `${ico(iconoMejora('auto'))} ${num(p.autoPorSeg)}/s` : '',
+      p.critico ? `${ico(iconoMejora('crit'))} ${Math.round(p.critico * 100)} % ×${CRIT_X}` : '',
+      p.ganancia > 1 ? `${ico(rutaArte(ARTE.moneda))} ×${num(p.ganancia)}` : ''].filter(Boolean);
     $('clickStats').innerHTML = chips.map((c) => `<span>${c}</span>`).join('');
     $('clickCartasMias').innerHTML = p.cartas.map((id) => {
       const c = carta(id);
@@ -97,7 +115,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     }).join('');
     const eligiendo = mundo.estado === 'cartas', ganada = mundo.estado === 'ganada';
     $('clickLucha').hidden = eligiendo || ganada;
-    tienda.hidden = ganada;
+    $('clickMandoLucha').hidden = eligiendo || ganada;
     $('clickOferta').hidden = !eligiendo;
     $('clickFin').hidden = !ganada;
     pintarTienda();
@@ -108,7 +126,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
   function pintarOferta() {
     const mesa = p.oferta.length > 0, espera = bloqueo > performance.now();
     $('clickOfertaTitulo').textContent = !mesa ? `Carta elegida ✅ Esperando al resto (${mundo.elegidos}/${mundo.total})`
-      : espera ? '¡Fase superada! Las cartas se abren en un momento…' : '¡Fase superada! Elige una carta';
+      : espera ? 'Las cartas se abren en un momento…' : '¡Elige una carta!';
     const caja = $('clickOfertaCartas');
     if (lleno !== p.oferta.join()) {
       lleno = p.oferta.join(); elegida = '';
@@ -162,10 +180,11 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     e.preventDefault();
     if (mundo.estado !== 'luchando') return;
     const r = p.tocar(performance.now());
-    if (!r.dano) return;
-    pendiente += r.dano; golpesPend++; if (r.critico) criticosPend++;
-    golpeado(r.dano, r.critico);
-    vibrar(r.critico ? 25 : 8);
+    // Si aún se está recargando, el toque no hace nada (el anillo del sombrero lo muestra).
+    if (!r) return;
+    pendiente += r.dano; golpesPend += r.golpes; criticosPend += r.criticos;
+    golpeado(r.dano, r.criticos > 0);
+    vibrar(r.criticos ? 25 : 8);
   });
   maestro.addEventListener('contextmenu', (e) => e.preventDefault());
   // Entre fases hay que tocar una carta y confirmarla, y al principio están bloqueadas: así no se
@@ -183,7 +202,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
   });
   tienda.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('button[data-id]');
-    if (btn && p.comprar(btn.dataset.id!)) { vibrar(30); pintar(); guardar(); }
+    if (btn && p.comprar(btn.dataset.id!, mundo.fase)) { vibrar(30); pintar(); guardar(); }
   });
 
   // El tiempo corre solo mientras se ve el mando y se lucha: auto-ataque y sangrado.
@@ -193,9 +212,16 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     antes = ahora;
     if ($('mandoClicker').hidden || mundo.estado !== 'luchando') return;
     const r = p.tick(dt);
-    pendiente += r.dano; golpesPend += r.golpes.length; criticosPend += r.golpes.filter((h) => h.critico).length;
-    for (const h of r.golpes.slice(-2)) golpeado(h.dano, h.critico);
+    if (!r) return;
+    pendiente += r.dano; golpesPend += r.golpes; criticosPend += r.criticos;
+    golpeado(r.dano, r.criticos > 0);
   }, 100);
+  // El anillo de recarga del sombrero: se vacía hasta poder volver a golpear.
+  setInterval(() => {
+    if ($('mandoClicker').hidden) return;
+    maestro.style.setProperty('--recarga', `${Math.round(p.espera(performance.now()) * 360)}deg`);
+  }, 50);
+  $('clickAbrirTienda').addEventListener('click', () => { tiendaAbierta = !tiendaAbierta; vibrar(10); pintar(); });
   // El dinero y la tienda se repintan aunque no se luche (p. ej. el dinero llega por el auto-ataque).
   setInterval(() => { if (!$('mandoClicker').hidden && mundo.estado !== 'ganada') pintar(); }, 250);
 

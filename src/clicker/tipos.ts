@@ -17,10 +17,11 @@ export type MensajeMovil =
 
 /** El Máster compartido, tal y como lo ven los móviles. */
 export interface Mundo {
+  /** Fase interna (los móviles la usan para abrir la tienda; no se enseña). */
   fase: number;
   estado: EstadoMaster;
-  vida: number;
-  vidaMax: number;
+  /** La barra de vida de todo el combate: 1 llena, 0 vacía. */
+  barra: number;
   /** Entre fases: cuántos han elegido ya carta, de cuántos. */
   elegidos: number;
   total: number;
