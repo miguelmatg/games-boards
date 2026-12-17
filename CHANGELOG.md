@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.0](https://github.com/miguelmatg/games-boards/compare/v1.8.0...v1.9.0) (2026-12-17)
+
+
+### Features
+
+* **clicker:** auto-ataque, recarga del golpe, tienda por fases y una barra de vida ([48a7728](https://github.com/miguelmatg/games-boards/commit/48a772852c4bd553bdb3522f5900d489f9e1fc36))
+* **clicker:** auto-ataque, recarga del golpe, tienda por fases y una sola barra de vida ([992f8c6](https://github.com/miguelmatg/games-boards/commit/992f8c692e1eaf6018db07c6bc489fe78d5fd431))
+* **clicker:** dibujo del botón de la tienda en el móvil ([9b751df](https://github.com/miguelmatg/games-boards/commit/9b751df10e998d26b1b4de4c9ced4b71f0f7ec1b))
+* **clicker:** dibujo del botón de la tienda en el móvil ([22202ea](https://github.com/miguelmatg/games-boards/commit/22202eaf8fc49a0d25a2df42fed4e7abd970de14))
+
 ## [1.8.0](https://github.com/miguelmatg/games-boards/compare/v1.7.0...v1.8.0) (2026-12-17)
 
 
