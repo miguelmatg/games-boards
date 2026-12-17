@@ -48,7 +48,7 @@ export class Partida {
       this.autoT += dt * this.autoPorSeg;
       while (this.autoT >= 1) { this.autoT -= 1; const g = this.golpear(); golpes.push(g); dano += g.dano; }
     }
-    if (this.bonos.sangrado) { const d = this.bonos.sangrado * dt; this.dano += d; dano += d; }
+    if (this.bonos.sangrado) { const d = this.bonos.sangrado * this.golpe * dt; this.dano += d; dano += d; }
     return { golpes, dano };
   }
 
