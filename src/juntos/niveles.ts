@@ -2,8 +2,8 @@
 //
 // Los niveles se construyen según cuántos muñecos juegan (de 2 a 6) para que hagan falta todos:
 // la báscula solo abre la reja con todos encima, el fardo solo se mueve si empujan todos, hay un
-// botón por muñeco y el ascensor solo sube con todos encima. La llave siempre está a la altura
-// de dos: María tiene que subirse encima de otro.
+// botón por muñeco y el ascensor solo sube con todos encima. En el nivel 1 la llave está tan alta
+// que hace falta una escalera de todos; en los otros, a la altura de dos.
 //
 // El mundo mide 800 × 450 y la tele lo pinta estirado a 1920 × 1080. Abajo a la derecha
 // (x > 717, y > 340) la tele pone el QR para unirse: ahí no va nada importante.
@@ -36,6 +36,14 @@ export const dadosMaster = { cada: 3.2, azar: 1.4, aviso: 1.1 };
  */
 export const ALTURA_LLAVE = MUNECO.h + 45;
 
+/**
+ * Nivel 1: la llave está tan alta que hace falta una escalera con todos. Cada uno se pone encima
+ * del anterior medio cuerpo más a la derecha, y así se sube de escalón en escalón (de uno a otro
+ * hay un cuerpo, que sí se salta). Con n − 1 de escalera y María saltando arriba se llega (sobran
+ * unos 20 px); con uno menos, no.
+ */
+export const alturaEscalera = (n: number) => (n - 1) * MUNECO.h + 50;
+
 export type Tema = 'parchis' | 'isla' | 'conquista';
 
 /**
@@ -64,18 +72,18 @@ export interface Nivel {
 
 const salidas = (x0: number, n: number) => Array.from({ length: n }, (_, i) => x0 + i * 23);
 
-/** Nivel 1: María se sube encima de otro para coger la llave; la báscula abre la reja con todos encima. */
+/** Nivel 1: una escalera de todos para coger la llave; la báscula abre la reja con todos encima. */
 function parchis(n: number): Nivel {
-  const suelo = 400, reja = 600;
+  const suelo = 400, reja = 600, H = alturaEscalera(n);
   const bloques: Bloque[] = [
     { x: 0, y: suelo, w: ANCHO, h: ALTO - suelo, k: 'suelo' },
-    { x: 250, y: suelo - ALTURA_LLAVE, w: 75, h: 15, k: 'suelo' },
+    { x: 250, y: suelo - H, w: 75, h: 15, k: 'suelo' },
     { x: reja, y: 0, w: 25, h: suelo, k: 'reja' },
   ];
   const w = n * 26 + 14;
   return {
     nombre: 'El tablero del Parchís', tema: 'parchis', bloques, salidas: salidas(20, n), sueloSalida: suelo,
-    llave: { x: 278, y: suelo - ALTURA_LLAVE - 14 }, puerta: { x: 650, y: suelo }, botones: [],
+    llave: { x: 278, y: suelo - H - 14 }, puerta: { x: 650, y: suelo }, botones: [],
     bascula: { x: Math.round(470 - w / 2), y: suelo, w },
   };
 }

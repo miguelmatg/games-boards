@@ -178,12 +178,14 @@ arriba) para saltar.
 
 **Los niveles se hacen para los que sois (de 2 a 6)**, de modo que sin todos no se pasan:
 
-- Nivel 1: una báscula que abre la reja solo con todos encima (vale subirse unos en otros).
+- Nivel 1: la llave está tan alta que hace falta una **escalera de personas** con todos: cada uno
+  se sube encima del anterior medio cuerpo más a la derecha y María sube de escalón en escalón.
+  Luego, una báscula que abre la reja solo con todos encima (vale subirse unos en otros).
 - Nivel 2: un fardo de lana que solo se mueve si empujan todos, y un botón por muñeco que hay que
   pisar a la vez.
 - Nivel 3: un ascensor que solo sube con todos encima, mientras el Máster tira dados que marean (y
   hacen soltar la llave).
-- En los tres, la llave está a la altura de dos: María tiene que subirse encima de alguien. **Solo
+- En los niveles 2 y 3, la llave está a la altura de dos: María tiene que subirse encima de alguien. **Solo
   María coge la llave** y el nivel se acaba cuando han entrado todos por la puerta.
 - Si entra o se va alguien a media partida, el nivel empieza otra vez hecho para los nuevos.
 - **Sin ayudantes** juegan María y Lucas: la protagonista pasa de uno a otro con un botón del móvil.

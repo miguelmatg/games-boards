@@ -437,7 +437,9 @@ export class Motor {
     if (this.abierta) return 'Puerta abierta: entrad todos';
     const lleva = !!this.llave.lleva, torre = 'La llave está alta: que María se suba encima de alguien';
     if (this.nivel.tema === 'parchis') {
-      if (!lleva) return torre;
+      if (!lleva) return this.munecos.length > 2
+        ? 'Haced una escalera con todos, cada uno medio cuerpo más a la derecha, y que María suba a la llave'
+        : torre;
       if (!this.reja) return 'La reja se abre con todos encima de la báscula';
       return 'María, lleva la llave a la puerta';
     }
