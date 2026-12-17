@@ -448,36 +448,72 @@ body:has(#mandoJuntos:not([hidden])) #version { display: none; }
 
 /* ---------- Contra el Máster (batalla 4) ---------- */
 #mandoClicker { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+/* El fondo de tormenta del Máster ocupa toda la pantalla del móvil mientras se juega. */
+body:has(#mandoClicker:not([hidden])) #movil { background: #2a0e5c var(--clicker-fondo) center / cover no-repeat; }
+#mandoClicker .ico { height: 1.25em; width: auto; vertical-align: -.3em; }
 #mandoClicker header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 #clickRotulo { font-weight: 800; font-size: 18px; }
 #clickRotulo small { display: block; font-weight: 400; opacity: .7; font-size: 14px; }
 #clickEco { font-size: 13px; opacity: .8; }
 #clickEco.bien { color: #5ff0a0; } #clickEco.regular { color: #ffe66d; } #clickEco.mal { color: #ff6b6b; }
-#clickVida { position: relative; height: 30px; border-radius: 15px; background: rgba(0,0,0,.45); overflow: hidden; }
+/* La barra: el relleno va en el hueco del marco (barra.webp, con el dado a la izquierda) y el marco encima. */
+#clickVida { position: relative; width: 100%; aspect-ratio: 1728 / 144; flex: none; }
+#clickVida::after { content: ''; position: absolute; inset: 0; background: var(--clicker-barra) center / 100% 100% no-repeat; pointer-events: none; }
+#clickVidaHueco { position: absolute; background: rgba(0,0,0,.6); overflow: hidden; }
 #clickVidaRelleno { height: 100%; background: #5ff0a0; transition: width .1s linear, background .3s; }
 #clickVida.baja #clickVidaRelleno { background: #ff6b6b; }
-#clickVidaTexto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; text-shadow: 0 1px 3px #000; }
+#clickDinero { display: flex; align-items: center; gap: 4px; font: 400 28px Bangers, Impact, sans-serif; color: #ffe66d; letter-spacing: .03em; text-shadow: 0 2px 0 #000; }
+#clickDinero img { height: 38px; }
 #clickLucha { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 0; }
-#clickMaster { position: relative; width: min(78vw, 46vh); aspect-ratio: 1; border-radius: 50%; border: 4px solid rgba(255,255,255,.3);
-  background: radial-gradient(circle at 50% 35%, #6a3fc0, #2a0e5c); box-shadow: 0 10px 0 rgba(0,0,0,.4); font-size: 0;
+#clickMaster { position: relative; width: min(66vw, 34vh); aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0;
+  background: none; box-shadow: none; font-size: 0;
   touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-#clickMaster span { font-size: min(36vw, 22vh); line-height: 1; display: block; transition: transform .08s; }
-#clickMaster.golpe span { transform: scale(.88) rotate(-6deg); }
+#clickMaster > img { width: 100%; height: 100%; display: block; transition: transform .08s; filter: drop-shadow(0 8px 0 rgba(0,0,0,.4)); pointer-events: none; }
+#clickMaster.golpe > img { transform: scale(.9); filter: drop-shadow(0 3px 0 rgba(0,0,0,.4)); }
+#clickNumeros img.estallido { position: absolute; width: 45%; translate: -50% -50%; animation: estallar .35s ease-out forwards; }
+#clickNumeros img.estallido.critico { width: 65%; }
+@keyframes estallar { from { scale: .5; opacity: 1; } to { scale: 1.15; opacity: 0; } }
 #clickNumeros { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 #clickNumeros i { position: absolute; top: 25%; font: 400 34px Bangers, Impact, sans-serif; font-style: normal; color: #ffe66d;
   text-shadow: 0 2px 0 #000, 0 0 6px #000; animation: subir .8s ease-out forwards; }
 #clickNumeros i.critico { color: #ff8fc3; font-size: 44px; }
 @keyframes subir { to { transform: translateY(-90px); opacity: 0; } }
 #clickStats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-weight: 700; font-size: 15px; }
-#clickCartasMias { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font-size: 24px; min-height: 30px; margin-bottom: 14px; }
+#clickStats span { display: inline-flex; align-items: center; gap: 3px; }
+#clickCartasMias { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 30px; margin-bottom: 14px; }
+#clickCartasMias img { width: 30px; height: 30px; display: block; }
+#clickCartasMias .rara { border-radius: 50%; box-shadow: 0 0 0 2px #ffd23f; }
 #clickOferta { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 #clickOferta h2 { margin: 0; font: 400 28px Bangers, Impact, sans-serif; color: #ffe66d; text-align: center; }
-#clickOfertaCartas { display: flex; flex-direction: column; gap: 10px; }
-#clickOfertaCartas button { display: flex; align-items: center; gap: 14px; padding: 14px; text-align: left; border-radius: 16px;
-  background: #fff; color: #2a0e5c; font-size: 15px; line-height: 1.3; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
-#clickOfertaCartas b { font-size: 44px; line-height: 1; }
-#clickOfertaCartas strong { display: block; font-size: 19px; }
-#clickOfertaCartas em { display: block; font-size: 13px; opacity: .7; }
+/* Las cartas, como cartas: el icono en el círculo y lo que multiplican en la caja de abajo. */
+#clickOfertaCartas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }
+#clickOfertaCartas button { position: relative; aspect-ratio: 2 / 3; padding: 0; border: 0; border-radius: 10px; color: #2a0e5c;
+  background: var(--clicker-carta) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 5px 0 rgba(0,0,0,.35));
+  transition: transform .15s; }
+#clickOfertaCartas button.rara { background-image: var(--clicker-rara); }
+#clickOfertaCartas b { position: absolute; left: 49%; top: 34.8%; width: 64%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: #fff8e7; display: flex; align-items: center; justify-content: center; }
+#clickOfertaCartas b img { width: 78%; display: block; }
+#clickOfertaCartas span { position: absolute; left: 10%; right: 10%; top: 68%; bottom: 10%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; font-size: 13px; font-weight: 700; line-height: 1.1; }
+#clickOfertaCartas strong { font: 400 26px Bangers, Impact, sans-serif; }
+#clickOfertaCartas button:disabled { opacity: 1; }
+#clickOfertaCartas button.tapada { background-image: var(--clicker-reverso); }
+#clickOfertaCartas button.tapada > * { visibility: hidden; }
+#clickOfertaCartas button.elegida { transform: translateY(-8px) scale(1.05); filter: drop-shadow(0 0 8px #ffe66d) drop-shadow(0 0 3px #ffe66d); }
+#clickConfirmar { padding: 16px; font-size: 19px; color: #2a0e5c; background: #7dffb0; }
+#clickConfirmar:disabled { background: rgba(255,255,255,.15); color: #fff; opacity: .8; }
+#clickTienda { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#clickTienda button { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; padding: 8px 10px; text-align: left;
+  border-radius: 14px; background: #fff; color: #2a0e5c; font-size: 13px; line-height: 1.2; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+#clickTienda button:disabled { opacity: .45; box-shadow: none; }
+#clickTienda b { grid-row: span 2; }
+#clickTienda b img { width: 40px; height: 40px; display: block; }
+#clickTienda em .ico { height: 1.3em; }
+#clickTienda strong { display: block; font-size: 15px; }
+#clickTienda small { font-size: 12px; opacity: .8; }
+#clickTienda em { font-style: normal; font-weight: 800; font-size: 14px; }
 #clickFin { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; }
-#clickFinTexto { font: 400 36px Bangers, Impact, sans-serif; color: #ffe66d; }
+#clickFinTexto { font: 400 36px Bangers, Impact, sans-serif; color: #ffe66d; text-shadow: 0 2px 0 #000; }
+#clickFinTexto img.trofeo { display: block; width: min(55vw, 30vh); margin: 0 auto 6px; }
 #clickFinTexto small { display: block; font: 600 16px system-ui, sans-serif; color: #fff; opacity: .8; margin-top: 8px; }
