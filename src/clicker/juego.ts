@@ -1,5 +1,5 @@
 import {
-  CARTAS, carta, CRIT_MAX, CRIT_NIVEL, CRIT_X, FUERZA_X, GANANCIA_NIVEL, mejora, MEJORAS, multiplicadoresVacios, RECARGA_AUTO,
+  CARTAS, carta, DINERO_GOLPE, CRIT_MAX, CRIT_NIVEL, CRIT_X, FUERZA_X, GANANCIA_NIVEL, mejora, MEJORAS, multiplicadoresVacios, RECARGA_AUTO,
   RECARGA_AUTO_MIN, RECARGA_MANO, RECARGA_MANO_MIN, VEL_NIVEL, type Multiplicadores,
 } from './reglas.ts';
 
@@ -39,14 +39,14 @@ export class Partida {
   get critico() { return Math.min(CRIT_MAX, this.nivel('crit') * CRIT_NIVEL); }
   /** Velocidad de golpeo (mejora y cartas), igual para la mano y el auto-ataque. */
   get velocidad() { return (1 + this.nivel('vel') * VEL_NIVEL) * this.mult.vel; }
-  /** Dinero que da cada punto de daño. */
+  /** Multiplicador del dinero de cada golpe. */
   get ganancia() { return (1 + this.nivel('ganancia') * GANANCIA_NIVEL) * this.mult.dinero; }
   get auto() { return this.nivel('auto') > 0; }
   /** Segundos entre golpes a mano y entre tandas del auto-ataque, con sus topes. */
   get recargaMano() { return Math.max(RECARGA_MANO_MIN, RECARGA_MANO / this.velocidad); }
   get recargaAuto() { return Math.max(RECARGA_AUTO_MIN, RECARGA_AUTO / this.velocidad); }
   /** Golpes automáticos por tanda. */
-  get manos() { return 1 + this.nivel('manos'); }
+  get manos() { return Math.max(1, this.nivel('auto')); }
   /** Golpes automáticos por segundo (0 si aún no hay auto-ataque). */
   get autoPorSeg() { return this.auto ? this.manos / this.recargaAuto : 0; }
 
@@ -57,8 +57,8 @@ export class Partida {
     else criticos = Math.round(n * this.critico);
     const dano = this.golpe * (n + criticos * (CRIT_X - 1));
     this.golpes += n; this.dano += dano;
-    // El dinero es el daño hecho, multiplicado por la ganancia.
-    this.dinero += dano * this.ganancia;
+    // El dinero va por golpe, no por daño: cada golpe da lo mismo (el crítico lo duplica) × la ganancia.
+    this.dinero += DINERO_GOLPE * (n + criticos * (CRIT_X - 1)) * this.ganancia;
     return { dano, golpes: n, criticos };
   }
 
@@ -87,7 +87,7 @@ export class Partida {
   /** Si ya sale en la tienda: desde la fase en que se abre y con lo que requiere. */
   visible(id: string, fase: number) {
     const m = mejora(id);
-    return !!m && fase >= m.desde && (!m.requiere || this.nivel(m.requiere) > 0);
+    return !!m && fase >= m.desde;
   }
   /** Si se puede comprar ahora: hay dinero y no está al máximo. */
   puede(id: string, fase: number) {

@@ -172,6 +172,14 @@ export function musica(pista: Pista) {
   encadenar(s, pista, 0);
 }
 
+/** Pasa a la siguiente canción de la pista que suena (si tiene varias, como el menú). */
+export function siguienteCancion() {
+  const pista = sonando?.pista;
+  if (!pista || ARCHIVOS[pista].length < 2) return;
+  musica('');
+  musica(pista);
+}
+
 /**
  * Pone la siguiente canción de la pista en `cuando` (reloj de audio; 0 = ya). Con una sola canción,
  * en bucle. Con varias, deja preparada la siguiente para que empiece CRUCE segundos antes del final.

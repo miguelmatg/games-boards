@@ -1,11 +1,14 @@
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { ECO_MAL } from '../juntos/tipos.ts';
-import { ajusteTrasFase, barraMaster, carta, ESPERA_CARTAS, FASES, vidaMaster } from './reglas.ts';
+import { pitido, volumenEfectos } from '../sesion/sonidos.ts';
+import { sonarVictoria } from './efectos.ts';
+import { formato } from './formato.ts';
+import { barraTotal, carta, ESPERA_CARTAS, FASES, HP_INICIAL, hpSiguiente, proyectar, VENTANA_FASE } from './reglas.ts';
 import type { Guardado } from './juego.ts';
 import { ALTO_BARRA, ALTO_CARTEL, ARTE, HUECO_BARRA, iconoCarta, rutaArte, TEXTO_CARTEL } from './arte.ts';
 import { MUNDO_S, type EstadoMaster, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
-// «Contra el Máster» en la tele. El Máster es de todos: aquí está su vida, que baja con el daño
+// «Contra el Máster» en la tele. El Máster es de todos: aquí está su vida, una sola barra que baja con el daño
 // que mandan los móviles, en una sola barra para todo el combate (cada fase interna vale una décima).
 // Entre fases espera a que todos elijan carta.
 // Su vida crece con los jugadores, así que dura lo mismo sean los que sean. Cada móvil lleva su
@@ -31,45 +34,74 @@ function centrada(g: CanvasRenderingContext2D, i: HTMLImageElement | undefined, 
 /** Un estallido sobre el Máster al llegar daño: dónde, cuándo y si era crítico. */
 interface Impacto { x: number; y: number; t: number; critico: boolean }
 
-interface Datos { cartas: string[]; dano: number; elegida: boolean; guardado?: Guardado }
+interface Datos {
+  cartas: string[]; dano: number; elegida: boolean; guardado?: Guardado;
+  /** Su dinero, como lo cuenta su móvil, y el daño de los últimos segundos (para el daño por segundo). */
+  dinero: number; recientes: { t: number; d: number }[];
+}
+/** Ventana (s) con la que se calcula el daño por segundo de cada jugador. */
+const VENTANA_DPS = 4;
 
 export function crearClickerTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
   const datos = new Map<string, Datos>();
   const redes = new Map<string, { ms: number; servidor: boolean; t: number }>();
-  let fase = 1, estado: EstadoMaster = 'luchando', vida = vidaMaster(1), n = 1, esperaCartas = 0;
-  /** Corrección de la vida según lo que ha tardado cada fase, y segundos que lleva esta luchando. */
-  let ajuste = 1, tiempoFase = 0;
+  let fase = 1, estado: EstadoMaster = 'luchando', n = 1, esperaCartas = 0;
+  /**
+   * La vida es una sola para todo el combate. `hecho` es el daño acumulado de todos (dividido entre
+   * los jugadores que había al hacerlo, para que con más gente aguante más) y `inicioFase`, el daño al
+   * empezar la fase interna actual. Cada fase termina al sumar su parte de la vida; entonces salen las
+   * cartas, sin avisar de que ha acabado una fase.
+   */
+  let hecho = 0, inicioFase = 0;
+  /** Vida de las fases ya empezadas (se calcula al llegar a cada una) y segundos que lleva la actual luchando. */
+  let hp = [HP_INICIAL], tiempoFase = 0;
+  /** El daño de todos (ya dividido entre los jugadores) de los últimos segundos, para medir el daño por segundo. */
+  const golpesEquipo: { t: number; d: number }[] = [];
   let activo = false, avisado = false, pintura = 0, envio = 0, victoria = 0, reloj = 0, golpe = 0;
   const impactos: Impacto[] = [];
 
   const jugadores = () => sesion.jugadores().filter((j) => j.rol === 'protagonista' || j.rol === 'ayudante');
-  const dato = (id: string) => { let d = datos.get(id); if (!d) datos.set(id, (d = { cartas: [], dano: 0, elegida: false })); return d; };
-  const vidaMax = () => vidaMaster(fase, n, ajuste);
+  const dato = (id: string) => { let d = datos.get(id); if (!d) datos.set(id, (d = { cartas: [], dano: 0, elegida: false, dinero: 0, recientes: [] })); return d; };
+  /** Dónde acaba la fase actual y cuánto vale todo el combate, en daño acumulado. */
+  const finFase = () => inicioFase + hp[fase - 1];
+  const total = () => { let t = inicioFase; for (const v of proyectar(hp, fase).slice(fase - 1)) t += v; return t; };
+  /** Daño por segundo del equipo en los últimos segundos (dividido entre los jugadores). */
+  const dpsEquipo = () => golpesEquipo.filter((g) => g.t >= reloj - VENTANA_FASE).reduce((s, g) => s + g.d, 0) / Math.min(VENTANA_FASE, Math.max(1, reloj - (golpesEquipo[0]?.t ?? reloj)));
+  const barra = () => barraTotal(hecho, total());
+  /** Daño por segundo de un jugador en los últimos segundos. */
+  const dps = (d: Datos) => { const desde = reloj - VENTANA_DPS; return d.recientes.filter((r) => r.t >= desde).reduce((s, r) => s + r.d, 0) / VENTANA_DPS; };
 
-  /** Cambia cuántos juegan: la vida del Máster se reescala sin perder la proporción. */
-  function ajustarJugadores() {
-    const nuevo = Math.max(1, jugadores().length);
-    if (nuevo === n) return;
-    vida *= vidaMaster(fase, nuevo, ajuste) / vidaMaster(fase, n, ajuste);
-    n = nuevo;
+  /** El sonido de la victoria en la tele: el archivo `victoria.mp3` si existe y, si no, unas notas. */
+  const fanfarria = () => sonarVictoria(volumenEfectos(), () => pitido([523, 659, 784, 1047, 784, 1047, 1319], 0.13));
+
+  /** Si el daño ha llegado al final de la fase: gana el combate o se abren las cartas de premio. */
+  function comprobarFase() {
+    if (hecho < finFase() || estado !== 'luchando') return;
+    hecho = finFase();
+    if (fase >= FASES) { estado = 'ganada'; fanfarria(); }
+    else { hp.push(hpSiguiente(fase + 1, dpsEquipo(), hp[fase - 1])); estado = 'cartas'; esperaCartas = 0; for (const x of datos.values()) x.elegida = false; }
+    sesion.aTodos(mundo());
   }
+
+  /** Cuántos juegan: el daño cuenta dividido entre ellos, así con más gente el Máster aguanta más. */
+  function ajustarJugadores() { n = Math.max(1, jugadores().length); }
 
   function mundo() {
     const lista = jugadores();
     return {
-      t: 'mundo', fase, estado, barra: Math.round(barraMaster(fase, vida, vidaMax()) * 1000) / 1000,
+      t: 'mundo', fase, estado, barra: Math.round(barra() * 1000) / 1000,
       elegidos: lista.filter((j) => dato(j.id).elegida).length, total: lista.length,
     } satisfies MensajeTele;
   }
 
   function empezarFase() {
-    fase++; estado = 'luchando'; vida = vidaMax(); tiempoFase = 0;
+    inicioFase = finFase(); fase++; estado = 'luchando'; tiempoFase = 0;
     for (const d of datos.values()) d.elegida = false;
   }
 
   function reiniciar() {
-    fase = 1; estado = 'luchando'; ajuste = 1; tiempoFase = 0; n = Math.max(1, jugadores().length); vida = vidaMax(); datos.clear();
+    fase = 1; estado = 'luchando'; tiempoFase = 0; n = Math.max(1, jugadores().length); hecho = 0; inicioFase = 0; hp = [HP_INICIAL]; golpesEquipo.length = 0; datos.clear();
   }
 
   function dibujar() {
@@ -85,7 +117,7 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
     g.fillStyle = '#2a0e5c'; g.font = `44px ${FUENTE}`;
     g.fillText('¡Contra el Máster!', ANCHO / 2, 8 + ch * TEXTO_CARTEL + 2);
     // El Máster, a la izquierda, con su vida debajo. Siempre es el mismo: solo cambia su estado.
-    const cx = 330, cy = 300, f = barraMaster(fase, vida, vidaMax());
+    const cx = 330, cy = 300, f = barra();
     const cara = estado === 'ganada' ? ARTE.masterDerrotado : golpe > .3 ? ARTE.masterGolpe : f < .3 ? ARTE.masterRoto : ARTE.master;
     const m = arte(cara) ?? arte(ARTE.master);
     g.save(); g.translate(cx, cy);
@@ -108,7 +140,7 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
     if (marco) g.drawImage(marco, bx, by, bw, bh);
     const lista = jugadores();
     g.font = '600 22px system-ui, sans-serif'; g.globalAlpha = .85;
-    g.fillText(estado === 'cartas' ? `🃏 Eligiendo carta: ${lista.filter((j) => dato(j.id).elegida).length}/${lista.length}` : estado === 'ganada' ? '' : 'Todos juntos: ¡golpead!', 330, 550);
+    g.fillText(estado === 'cartas' ? `🃏 Eligiendo carta: ${lista.filter((j) => dato(j.id).elegida).length}/${lista.length}` : '', 330, 550);
     g.globalAlpha = 1;
     // Los jugadores, a la derecha: su daño y sus cartas.
     const total = lista.reduce((s, j) => s + dato(j.id).dano, 0) || 1;
@@ -117,17 +149,24 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       const d = dato(j.id), y = y0 + i * alto, h = alto - 10, cy = y + h / 2;
       g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.roundRect(x0, y, 560, h, 14); g.fill();
       g.fillStyle = 'rgba(255,230,109,.22)'; g.beginPath(); g.roundRect(x0, y, Math.max(14, 560 * d.dano / total), h, 14); g.fill();
-      g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `${Math.min(30, h * .5)}px ${FUENTE}`;
-      g.fillText(`${j.nombre}${estado === 'cartas' && d.elegida ? ' ✅' : ''}`, x0 + 16, cy - 8, 180);
-      g.font = '600 16px system-ui, sans-serif'; g.fillStyle = '#ffe66d';
-      g.fillText(`${Math.round(100 * d.dano / total)} % del daño`, x0 + 16, cy + h * .26);
-      // Sus cartas, de derecha a izquierda (las raras, con un aro dorado).
-      const tam = Math.min(34, h * .55), cabe = Math.floor(330 / tam);
+      // Nombre y, debajo, lo que más importa: el dinero, en grande; y a su lado el daño por segundo y el % del total.
+      g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `${Math.min(26, h * .36)}px ${FUENTE}`;
+      g.fillText(`${j.nombre}${estado === 'cartas' && d.elegida ? ' ✅' : ''}`, x0 + 16, y + h * .27, 170);
+      g.fillStyle = '#ffe66d'; g.font = `${Math.min(44, h * .55)}px ${FUENTE}`;
+      const moneda = arte(ARTE.moneda), mt = Math.min(40, h * .5);
+      if (moneda) centrada(g, moneda, x0 + 16 + mt / 2, y + h * .72, mt); else g.fillText('💰', x0 + 16, y + h * .72);
+      g.fillText(formato(d.dinero), x0 + 22 + mt, y + h * .72, 150);
+      g.font = '700 19px system-ui, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center';
+      g.fillText(`⚔ ${formato(dps(d))}/s`, x0 + 305, y + h * .36);
+      g.fillStyle = '#ffe66d'; g.font = '600 16px system-ui, sans-serif';
+      g.fillText(`${Math.round(100 * d.dano / total)} % del daño`, x0 + 305, y + h * .7);
+      // Sus cartas, pequeñas, de derecha a izquierda (las raras, con un aro dorado).
+      const tam = Math.min(24, h * .38), cabe = Math.floor(190 / tam);
       (d.guardado?.cartas ?? d.cartas).slice(-cabe).reverse().forEach((id, k) => {
         const c = carta(id);
         if (!c) return;
         const ix = x0 + 544 - tam / 2 - k * tam;
-        if (id.endsWith('+')) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.arc(ix, cy, tam * .48, 0, Math.PI * 2); g.stroke(); }
+        if (id.endsWith('+')) { g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.arc(ix, cy, tam * .48, 0, Math.PI * 2); g.stroke(); }
         const ic = img(iconoCarta(c.tipo));
         if (ic) centrada(g, ic, ix, cy, tam * .82);
         else { g.font = `${tam * .7}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(c.icono, ix, cy + 2); }
@@ -173,20 +212,18 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       const juega = j.rol === 'protagonista' || j.rol === 'ayudante';
       if (m.t === 'dano' && juega && estado === 'luchando') {
         // Un móvil no puede hacer más de lo que cabe en un lote: se recorta lo absurdo.
-        const d = Math.min(Math.max(0, Number(m.d) || 0), vidaMax() * 2);
-        dato(j.id).dano += d; vida -= d; golpe = 1;
+        const d = Math.min(Math.max(0, Number(m.d) || 0), total() * 2 * n);
+        const dj = dato(j.id);
+        dj.dano += d; hecho += d / n; golpe = 1;
+        golpesEquipo.push({ t: reloj, d: d / n });
+        dj.recientes.push({ t: reloj, d });
+        if (Number.isFinite(m.dinero)) dj.dinero = Math.max(0, Number(m.dinero));
         // Un estallido por lote (crítico si en el lote hubo alguno), en un punto al azar del Máster.
         if (d > 0) {
           impactos.push({ x: 330 + (Math.random() - .5) * 220, y: 290 + (Math.random() - .5) * 200, t: reloj, critico: (Number(m.criticos) || 0) > 0 });
           if (impactos.length > 8) impactos.shift();
         }
-        if (vida <= 0) {
-          vida = 0;
-          if (fase >= FASES) estado = 'ganada';
-          else {
-            ajuste = ajusteTrasFase(ajuste, fase, tiempoFase); estado = 'cartas'; esperaCartas = 0; for (const x of datos.values()) x.elegida = false; }
-          sesion.aTodos(mundo());
-        }
+        comprobarFase();
       }
       if (m.t === 'guardar' && juega && m.g && Array.isArray(m.g.cartas)) {
         const g = m.g, d = dato(j.id);
@@ -195,6 +232,7 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
           niveles: Object.fromEntries(Object.entries(g.niveles ?? {}).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, Number(v)])),
           dinero: Math.max(0, Number(g.dinero) || 0),
         };
+        d.dinero = d.guardado.dinero;
       }
       if (m.t === 'carta' && juega && estado === 'cartas' && Number(m.fase) === fase && typeof m.id === 'string' && carta(m.id)) {
         const d = dato(j.id);
@@ -212,6 +250,9 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       const lista = jugadores();
       if (estado === 'luchando') {
         tiempoFase += dt;
+        while (golpesEquipo.length && golpesEquipo[0].t < reloj - VENTANA_FASE) golpesEquipo.shift();
+        for (const d of datos.values()) while (d.recientes.length && d.recientes[0].t < reloj - VENTANA_DPS) d.recientes.shift();
+        comprobarFase();
       } else if (estado === 'cartas') {
         // Sigue cuando todos han elegido, o tras ESPERA_CARTAS (los que no eligen, se quedan sin carta).
         esperaCartas += dt;

@@ -5,6 +5,7 @@ import { ECO_MAL, ECO_MS, ECO_REGULAR } from '../juntos/tipos.ts';
 import { Partida } from './juego.ts';
 import { formato as num } from './formato.ts';
 import { BLOQUEO_CARTAS, carta, CRIT_X, MEJORAS, textoCarta } from './reglas.ts';
+import { efectos } from './efectos.ts';
 import { ARTE, HUECO_BARRA, iconoCarta, iconoMejora, rutaArte } from './arte.ts';
 import { DANO_MS, GUARDAR_MS, type MensajeMovil, type MensajeTele, type Mundo } from './tipos.ts';
 
@@ -48,7 +49,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
   let pendiente = 0, golpesPend = 0, criticosPend = 0;
   setInterval(() => {
     if (!pendiente && !golpesPend) return;
-    enviar({ t: 'dano', d: Math.round(pendiente * 100) / 100, golpes: golpesPend, criticos: criticosPend });
+    enviar({ t: 'dano', d: Math.round(pendiente * 100) / 100, golpes: golpesPend, criticos: criticosPend, dinero: Math.floor(p.dinero) });
     pendiente = 0; golpesPend = 0; criticosPend = 0;
   }, DANO_MS);
 
@@ -68,7 +69,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
   (maestro.querySelector('img') as HTMLImageElement).src = rutaArte(ARTE.boton);
   // Se piden ya los estallidos, para que el primer golpe no salga sin dibujo.
   for (const n of [ARTE.golpe, ARTE.critico, ARTE.trofeo, ARTE.moneda]) new Image().src = rutaArte(n);
-  let lleno = '', bloqueo = 0, elegida = '';
+  let lleno = '', bloqueo = 0, elegida = '', podiaComprar = false, antesEstado = mundo.estado;
   // La tienda se construye una vez y luego solo se actualiza (así un toque no se pierde si se repinta).
   tienda.innerHTML = MEJORAS.map((m) => `<button data-id="${m.id}" hidden><b>${ico(iconoMejora(m.id), '')}</b><span><strong>${m.nombre}</strong><small></small></span><em></em></button>`).join('');
   function pintarTienda() {
@@ -79,11 +80,22 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
       if (sale && btn.hidden) btn.dataset.nueva = '1';
       btn.hidden = !sale;
       if (!sale) continue;
-      if (btn.dataset.nueva) nuevas++;
+      // «Nueva» se quita al abrir la tienda: ya se ha visto.
+      if (tiendaAbierta) delete btn.dataset.nueva;
+      else if (btn.dataset.nueva) nuevas++;
+      btn.classList.toggle('maxima', tope);
       btn.querySelector('small')!.textContent = tope ? 'Al máximo' : `Nv. ${n} → ${m.desc(n + 1)}`;
       btn.querySelector('em')!.innerHTML = tope ? '✔' : `${ico(rutaArte(ARTE.moneda))} ${num(p.precio(m.id))}`;
       btn.disabled = !p.puede(m.id, mundo.fase);
     }
+    // Lo que está al máximo se manda abajo, en el mismo orden de siempre entre sí.
+    const orden = [...MEJORAS].sort((a, b) => Number(p.nivel(a.id) >= (a.max ?? Infinity)) - Number(p.nivel(b.id) >= (b.max ?? Infinity)));
+    const actual = [...tienda.children].map((e) => (e as HTMLElement).dataset.id).join();
+    if (actual !== orden.map((m) => m.id).join()) for (const m of orden) tienda.append(tienda.querySelector(`[data-id="${m.id}"]`)!);
+    // Campanita la primera vez que ya se puede comprar algo.
+    const puedeAlgo = MEJORAS.some((m) => p.puede(m.id, mundo.fase));
+    if (puedeAlgo && !podiaComprar && !tiendaAbierta) efectos.aviso();
+    podiaComprar = puedeAlgo;
     // El botón de la tienda: avisa si hay algo nuevo que no se ha mirado y si ya se puede comprar algo.
     const hay = MEJORAS.some((m) => p.visible(m.id, mundo.fase));
     const abrir = $('clickAbrirTienda');
@@ -118,6 +130,8 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     $('clickOferta').hidden = !eligiendo;
     $('clickFin').hidden = !ganada;
     pintarTienda();
+    if (ganada && antesEstado !== 'ganada') efectos.victoria();
+    antesEstado = mundo.estado;
     if (ganada) $('clickFinTexto').innerHTML = `${ico(rutaArte(ARTE.trofeo), 'trofeo')}¡Máster derrotado!<small>Tus ${num(p.golpes)} golpes han hecho ${num(p.dano)} de daño</small>`;
     if (eligiendo) pintarOferta();
   }
@@ -179,8 +193,9 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     e.preventDefault();
     if (mundo.estado !== 'luchando') return;
     const r = p.tocar(performance.now());
-    // Si aún se está recargando, el toque no hace nada (el anillo del sombrero lo muestra).
+    // Si aún se está recargando, el botón se ve hundido y oscuro y el toque no hace nada.
     if (!r) return;
+    efectos[r.criticos ? 'critico' : 'golpe'](); efectos.moneda();
     pendiente += r.dano; golpesPend += r.golpes; criticosPend += r.criticos;
     golpeado(r.dano, r.criticos > 0);
     vibrar(r.criticos ? 25 : 8);
@@ -192,16 +207,16 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     const btn = (e.target as HTMLElement).closest<HTMLElement>('button[data-id]');
     if (!btn || bloqueo > performance.now()) return;
     elegida = btn.dataset.id!;
-    vibrar(15); pintarOferta();
+    vibrar(15); efectos.carta(); pintarOferta();
   });
   $('clickConfirmar').addEventListener('click', () => {
     if (bloqueo > performance.now() || !elegida || !p.elegir(elegida)) return;
     enviar({ t: 'carta', id: elegida, fase: mundo.fase });
-    elegida = ''; vibrar(40); pintar(); guardar();
+    elegida = ''; vibrar(40); efectos.confirma(); pintar(); guardar();
   });
   tienda.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('button[data-id]');
-    if (btn && p.comprar(btn.dataset.id!, mundo.fase)) { vibrar(30); pintar(); guardar(); }
+    if (btn && p.comprar(btn.dataset.id!, mundo.fase)) { vibrar(30); efectos.compra(); pintar(); guardar(); }
   });
 
   // El tiempo corre solo mientras se ve el mando y se lucha: auto-ataque y sangrado.
@@ -214,13 +229,16 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     if (!r) return;
     pendiente += r.dano; golpesPend += r.golpes; criticosPend += r.criticos;
     golpeado(r.dano, r.criticos > 0);
+    efectos[r.criticos ? 'critico' : 'auto'](); efectos.moneda(Math.min(7, Math.floor(r.golpes / 5)));
   }, 100);
-  // El anillo de recarga del sombrero: se vacía hasta poder volver a golpear.
+  // Mientras se recarga el golpe, el botón se queda hundido y más oscuro; vuelve a salir cuando está listo.
   setInterval(() => {
     if ($('mandoClicker').hidden) return;
-    maestro.style.setProperty('--recarga', `${Math.round(p.espera(performance.now()) * 360)}deg`);
-  }, 50);
-  $('clickAbrirTienda').addEventListener('click', () => { tiendaAbierta = !tiendaAbierta; vibrar(10); pintar(); });
+    const recargando = p.espera(performance.now()) > 0;
+    maestro.classList.toggle('recargando', recargando);
+    maestro.setAttribute('aria-disabled', String(recargando));
+  }, 30);
+  $('clickAbrirTienda').addEventListener('click', () => { tiendaAbierta = !tiendaAbierta; vibrar(10); efectos.tienda(); pintar(); });
   // El dinero y la tienda se repintan aunque no se luche (p. ej. el dinero llega por el auto-ataque).
   setInterval(() => { if (!$('mandoClicker').hidden && mundo.estado !== 'ganada') pintar(); }, 250);
 
@@ -229,7 +247,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     recibir(m: MensajeTele) {
       if (m.t === 'mundo') {
         // Empieza el reparto de cartas: si aún no hay oferta, se saca.
-        if (m.estado === 'cartas' && mundo.estado !== 'cartas') { p.ofrecer(); bloqueo = performance.now() + BLOQUEO_CARTAS * 1000; setTimeout(pintar, BLOQUEO_CARTAS * 1000 + 50); }
+        if (m.estado === 'cartas' && mundo.estado !== 'cartas') { p.ofrecer(); efectos.cartas(); bloqueo = performance.now() + BLOQUEO_CARTAS * 1000; setTimeout(pintar, BLOQUEO_CARTAS * 1000 + 50); }
         if (m.estado !== 'cartas') p.oferta = [];
         mundo = m;
         pintar();

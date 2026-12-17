@@ -7,7 +7,7 @@ export type EstadoMaster = 'luchando' | 'cartas' | 'ganada';
 
 export type MensajeMovil =
   /** Daño hecho desde el último mensaje (se manda en lotes, cada pocos ms). */
-  | { t: 'dano'; d: number; golpes: number; criticos?: number }
+  | { t: 'dano'; d: number; golpes: number; criticos?: number; dinero?: number }
   /** Lo que lleva este jugador (mejoras, dinero y cartas), para devolvérselo si se recarga. */
   | { t: 'guardar'; g: Guardado }
   /** Carta elegida entre fases. */
