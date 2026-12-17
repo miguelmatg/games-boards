@@ -193,8 +193,11 @@ wifi se duerma. Si algún móvil va mal, la tele lo avisa arriba a la izquierda 
   que pase también el último. Luego, la báscula de todos.
 - Nivel 4: una balsa que solo cruza el río con todos encima y, al otro lado, otra escalera de todos
   para la llave.
-- Nivel 5: el puente de los botones azules y un ascensor que solo sube con todos encima, mientras el
-  Máster tira dados más seguido que marean (y hacen soltar la llave).
+- Nivel 5: **todos atados con una cuerda**, cada uno al de al lado. Al otro lado de un hueco hay una
+  pared tan alta que solo se llega con una escalera de todos al borde (con dos, uno encima del otro)
+  y saltando desde arriba. Los demás saltan al hueco y el que ha pasado los sube tirando de la
+  cuerda (el de más arriba sujeta; el de abajo sube por la pared). Cuantos más sois, más ancho el
+  hueco y más alta la pared. El Máster mira desde arriba, sin tirar nada.
 - En los niveles 2, 3 y 5, la llave está a la altura de dos: María tiene que subirse encima de alguien. **Solo
   María coge la llave** y el nivel se acaba cuando han entrado todos por la puerta.
 - Si entra o se va alguien a media partida, el nivel empieza otra vez hecho para los nuevos.

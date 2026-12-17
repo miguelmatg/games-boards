@@ -123,6 +123,12 @@ function pintarFondo(g: CanvasRenderingContext2D, m: Motor) {
     }
     g.globalAlpha = 1;
   }
+  // Con la cuerda, los hoyos no tienen fondo: abajo, oscuro.
+  if (m.nivel.cuerda) {
+    const gr = g.createLinearGradient(0, m.nivel.sueloSalida, 0, ALTO);
+    gr.addColorStop(0, '#5a4630'); gr.addColorStop(1, '#120c06');
+    g.fillStyle = gr; g.fillRect(0, m.nivel.sueloSalida, ANCHO, ALTO - m.nivel.sueloSalida);
+  }
   // El suelo y las paredes, casilla a casilla.
   for (const b of m.nivel.bloques) {
     if (b.k === 'agua') { g.fillStyle = '#2f7fd6'; g.fillRect(b.x, b.y, b.w, b.h); continue; }
@@ -242,7 +248,6 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
     const todos = m.fuera().length, n = Math.min(A.n, todos);
     texto(ctx, `${n}/${todos}`, A.x + A.w / 2, A.y + 32, 20, n >= todos ? '#5ff0a0' : '#fff');
   }
-  for (const d of m.dados) if (!(d.estado === 'bloque' && d.vida < 1 && Math.floor(d.vida * 10) % 2)) dado(ctx, d.x, d.y, d.n);
   puerta(ctx, m);
   if (!m.abierta) llave(ctx, m.llave.x, m.llave.y + (m.llave.lleva ? 0 : Math.sin(t * 3) * 2));
 }
@@ -264,16 +269,6 @@ function reja(ctx: CanvasRenderingContext2D, b: Bloque) {
   ctx.fillStyle = '#4a5568'; ctx.fillRect(b.x + 3, b.y, b.w - 6, b.h);
   ctx.fillStyle = '#718096'; ctx.fillRect(b.x + 7, b.y, 4, b.h); ctx.fillRect(b.x + 15, b.y, 4, b.h);
   ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.strokeRect(b.x + 3, b.y, b.w - 6, b.h);
-}
-
-function dado(ctx: CanvasRenderingContext2D, x: number, y: number, n: number) {
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = TINTA; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x, y, 30, 30, 6); ctx.fill(); ctx.stroke();
-  const P: Record<number, number[][]> = {
-    1: [[15, 15]], 2: [[8, 8], [22, 22]], 3: [[8, 8], [15, 15], [22, 22]], 4: [[8, 8], [22, 8], [8, 22], [22, 22]],
-    5: [[8, 8], [22, 8], [15, 15], [8, 22], [22, 22]], 6: [[8, 7], [22, 7], [8, 15], [22, 15], [8, 23], [22, 23]],
-  };
-  ctx.fillStyle = n === 1 ? '#e4312b' : TINTA;
-  for (const [a, b] of P[n]) { ctx.beginPath(); ctx.arc(x + a, y + b, 3, 0, 7); ctx.fill(); }
 }
 
 function llave(ctx: CanvasRenderingContext2D, x: number, y: number) {
@@ -424,6 +419,18 @@ function red(ctx: CanvasRenderingContext2D, lineas: string[]) {
   ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
 }
 
+/** La cuerda que ata a cada uno con el siguiente: tensa en línea recta y, floja, colgando. */
+function cuerda(ctx: CanvasRenderingContext2D, m: Motor) {
+  const fila = m.fuera().sort((a, b) => a.x - b.x || b.y - a.y), L = m.nivel.cuerda ?? 0;
+  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i + 1 < fila.length; i++) {
+    const a = fila[i], b = fila[i + 1];
+    const ax = a.x + a.w / 2, ay = a.y + 22, bx = b.x + b.w / 2, by = b.y + 22;
+    const d = Math.hypot(bx - ax, by - ay), cuelga = Math.max(0, (L - d) * 0.45);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + cuelga, bx, by); ctx.stroke();
+  }
+}
+
 function estrella(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.beginPath();
   for (let k = 0; k < 10; k++) { const a = (k * Math.PI) / 5 - Math.PI / 2, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
@@ -448,16 +455,9 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, solo: string | null
   ctx.drawImage(capaFija(m), 0, 0);
   ctx.setTransform(K, 0, 0, K, 0, 0);
   const t = m.reloj;
-  if (m.nivel.master) {
-    const w = m.aviso;
-    master(ctx, m.mx, m.my + Math.sin(t * 2) * 4, w ? Math.sin(t * 20) * 0.08 : 0);
-    if (w) {
-      const fy = m.sueloEn(w.x), k = 0.5 + 0.5 * Math.sin(t * 18);
-      ctx.fillStyle = `rgba(228,49,43,${0.35 + k * 0.4})`; ctx.beginPath(); ctx.ellipse(w.x, fy - 2, 20, 6, 0, 0, 7); ctx.fill();
-      texto(ctx, '!', w.x, fy - 20, 26, '#e4312b');
-    }
-  }
+  if (m.nivel.master) master(ctx, m.mx, m.my + Math.sin(t * 2) * 4, Math.sin(t * 1.3) * 0.05);
   partes(ctx, m);
+  if (m.nivel.cuerda) cuerda(ctx, m);
   for (const p of m.munecos) muneco(ctx, p, t);
   for (const p of m.munecos) nombre(ctx, p, m, p.clave === solo);
   for (const f of m.efectos) efecto(ctx, f);
