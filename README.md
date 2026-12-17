@@ -145,11 +145,20 @@ dirección de la tele, la consola puede tocar el motor con `motorEscape()`.
 ## Batalla 2 · Lluvia de recursos
 
 Caen cartas de madera, piedra, ovejas y trigo. La protagonista mantiene pulsada la mitad
-izquierda o derecha del móvil para mover el carro hacia ese lado (al soltar, se para) y completar pedidos (camino 1 punto, poblado 2,
-ciudad 3). Caben 6 cartas y el ladrón roba 2. Meta: 12 puntos en 2 minutos; si se acaba el
-tiempo se vuelve a intentar con 15 segundos más. Cada ayudante recibe al entrar una ayuda con
-recarga: perro pastor, carro grande o imán. En la tele, las flechas mueven el carro y 1, 2 y 3
-usan las ayudas, para probar sin móviles.
+izquierda o derecha del móvil para mover el carro hacia ese lado (al soltar, se para) y completar
+pedidos (camino 1 punto, poblado 2, ciudad 3). Caben 6 cartas. Meta: 12 puntos en 2 minutos; si
+se acaba el tiempo se vuelve a intentar con 15 segundos más.
+
+- **Ladrones que caen:** la protagonista los esquiva. Si uno cae en el carro, se levanta y se
+  lleva 2 cartas en su bolsa.
+- **Ayudantes:** cada uno tiene un color (rojo, azul, verde o amarillo) y en su móvil ve lo que
+  cae, con sus cartas resaltadas. Tiene que tocarlas para destruirlas antes de que lleguen al
+  suelo: si una llega, se convierte en un ladrón que corre al carro y se lo lleva todo. Si María la
+  coge con el carro, cuenta como una carta normal. En la tele sale qué color es cada ayudante.
+- **Sin ayudantes** no caen cartas de color: solo hay que esquivar a los ladrones.
+
+En la tele, las flechas mueven el carro y 1–4 destruyen la carta de ese color más baja, para
+probar sin móviles.
 
 - Las reglas (tiempos, velocidades, recargas) están en `src/lluvia/reglas.ts`.
 - **Arte:** basta con sustituir las imágenes de `public/assets/lluvia/` por otras con el mismo

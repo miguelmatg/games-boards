@@ -14,10 +14,9 @@ verá más nítida.
 | `maria.webp` | María andando hacia la derecha: **tira de 4 fotogramas** en horizontal, pies abajo | 150 × 270 cada fotograma | 5:9 por fotograma |
 | `lucas.webp` | Lucas sentado dentro del carro (se ve de cintura para arriba) | 100 × 130 | 10:13 |
 | `carro.webp` | El carro con sus ruedas, ruedas abajo del todo | 300 × 150 | 2:1 |
-| `perro.webp` | Perro pastor corriendo hacia la derecha: **tira de 2 fotogramas** | 220 × 160 cada fotograma | 11:8 por fotograma |
 | `ladron.webp` | Carta del ladrón (el Máster enmascarado) | 130 × 182 | 5:7 |
+| `ladron-anda.webp` | El ladrón de pie con su bolsa, andando hacia la derecha: **tira de 2 fotogramas**, pies abajo (provisional) | 180 × 220 cada fotograma | 9:11 por fotograma |
 | `carta-madera.webp`, `carta-piedra.webp`, `carta-oveja.webp`, `carta-trigo.webp` | Cartas de recursos | 130 × 182 | 5:7 |
-| `icono-perro.webp`, `icono-grande.webp`, `icono-iman.webp` | Botón de cada ayuda en el móvil | 190 × 190 | 1:1 |
 
 Si cambia la proporción o el número de fotogramas de una tira, se ajusta en una sola línea en
 `src/lluvia/recursos.ts`. La altura del suelo está en `SUELO_Y` del mismo archivo.

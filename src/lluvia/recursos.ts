@@ -28,12 +28,12 @@ export const SPRITES = {
   maria: img('maria', 150, 270, 4, 8),
   /** Lucas sentado dentro del carro. */
   lucas: img('lucas', 100, 130),
-  /** El carro. Con la ayuda «Carro grande» se pinta más ancho. */
+  /** El carro. */
   carro: img('carro', 300, 150),
-  /** El perro pastor cruzando la pantalla: tira de 2 fotogramas. */
-  perro: img('perro', 220, 160, 2, 8),
   /** Carta del ladrón (el Máster enmascarado). */
   ladron: img('ladron', 130, 182),
+  /** El ladrón de pie con su bolsa, andando hacia la derecha: tira de 2 fotogramas. */
+  ladronAnda: img('ladron-anda', 180, 220, 2, 8),
   /** Cartas de recursos. */
   madera: img('carta-madera', 130, 182),
   piedra: img('carta-piedra', 130, 182),

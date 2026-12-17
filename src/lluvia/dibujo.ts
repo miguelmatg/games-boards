@@ -1,6 +1,6 @@
-import { BOCA_Y, type Motor } from './motor.ts';
+import { APARECE_S, BOCA_Y, LEVANTA_S, type Asalto, type Motor } from './motor.ts';
 import { SPRITES, SUELO_Y, type Sprite } from './recursos.ts';
-import { DEF_AYUDA, PEDIDOS, reglas, type Recurso } from './reglas.ts';
+import { COLORES, PEDIDOS, reglas, type Recurso } from './reglas.ts';
 
 // Pinta Lluvia de recursos. Se pinta a 1280 × 720 (el navegador lo escala a la tele) con
 // coordenadas de 1920 × 1080. Los textos se pintan una vez y luego solo se copian: escribir
@@ -36,11 +36,11 @@ export function precargar() {
  * Pinta un sprite con el centro abajo en (x, y). `fotograma` elige el de la tira; `espejo`
  * le da la vuelta. Si la imagen aún no ha llegado, no pinta nada.
  */
-function sprite(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number, op: { fotograma?: number; espejo?: boolean; ancho?: number; giro?: number } = {}) {
+function sprite(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number, op: { fotograma?: number; espejo?: boolean; ancho?: number; giro?: number; escala?: number } = {}) {
   const img = imagen(s);
   if (!img) return;
   const frames = s.frames ?? 1, fw = img.naturalWidth / frames, f = (op.fotograma ?? 0) % frames;
-  const w = op.ancho ?? s.ancho, h = s.alto;
+  const e = op.escala ?? 1, w = (op.ancho ?? s.ancho) * e, h = s.alto * e;
   if (!op.espejo && !op.giro) {
     ctx.drawImage(img, f * fw, 0, fw, img.naturalHeight, x - w / 2, y - h, w, h);
     return;
@@ -117,7 +117,10 @@ function mensaje(ctx: CanvasRenderingContext2D, t: string) {
 
 // ---------- Escena ----------
 
-export function dibujar(lienzo: HTMLCanvasElement, m: Motor) {
+/** Los ayudantes que juegan, para la leyenda de colores de la tele. */
+export interface AyudanteVisto { nombre: string; color: number }
+
+export function dibujar(lienzo: HTMLCanvasElement, m: Motor, ayudantes: AyudanteVisto[] = []) {
   if (lienzo.width !== ANCHO_LIENZO || lienzo.height !== ALTO_LIENZO) {
     lienzo.width = ANCHO_LIENZO;
     lienzo.height = ALTO_LIENZO;
@@ -128,16 +131,10 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor) {
   if (fondo) ctx.drawImage(fondo, 0, 0, 1920, 1080);
   else { ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, 1920, 1080); }
 
-  // Cartas cayendo. Con el imán, las que sirven brillan.
-  const faltan = m.activa.iman > 0 ? m.faltan() : [];
+  // Cartas cayendo. Las de color llevan un marco grueso del color de su ayudante, que late.
   for (const c of m.cartas) {
     const s = SPRITES[c.k];
-    if (c.k !== 'ladron' && faltan.includes(c.k)) {
-      ctx.fillStyle = 'rgba(255,106,213,.45)';
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, s.alto * 0.62, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    if (c.color !== undefined) marcoColor(ctx, c.x, c.y, c.giro, COLORES[c.color].css, m.reloj);
     sprite(ctx, s, c.x, c.y + s.alto / 2, { giro: c.giro });
   }
 
@@ -148,20 +145,18 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor) {
   const lado = m.mira >= 0 ? -1 : 1;
   sprite(ctx, SPRITES.maria, sx + lado * (ancho / 2 + SPRITES.maria.ancho * 0.35), SUELO_Y, { fotograma, espejo: m.mira < 0 });
   sprite(ctx, SPRITES.lucas, sx, BOCA_Y + SPRITES.lucas.alto * 0.17);
+  // El ladrón que ha caído en el carro se levanta desde dentro.
+  for (const a of m.asaltos) if (a.estado === 'levanta') ladron(ctx, a, m.reloj, sx);
   sprite(ctx, SPRITES.carro, sx, SUELO_Y, { ancho });
-
-  // El perro cruza la pantalla.
-  if (m.activa.perro > 0) {
-    const p = 1 - m.activa.perro / DEF_AYUDA.perro.dura;
-    sprite(ctx, SPRITES.perro, -200 + p * 2320, SUELO_Y, { fotograma: Math.floor(m.reloj * (SPRITES.perro.fps ?? 8)) });
-    texto(ctx, '¡GUAU!', 960, 330, 110, '#fff');
-  }
+  for (const a of m.asaltos) if (a.estado !== 'levanta') ladron(ctx, a, m.reloj, sx);
+  for (const e of m.estallidos) estallido(ctx, e.x, e.y, COLORES[e.color].css, e.t);
 
   pedido(ctx, m);
   carro(ctx, m);
   texto(ctx, `${m.puntos} / ${reglas.meta} PT`, 1880, 110, 78, '#ffe66d', 'right');
   const s = Math.ceil(m.tiempo);
   texto(ctx, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 1880, 190, 60, s <= 20 ? '#ff5a4a' : '#fff', 'right');
+  leyenda(ctx, ayudantes);
   if (m.tMensaje > 0 && m.fase === 'juego') mensaje(ctx, m.mensaje);
 
   if (m.fase === 'victoria') titulo(ctx, '¡ISLA CONSTRUIDA!', '#ffcf1f', m.t);
@@ -169,6 +164,83 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor) {
     titulo(ctx, '¡SE ACABÓ EL TIEMPO!', '#ff6a5a', m.t);
     if (m.t > 0.8) texto(ctx, `${m.puntos} puntos. ¡Otra vez, con más tiempo!`, 960, 640, 64, '#fff');
   }
+}
+
+/** Marco del color del ayudante alrededor de una carta (centrada en x, y). */
+function marcoColor(ctx: CanvasRenderingContext2D, x: number, y: number, giro: number, color: string, reloj: number) {
+  const s = SPRITES.madera, late = 1 + Math.sin(reloj * 10) * 0.04;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(giro);
+  ctx.scale(late, late);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = TINTA;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(-s.ancho / 2 - 16, -s.alto / 2 - 16, s.ancho + 32, s.alto + 32, 22);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Un ladrón del suelo: aparece en una nube, corre al carro (o se levanta de él) y huye con la bolsa. */
+function ladron(ctx: CanvasRenderingContext2D, a: Asalto, reloj: number, carroX: number) {
+  const s = SPRITES.ladronAnda, fotograma = Math.floor(reloj * (s.fps ?? 8));
+  if (a.estado === 'aparece') {
+    const p = Math.min(1, a.t / APARECE_S);
+    ctx.fillStyle = `rgba(235,235,245,${0.9 * (1 - p * 0.6)})`;
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2, r = 40 + p * 70;
+      ctx.beginPath();
+      ctx.arc(a.x + Math.cos(ang) * r, SUELO_Y - 90 + Math.sin(ang) * r * 0.6, 50 + p * 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    sprite(ctx, s, a.x, SUELO_Y, { escala: p, espejo: a.dir < 0 });
+    if (p > 0.3) texto(ctx, '¡PUF!', a.x, SUELO_Y - 270, 70, '#fff');
+    return;
+  }
+  if (a.estado === 'levanta') {
+    const p = Math.min(1, a.t / LEVANTA_S);
+    sprite(ctx, s, carroX, BOCA_Y + s.alto * (1 - p) * 0.9 + 20, { espejo: a.dir < 0 });
+    return;
+  }
+  sprite(ctx, s, a.x, SUELO_Y, { fotograma, espejo: a.dir < 0 });
+  if (a.estado === 'huye' && a.bolsa.length) texto(ctx, `+${a.bolsa.length}`, a.x, SUELO_Y - 250, 56, '#ff6a5a');
+}
+
+/** Una carta de color destruida: estrella de su color que se abre y se desvanece. */
+function estallido(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, t: number) {
+  const p = t / 0.6, r = 60 + p * 120;
+  ctx.save();
+  ctx.globalAlpha = 1 - p;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = TINTA;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2, rr = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  if (p < 0.8) texto(ctx, '¡ZAS!', x, y, 64, '#fff');
+}
+
+/** Quién es cada color, arriba a la derecha, debajo del tiempo. */
+function leyenda(ctx: CanvasRenderingContext2D, ayudantes: AyudanteVisto[]) {
+  ayudantes.slice(0, 8).forEach((a, i) => {
+    const y = 262 + i * 52;
+    ctx.fillStyle = COLORES[a.color].css;
+    ctx.strokeStyle = TINTA;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(1846, y - 18, 34, 36, 8);
+    ctx.fill();
+    ctx.stroke();
+    texto(ctx, a.nombre, 1830, y, 40, '#fff', 'right');
+  });
 }
 
 /** El pedido de arriba a la izquierda: qué se construye y qué cartas faltan. */
