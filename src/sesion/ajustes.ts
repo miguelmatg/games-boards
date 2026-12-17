@@ -8,7 +8,11 @@ export interface OpcionesPanel {
   sonido: boolean;
   /** Enseña el ajuste de vibración (solo en el móvil). */
   vibracion?: { activa: boolean; cambiar: (v: boolean) => void };
+  /** Enseña el ajuste de los sonidos del juego en este móvil (solo en el móvil). */
+  sonidosMovil?: { activa: boolean; cambiar: (v: boolean) => void };
   cambiar: (c: Partial<AjustesSonido>) => void;
+  /** Pasa a la siguiente canción de la música de la tele. */
+  siguiente?: () => void;
   /** Lleva la tele al menú principal (deja la batalla a medias; al volver, sigue donde estaba). */
   salirAlMenu?: () => void;
 }
@@ -24,15 +28,18 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
         <input type="range" min="0" max="1" step="0.05" data-k="musica"></label>
       <label class="aj-rango">🎬 Animaciones y efectos <output data-o="efectos"></output>
         <input type="range" min="0" max="1" step="0.05" data-k="efectos"></label>
+      <button class="aj-siguiente secundario">⏭ Siguiente canción</button>
       <label class="aj-si"><input type="checkbox" data-k="silencio"> 🔇 Silenciar la tele</label>
       <label class="aj-si"><input type="checkbox" data-k="leyendo"> 📖 Música mientras leéis el cómic</label>
     </div>
     <label class="aj-si aj-vibracion"><input type="checkbox" data-k="vibracion"> 📳 Vibración en este móvil</label>
+    <label class="aj-si aj-sonidosmovil"><input type="checkbox" data-k="sonidosMovil"> 🔔 Sonidos del juego en este móvil</label>
     <button class="aj-menu" hidden>🏠 Salir al menú principal</button>
     <button class="aj-cerrar">Cerrar</button>
     <small class="aj-version">Versión ${__VERSION__}</small>`;
   (caja.querySelector('.aj-sonido') as HTMLElement).hidden = !op.sonido;
   (caja.querySelector('.aj-vibracion') as HTMLElement).hidden = !op.vibracion;
+  (caja.querySelector('.aj-sonidosmovil') as HTMLElement).hidden = !op.sonidosMovil;
   const campo = (k: string) => caja.querySelector<HTMLInputElement>(`input[data-k="${k}"]`)!;
   for (const k of ['musica', 'efectos'] as const) {
     campo(k).addEventListener('input', () => {
@@ -45,6 +52,12 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
     const v = op.vibracion;
     campo('vibracion').checked = v.activa;
     campo('vibracion').addEventListener('change', () => v.cambiar(campo('vibracion').checked));
+  }
+  caja.querySelector('.aj-siguiente')!.addEventListener('click', () => op.siguiente?.());
+  if (op.sonidosMovil) {
+    const v = op.sonidosMovil;
+    campo('sonidosMovil').checked = v.activa;
+    campo('sonidosMovil').addEventListener('change', () => v.cambiar(campo('sonidosMovil').checked));
   }
   caja.querySelector('.aj-cerrar')!.addEventListener('click', () => { caja.hidden = true; });
   const menu = caja.querySelector('.aj-menu') as HTMLElement;

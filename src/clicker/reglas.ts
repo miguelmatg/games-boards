@@ -19,13 +19,19 @@ export const vidaMaster = (fase: number, jugadores = 1, ajuste = 1) =>
  * seguir lo que de verdad se vuelve más fuerte el jugador cuando se le abre algo (el auto-ataque,
  * las manos, el crítico), de modo que cada fase dure más o menos lo mismo.
  */
-export const VIDA_BASE: number[] = [30, 111, 412, 57172, 63454404, 660504686, 2818718697, 9057000804, 22716237627, 49631940349];
+export const VIDA_BASE: number[] = [30, 113, 288, 592, 1069, 5904, 414861, 6541514, 30193368, 87628365];
 /** Lo que debe durar luchar cada fase (s). Con unos 6 s de cartas entre fases, 10 fases ≈ 9 minutos. */
 export const OBJETIVO_FASE = [28, 40, 48, 50, 50, 50, 50, 50, 50, 50];
 /** Una fase nunca cuenta como más corta que esto (s) al corregir, para que un golpe de suerte no dispare la vida. */
 export const FASE_MIN = 6;
 /** Límites del ajuste acumulado y cuánto se corrige cada vez (1 = del todo, menos = más suave). */
-export const AJUSTE_MIN = 0.2, AJUSTE_MAX = 100, AJUSTE_FUERZA = 0.6;
+export const AJUSTE_MIN = 0.001, AJUSTE_MAX = 100, AJUSTE_FUERZA = 0.6;
+/**
+ * Ayuda si una fase se atasca (por ejemplo, nadie ha comprado el auto-ataque): pasado
+ * AYUDA_DESDE × su objetivo, la vida que queda baja un AYUDA_RITMO por segundo. Así la barra nunca
+ * se queda parada, aunque se juegue sin comprar nada.
+ */
+export const AYUDA_DESDE = 1.6, AYUDA_RITMO = 0.2;
 /** Nuevo ajuste después de una fase que ha durado `segundos` luchando. */
 export const ajusteTrasFase = (ajuste: number, fase: number, segundos: number) =>
   Math.min(AJUSTE_MAX, Math.max(AJUSTE_MIN, ajuste * (OBJETIVO_FASE[fase - 1] / Math.max(FASE_MIN, segundos)) ** AJUSTE_FUERZA));
@@ -43,12 +49,14 @@ export const CRIT_MAX = 0.75, CRIT_X = 2;
 export const RECARGA_MANO = 0.8, RECARGA_AUTO = 1;
 /** Lo más rápido que puede ir cada uno (s entre golpes). La mano tiene un tope; el auto, mucho más bajo. */
 export const RECARGA_MANO_MIN = 0.25, RECARGA_AUTO_MIN = 0.05;
+/** Dinero que da cada golpe (sin ganancia ni crítico): el dinero va por golpe, no por daño. */
+export const DINERO_GOLPE = 1;
 /** Velocidad extra por nivel, crítico extra por nivel, daño que multiplica cada nivel de fuerza y dinero extra por nivel. */
 export const VEL_NIVEL = 0.25, CRIT_NIVEL = 0.04, FUERZA_X = 1.25, GANANCIA_NIVEL = 0.25;
 
 // ---------- Mejoras: se compran con el dinero que dan los golpes, las que cada uno quiera ----------
 
-export type IdMejora = 'fuerza' | 'vel' | 'auto' | 'manos' | 'crit' | 'ganancia';
+export type IdMejora = 'fuerza' | 'vel' | 'auto' | 'crit' | 'ganancia';
 
 export interface Mejora {
   id: IdMejora;
@@ -61,17 +69,15 @@ export interface Mejora {
   max?: number;
   /** Fase (interna) desde la que sale en la tienda: así cada tramo de la partida abre algo nuevo. */
   desde: number;
-  /** Mejora que hay que tener antes (nivel 1 o más). */
-  requiere?: IdMejora;
 }
 
 export const MEJORAS: readonly Mejora[] = [
-  { id: 'fuerza', nombre: 'Fuerza', desde: 2, desc: (n) => `Daño de cada golpe ×${(FUERZA_X ** n).toFixed(2).replace('.', ',')}`, coste: (n) => Math.round(10 * 1.5 ** n) },
-  { id: 'vel', nombre: 'Rapidez', desde: 2, max: 12, desc: (n) => `Golpeas ${Math.round(n * VEL_NIVEL * 100)} % más rápido`, coste: (n) => Math.round(30 * 1.7 ** n) },
-  { id: 'auto', nombre: 'Auto-ataque', desde: 3, max: 1, desc: () => 'Golpea solo, con el mismo daño, crítico y dinero que tú', coste: () => 150 },
-  { id: 'manos', nombre: 'Más manos', desde: 4, max: 40, requiere: 'auto', desc: (n) => `${1 + n} golpes automáticos a la vez`, coste: (n) => Math.round(90 * 1.55 ** n) },
-  { id: 'crit', nombre: 'Crítico', desde: 4, max: 12, desc: (n) => `Crítico ${n * 4} % (×${CRIT_X})`, coste: (n) => Math.round(70 * 1.6 ** n) },
-  { id: 'ganancia', nombre: 'Ganancia', desde: 5, max: 20, desc: (n) => `Dinero por golpe +${n * 25} %`, coste: (n) => Math.round(60 * 1.7 ** n) },
+  { id: 'fuerza', nombre: 'Fuerza', desde: 2, desc: (n) => `Daño de cada golpe ×${(FUERZA_X ** n).toFixed(2).replace('.', ',')}`, coste: (n) => Math.round(8 * 1.3 ** n) },
+  { id: 'vel', nombre: 'Rapidez', desde: 2, max: 12, desc: (n) => `Golpeas ${Math.round(n * VEL_NIVEL * 100)} % más rápido`, coste: (n) => Math.round(25 * 1.4 ** n) },
+  // El auto-ataque evoluciona: el nivel 1 lo activa y cada nivel siguiente añade una mano (un golpe más por tanda).
+  { id: 'auto', nombre: 'Auto-ataque', desde: 3, max: 40, desc: (n) => (n === 1 ? 'Golpea solo, con tu mismo daño, crítico y dinero' : `${n} golpes automáticos a la vez`), coste: (n) => (n === 0 ? 80 : Math.round(60 * 1.3 ** (n - 1))) },
+  { id: 'crit', nombre: 'Crítico', desde: 4, max: 12, desc: (n) => `Crítico ${n * 4} % (×${CRIT_X})`, coste: (n) => Math.round(50 * 1.35 ** n) },
+  { id: 'ganancia', nombre: 'Ganancia', desde: 5, max: 20, desc: (n) => `Dinero por golpe +${n * 25} %`, coste: (n) => Math.round(40 * 1.4 ** n) },
 ];
 export const mejora = (id: string) => MEJORAS.find((m) => m.id === id);
 
