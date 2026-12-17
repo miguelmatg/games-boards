@@ -10,7 +10,9 @@ export type MensajeMovil =
   /** Solo la protagonista cuando juega sola: pasa a mover a María o a Lucas. */
   | { t: 'cambiar' }
   /** La protagonista o el máster empiezan el nivel otra vez (si se ha quedado atascado). */
-  | { t: 'reiniciar' };
+  | { t: 'reiniciar' }
+  /** Eco para medir cuánto tarda un mensaje en ir a la tele y volver. */
+  | { t: 'eco'; n: number };
 
 /** Cada cuánto repite el móvil la dirección mientras se mantiene pulsado. */
 export const REPITE_DIR_MS = 150;
@@ -29,4 +31,4 @@ export interface EstadoJuntos {
   pista: string;
 }
 
-export type MensajeTele = { t: 'estado'; e: EstadoJuntos };
+export type MensajeTele = { t: 'estado'; e: EstadoJuntos } | { t: 'eco'; n: number };

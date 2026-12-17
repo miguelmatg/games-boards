@@ -136,6 +136,7 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
       const msg = dato as MensajeMovil, clave = claveDe(j);
       if (msg.t === 'dir') dirs.set(j.id, { d: Math.sign(Number(msg.d) || 0) as -1 | 0 | 1, hasta: performance.now() + REPITE_DIR_MS * 3 });
       if (msg.t === 'saltar' && clave) m.saltar(clave);
+      if (msg.t === 'eco') sesion.enviar(j, { t: 'eco', n: Number(msg.n) } satisfies MensajeTele);
       if (msg.t === 'cambiar' && j.rol === 'protagonista') { cambiar(); mandar(j); }
       if (msg.t === 'reiniciar' && (j.rol === 'protagonista' || j.rol === 'master')) m.reiniciar();
     },
