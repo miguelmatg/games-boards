@@ -21,10 +21,14 @@ export const reglas = {
   tiempoExtra: 15,
   /** Cartas que caben en el carro. */
   mano: 6,
-  /** Cartas que roba el ladrón. */
-  roba: 2,
-  /** Probabilidad de que caiga un ladrón, al principio y al final de la partida. */
-  ladron: [0.12, 0.24] as [number, number],
+  /** Probabilidad de que caiga un ladrón, al principio y al final de la partida. Si cae en el carro, se lo lleva todo. */
+  ladron: [0.08, 0.16] as [number, number],
+  /**
+   * Margen (px) a cada lado del carro para coger una carta. El ladrón tiene menos: tiene que caer
+   * bien dentro para colarse, así que es más fácil esquivarlo.
+   */
+  margen: 30,
+  margenLadron: -40,
   /**
    * Probabilidad de que una carta caiga con el color de un ayudante, al principio y al final.
    * Solo si hay ayudantes: cada uno destruye las de su color desde el móvil.

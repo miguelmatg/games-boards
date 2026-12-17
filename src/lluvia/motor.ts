@@ -20,8 +20,9 @@ export interface Carta {
 export type Fase = 'juego' | 'otraVez' | 'victoria';
 
 /**
- * Un ladrón en el suelo. Sale de una carta de color que llega al suelo (aparece, corre hasta el
- * carro y lo vacía) o de un ladrón que cae en el carro (se levanta y roba). Después huye con la bolsa.
+ * Un ladrón en el suelo. Sale de una carta de color que llega al suelo (aparece y corre hasta el
+ * carro) o de un ladrón que cae en el carro (se levanta). En los dos casos se lleva todas las
+ * cartas del carro y huye con la bolsa.
  */
 export interface Asalto {
   x: number;
@@ -32,8 +33,6 @@ export interface Asalto {
   dir: number;
   /** Lo que lleva en la bolsa. */
   bolsa: Recurso[];
-  /** Si roba todo el carro (carta de color) o solo `reglas.roba` cartas (ladrón que cae). */
-  todo: boolean;
 }
 
 /** Una carta de color destruida por su ayudante: un estallido de su color. */
@@ -201,13 +200,13 @@ export class Motor {
     for (const c of this.cartas) {
       c.y += c.vy * dt;
       const abajo = c.y + mitadCarta;
-      if (abajo >= BOCA_Y && abajo < BOCA_Y + 60 && Math.abs(c.x - this.x) < medio + 30) {
+      if (abajo >= BOCA_Y && abajo < BOCA_Y + 60 && Math.abs(c.x - this.x) < medio + (c.k === 'ladron' ? reglas.margenLadron : reglas.margen)) {
         this.coger(c);
         continue;
       }
       // Una carta de color que llega al suelo se convierte en un ladrón que va a por el carro.
       if (c.color !== undefined && abajo >= SUELO_Y) {
-        this.asaltos.push({ x: c.x, estado: 'aparece', t: 0, dir: Math.sign(this.x - c.x) || 1, bolsa: [], todo: true });
+        this.asaltos.push({ x: c.x, estado: 'aparece', t: 0, dir: Math.sign(this.x - c.x) || 1, bolsa: [] });
         this.avisar('¡La carta se ha convertido en un ladrón!', 1.6);
         continue;
       }
@@ -219,7 +218,7 @@ export class Motor {
   private coger(c: Carta) {
     if (c.k === 'ladron') {
       // Se levanta dentro del carro y se lleva las cartas en su bolsa.
-      this.asaltos.push({ x: this.x, estado: 'levanta', t: 0, dir: Math.random() < 0.5 ? -1 : 1, bolsa: [], todo: false });
+      this.asaltos.push({ x: this.x, estado: 'levanta', t: 0, dir: Math.random() < 0.5 ? -1 : 1, bolsa: [] });
       this.sacudida = 0.5;
       return;
     }
@@ -252,7 +251,7 @@ export class Motor {
   }
 
   private robar(a: Asalto) {
-    const n = this.fase !== 'juego' ? 0 : a.todo ? this.mano.length : Math.min(reglas.roba, this.mano.length);
+    const n = this.fase !== 'juego' ? 0 : this.mano.length;
     for (let i = 0; i < n; i++) a.bolsa.push(...this.mano.splice(Math.floor(Math.random() * this.mano.length), 1));
     this.sacudida = 0.5;
     if (this.fase === 'juego')
