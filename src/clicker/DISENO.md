@@ -12,27 +12,28 @@ Diseño y cómo ampliarlo. Todos los números están en `reglas.ts`.
 - La **primera oferta siempre incluye 🤖 Auto-ataque**, que golpea solo 1 vez/s. Se coge una sola vez; las demás cartas se repiten y suman.
 - Gana el equipo al derrotar al Máster de la fase 10 (3 s de celebración y animación de fin).
 
-## Escalado
+## Escalado y duración
 
-`vida = 40 · 1,5^(fase-1) · jugadores^1,15` (`vidaMaster` en `reglas.ts`). La cura es una fracción de esa vida (1,2 % a 3 % por segundo según la fase), así que también escala.
+Objetivo: **de 8 a 10 minutos** (mejor pasarse hasta 12 que quedarse corto), juegue quien juegue.
 
-Equilibrada para **un jugador**: con cartas al azar y entre 3 y 5 toques/s, la partida dura de 2 a 8 minutos y nunca pasa de 10. El exponente 1,15 (algo más que proporcional) compensa que con varios jugadores las cartas se complementan; simulado con 1, 2, 4 y 6 jugadores, la duración sale parecida (unos 3-5 min de media). Si en pruebas reales sale corta o larga con varios, se toca solo ese exponente.
+`vida = 140 · 1,35^(fase-1) · jugadores · ajuste` (`vidaMaster` en `reglas.ts`). El **ajuste** es un escalado suave por tiempo: al acabar cada fase, la tele compara lo que ha tardado en caer el Máster con el objetivo (`OBJETIVO_FASE` = 43 s luchando, más unos 6 s de cartas) y corrige la vida de las fases siguientes (`AJUSTE_FUERZA` 0,8; entre ×0,4 y ×6). Si el equipo va muy rápido (muchos jugadores, buenas cartas, dedos veloces), el Máster aguanta más; si va lento, menos. Así la duración casi no depende del número de jugadores ni de la suerte con las cartas. La cura sube de 1,2 % a 3 % de la vida por segundo según la fase.
 
-Vida de ejemplo, 1 jugador: 40, 60, 90, 135, 203, 304, 456, 683, 1025, 1538.
+Las cartas valen todas parecido (en torno a +30 % de daño total) para que la suerte importe poco.
+
+Simulado con 1, 2, 3, 4 y 6 jugadores (40 partidas cada uno, cartas al azar, 2-6,5 toques/s por jugador): mediana de 9,2 minutos en todos; de 8,7 a 12,3 en el peor caso con un jugador, y de 9 a 10 con varios.
 
 ## Cartas
 
 | Carta | Efecto (se acumula) | Peso |
 |-------|---------------------|------|
 | 🤖 Auto-ataque | Golpea solo 1/s. Una vez. | siempre en la 1.ª oferta |
-| 💪 Puño de hierro | +1 de daño por golpe | 3 |
-| 🥊 Guantes pesados | +30 % de daño | 3 |
+| 🥊 Guantes pesados | +30 % de daño | 2 |
+| 🔨 Martillo | +50 % de daño | 1 |
 | ⚡ Manos rápidas | +35 % de velocidad del auto-ataque | 2 |
-| 🎯 Ojo de lince | +12 % de crítico (×2), máx. 75 % | 2 |
-| 🩸 Sangrado | +1 de daño por segundo sin hacer nada | 2 |
-| 🔨 Martillo | +3 de daño por golpe | 1 |
+| 🎯 Ojo de lince | +20 % de crítico (×2), máx. 75 % | 2 |
+| 🩸 Sangrado | Cada segundo, sin tocar, el 40 % de un golpe | 2 |
 
-Daño por golpe = `(1 + planos) · (1 + porcentaje)`.
+Daño por golpe = `(1 + planos) · (1 + porcentaje)` (los planos están en `Bonos` por si se añade alguna carta).
 
 ## Cómo está hecho
 

@@ -61,7 +61,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
       `<span>👊 ${num(p.golpe)}</span>` +
       (b.auto ? `<span>🤖 ${num(p.autoPorSeg)}/s</span>` : '<span class="tenue">🤖 sin auto-ataque</span>') +
       (p.critico ? `<span>🎯 ${Math.round(p.critico * 100)} % ×${CRIT_X}</span>` : '') +
-      (b.sangrado ? `<span>🩸 ${num(b.sangrado)}/s</span>` : '');
+      (b.sangrado ? `<span>🩸 ${num(b.sangrado * p.golpe)}/s</span>` : '');
     $('clickCartasMias').innerHTML = p.cartas.map((id) => `<span title="${carta(id)?.nombre ?? ''}">${carta(id)?.icono ?? ''}</span>`).join('');
     const eligiendo = mundo.estado === 'cartas', ganada = mundo.estado === 'ganada';
     const mesa = eligiendo && p.oferta.length > 0;

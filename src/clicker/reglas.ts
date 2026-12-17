@@ -8,17 +8,28 @@ export const TOQUES_MAX = 8;
 /** Golpes por segundo del auto-ataque sin mejoras de velocidad. */
 export const AUTO_BASE = 1;
 /**
- * Vida del Máster, que es de todos, en cada fase: crece un 50 % cada fase y se multiplica por los
- * jugadores, porque cada uno suma su propio daño. Así dura lo mismo juegue quien juegue.
- * Está equilibrada para un jugador: una partida suya no pasa de 10 minutos.
+ * Vida del Máster, que es de todos, en cada fase: crece un 35 % cada fase y se multiplica por los
+ * jugadores, porque cada uno suma su propio daño. `ajuste` la corrige según lo rápido que ha
+ * caído el Máster anterior (ver `ajusteTrasFase`): así la partida dura lo mismo con pocos o muchos
+ * jugadores, con buenas o malas cartas y con dedos rápidos o lentos.
  */
-export const vidaMaster = (fase: number, jugadores = 1) => Math.round(40 * 1.5 ** (fase - 1) * Math.max(1, jugadores) ** 1.15);
+export const vidaMaster = (fase: number, jugadores = 1, ajuste = 1) =>
+  Math.round(140 * 1.35 ** (fase - 1) * Math.max(1, jugadores) * ajuste);
+/** Lo que debe durar luchar cada fase (s). Con unos 6 s de cartas entre fases, 10 fases ≈ 9 minutos. */
+export const OBJETIVO_FASE = 43;
+/** Una fase nunca cuenta como más corta que esto (s) al corregir, para que un golpe de suerte no dispare la vida. */
+export const FASE_MIN = 8;
+/** Límites del ajuste acumulado y cuánto se corrige cada vez (1 = del todo, menos = más suave). */
+export const AJUSTE_MIN = 0.4, AJUSTE_MAX = 6, AJUSTE_FUERZA = 0.8;
+/** Nuevo ajuste después de una fase que ha durado `segundos` luchando. */
+export const ajusteTrasFase = (ajuste: number, segundos: number) =>
+  Math.min(AJUSTE_MAX, Math.max(AJUSTE_MIN, ajuste * (OBJETIVO_FASE / Math.max(FASE_MIN, segundos)) ** AJUSTE_FUERZA));
 /** Segundos que se espera, como mucho, a que todos elijan carta entre fases. */
 export const ESPERA_CARTAS = 30;
 /** El Máster solo se cura si lleva este tiempo (s) sin recibir un golpe: obliga a no parar. */
 export const PAUSA_CURA = 1.2;
 /** Lo que se cura el Máster por segundo: una fracción de su vida, que sube un poco cada fase. */
-export const regenMaster = (fase: number, jugadores = 1) => vidaMaster(fase, jugadores) * (0.012 + 0.002 * (fase - 1));
+export const regenMaster = (fase: number, jugadores = 1, ajuste = 1) => vidaMaster(fase, jugadores, ajuste) * (0.012 + 0.002 * (fase - 1));
 /** Probabilidad máxima de crítico y lo que multiplica un crítico. */
 export const CRIT_MAX = 0.75, CRIT_X = 2;
 
@@ -32,7 +43,7 @@ export interface Bonos {
   vel: number;
   /** Probabilidad de crítico. */
   crit: number;
-  /** Daño por segundo continuo, sin golpear. */
+  /** Daño continuo por segundo, en golpes: 0.4 = cada segundo, el 40 % de un golpe, sin tocar. */
   sangrado: number;
   /** Si ya hay auto-ataque. */
   auto: boolean;
@@ -50,15 +61,18 @@ export interface Carta {
   aplicar(b: Bonos): void;
 }
 
-/** Las cartas: todas se acumulan sin límite, salvo el auto-ataque, que solo se coge una vez. */
+/**
+ * Las cartas: todas se acumulan sin límite, salvo el auto-ataque, que solo se coge una vez.
+ * Todas valen más o menos lo mismo (en torno a +30 % de daño total), para que la suerte con las
+ * cartas importe poco.
+ */
 export const CARTAS: readonly Carta[] = [
   { id: 'auto', icono: '🤖', nombre: 'Auto-ataque', desc: 'Golpea solo 1 vez por segundo. Sigue valiendo tocar.', peso: 0, aplicar: (b) => { b.auto = true; } },
-  { id: 'plano', icono: '💪', nombre: 'Puño de hierro', desc: '+1 de daño por golpe.', peso: 3, aplicar: (b) => { b.plano += 1; } },
-  { id: 'pct', icono: '🥊', nombre: 'Guantes pesados', desc: '+30 % de daño.', peso: 3, aplicar: (b) => { b.pct += 0.3; } },
+  { id: 'pct', icono: '🥊', nombre: 'Guantes pesados', desc: '+30 % de daño.', peso: 2, aplicar: (b) => { b.pct += 0.3; } },
+  { id: 'gran', icono: '🔨', nombre: 'Martillo', desc: '+50 % de daño.', peso: 1, aplicar: (b) => { b.pct += 0.5; } },
   { id: 'vel', icono: '⚡', nombre: 'Manos rápidas', desc: '+35 % de velocidad del auto-ataque.', peso: 2, aplicar: (b) => { b.vel += 0.35; } },
-  { id: 'crit', icono: '🎯', nombre: 'Ojo de lince', desc: '+12 % de probabilidad de golpe crítico (x2).', peso: 2, aplicar: (b) => { b.crit += 0.12; } },
-  { id: 'sangrado', icono: '🩸', nombre: 'Sangrado', desc: '+1 de daño por segundo sin hacer nada.', peso: 2, aplicar: (b) => { b.sangrado += 1; } },
-  { id: 'gran', icono: '🔨', nombre: 'Martillo', desc: '+3 de daño por golpe.', peso: 1, aplicar: (b) => { b.plano += 3; } },
+  { id: 'crit', icono: '🎯', nombre: 'Ojo de lince', desc: '+20 % de probabilidad de golpe crítico (x2).', peso: 2, aplicar: (b) => { b.crit += 0.2; } },
+  { id: 'sangrado', icono: '🩸', nombre: 'Sangrado', desc: 'Cada segundo, sin tocar, el 40 % de un golpe.', peso: 2, aplicar: (b) => { b.sangrado += 0.4; } },
 ];
 
 export const carta = (id: string) => CARTAS.find((c) => c.id === id);

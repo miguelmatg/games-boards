@@ -1,6 +1,6 @@
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { ECO_MAL } from '../juntos/tipos.ts';
-import { carta, ESPERA_CARTAS, FASES, PAUSA_CURA, regenMaster, vidaMaster } from './reglas.ts';
+import { ajusteTrasFase, carta, ESPERA_CARTAS, FASES, PAUSA_CURA, regenMaster, vidaMaster } from './reglas.ts';
 import { MUNDO_S, type EstadoMaster, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // «Contra el Máster» en la tele. El Máster es de todos: aquí está su vida, que baja con el daño
@@ -19,17 +19,19 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
   const datos = new Map<string, Datos>();
   const redes = new Map<string, { ms: number; servidor: boolean; t: number }>();
   let fase = 1, estado: EstadoMaster = 'luchando', vida = vidaMaster(1), n = 1, quieto = 0, esperaCartas = 0;
+  /** Corrección de la vida según lo que ha tardado cada fase, y segundos que lleva esta luchando. */
+  let ajuste = 1, tiempoFase = 0;
   let activo = false, avisado = false, pintura = 0, envio = 0, victoria = 0, reloj = 0, golpe = 0;
 
   const jugadores = () => sesion.jugadores().filter((j) => j.rol === 'protagonista' || j.rol === 'ayudante');
   const dato = (id: string) => { let d = datos.get(id); if (!d) datos.set(id, (d = { cartas: [], dano: 0, elegida: false })); return d; };
-  const vidaMax = () => vidaMaster(fase, n);
+  const vidaMax = () => vidaMaster(fase, n, ajuste);
 
   /** Cambia cuántos juegan: la vida del Máster se reescala sin perder la proporción. */
   function ajustarJugadores() {
     const nuevo = Math.max(1, jugadores().length);
     if (nuevo === n) return;
-    vida *= vidaMaster(fase, nuevo) / vidaMaster(fase, n);
+    vida *= vidaMaster(fase, nuevo, ajuste) / vidaMaster(fase, n, ajuste);
     n = nuevo;
   }
 
@@ -42,12 +44,12 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
   }
 
   function empezarFase() {
-    fase++; estado = 'luchando'; vida = vidaMax(); quieto = 0;
+    fase++; estado = 'luchando'; vida = vidaMax(); quieto = 0; tiempoFase = 0;
     for (const d of datos.values()) d.elegida = false;
   }
 
   function reiniciar() {
-    fase = 1; estado = 'luchando'; n = Math.max(1, jugadores().length); vida = vidaMax(); quieto = 0; datos.clear();
+    fase = 1; estado = 'luchando'; ajuste = 1; tiempoFase = 0; n = Math.max(1, jugadores().length); vida = vidaMax(); quieto = 0; datos.clear();
   }
 
   function dibujar() {
@@ -132,7 +134,8 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
         if (vida <= 0) {
           vida = 0;
           if (fase >= FASES) estado = 'ganada';
-          else { estado = 'cartas'; esperaCartas = 0; for (const x of datos.values()) x.elegida = false; }
+          else {
+            ajuste = ajusteTrasFase(ajuste, tiempoFase); estado = 'cartas'; esperaCartas = 0; for (const x of datos.values()) x.elegida = false; }
           sesion.aTodos(mundo());
         }
       }
@@ -150,8 +153,8 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       ajustarJugadores();
       const lista = jugadores();
       if (estado === 'luchando') {
-        quieto += dt;
-        if (quieto > PAUSA_CURA) vida = Math.min(vidaMax(), vida + regenMaster(fase, n) * dt);
+        quieto += dt; tiempoFase += dt;
+        if (quieto > PAUSA_CURA) vida = Math.min(vidaMax(), vida + regenMaster(fase, n, ajuste) * dt);
       } else if (estado === 'cartas') {
         // Sigue cuando todos han elegido, o tras ESPERA_CARTAS (los que no eligen, se quedan sin carta).
         esperaCartas += dt;

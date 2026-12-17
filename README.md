@@ -216,7 +216,7 @@ Clicker en equipo: un solo Máster para todos, en la tele, y cada jugador lo gol
 (toca el sombrero 🎩); el daño se suma. Lo que es de cada uno es su incremental: en 10 fases cada
 vez más duras, entre fase y fase elige 1 de 3 cartas con bonos que se acumulan (la primera oferta
 trae el auto-ataque; hay cartas de daño, velocidad, crítico y sangrado). La vida del Máster crece
-con el número de jugadores para que dure parecido, de 3 a 8 minutos. Reglas, escalado y cartas:
+con el número de jugadores y se corrige según lo rápido que caiga cada fase, para que dure de 8 a 10 minutos. Reglas, escalado y cartas:
 [`src/clicker/DISENO.md`](src/clicker/DISENO.md); números en `src/clicker/reglas.ts`.
 
 ## Desarrollo
