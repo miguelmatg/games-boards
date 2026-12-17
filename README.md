@@ -243,10 +243,13 @@ QR, construye el sitio y lo publica en Pages. Solo `main` publica; el trabajo se
 
 ## Versión
 
-El número que se ve abajo a la izquierda (`v 1.2.0`) es el de `package.json`. Lo sube
-[release-please](https://github.com/googleapis/release-please-action): cuando llegan a `main`
-commits con [Conventional Commits](https://www.conventionalcommits.org/) (`feat: …` sube la
-versión menor, `fix: …` la de parche), abre un PR «chore: release X.Y.Z» con el número nuevo y el
-`CHANGELOG.md`. Al fusionarlo, se publica la web con ese número. Para que pueda abrir ese PR, en
-*Settings → Actions → General → Workflow permissions* tiene que estar marcado «Allow GitHub Actions
-to create and approve pull requests».
+El número que se ve abajo a la izquierda (`v 1.2.0`) es el de `package.json`, y sube solo al
+fusionar un PR en `main`. La Action [`deploy.yml`](.github/workflows/deploy.yml) ejecuta
+[`scripts/version.ts`](scripts/version.ts), que mira los commits nuevos desde el último tag
+([Conventional Commits](https://www.conventionalcommits.org/)): `feat: …` sube la versión menor,
+`fix: …` la de parche y `feat!: …` (o `BREAKING CHANGE:` en el cuerpo) la mayor; `chore:`, `docs:`
+y demás no la suben. Si sube, hace un commit «chore(release): X.Y.Z» en `main` con el
+`CHANGELOG.md`, crea el tag `vX.Y.Z` y una Release de GitHub, y después publica la web con ese
+número. Para enterarse de cada versión: *Watch → Custom → Releases* en el repositorio.
+
+`node scripts/version.ts --dry-run` dice qué versión saldría sin cambiar nada.

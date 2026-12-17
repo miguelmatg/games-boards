@@ -1,25 +1,68 @@
-name: Deploy
+name: Versión y deploy
 
-# Publica el sitio en GitHub Pages. Solo main publica: las direcciones van impresas en el cómic.
+# Cada vez que algo llega a main (al fusionar un PR):
+#   1. scripts/version.ts mira los commits desde el último tag. Con «feat:» o «fix:» sube el número
+#      de package.json, añade la entrada al CHANGELOG.md y se hace un commit «chore(release): X.Y.Z»
+#      en main, con su tag vX.Y.Z y una Release de GitHub (Watch → Custom → Releases para que avise).
+#   2. Se publica el sitio en GitHub Pages con ese número, el que se ve abajo a la izquierda.
+# Solo main publica: las direcciones van impresas en el cómic.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
+# Una ejecución detrás de otra: si se fusionan dos PR seguidos, la segunda parte de la versión
+# que dejó la primera.
 concurrency:
-  group: pages
+  group: version-y-deploy
   cancel-in-progress: false
 
 jobs:
-  build:
+  version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      # main y no el commit del evento: si otra ejecución acaba de subir la versión, se parte de ahí.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: version
+        run: node scripts/version.ts --notes "$RUNNER_TEMP/notas.md"
+      - id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "${{ steps.version.outputs.released }}" = "true" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "chore(release): $VERSION"
+            git tag "v$VERSION"
+            git push origin HEAD:main "v$VERSION"
+            gh release create "v$VERSION" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notas.md" --verify-tag
+            echo "### Versión $VERSION publicada" >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/notas.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Sin feat ni fix: la versión se queda en $VERSION." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -35,6 +78,12 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
