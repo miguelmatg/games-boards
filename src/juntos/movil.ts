@@ -4,8 +4,8 @@ import { vibrar } from '../sesion/vibrar.ts';
 import { REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El mando de «Juntos hasta la puerta», igual para la protagonista y los ayudantes: se mantiene
-// pulsada la mitad izquierda o derecha de abajo para andar y se toca arriba (o se desliza el dedo
-// hacia arriba) para saltar. La protagonista, si juega sola, cambia entre María y Lucas.
+// pulsada la mitad izquierda o derecha de la pantalla para andar y se toca para saltar. La
+// protagonista, si juega sola, cambia entre María y Lucas.
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -39,7 +39,7 @@ export function montarMandoJuntos(enviar: (m: MensajeMovil) => void) {
     setTimeout(() => { if (performance.now() - seguro >= 3000) reiniciar.textContent = '↺ Empezar el nivel otra vez'; }, 3100);
   });
 
-  montarCruceta((d) => enviar({ t: 'dir', d }), () => { enviar({ t: 'saltar' }); vibrar(20); });
+  montarCruceta((d) => { enviar({ t: 'dir', d }); if (d) vibrar(15); }, () => { enviar({ t: 'saltar' }); vibrar(25); });
 
   return {
     rol(r: Rol | null) {
@@ -53,25 +53,34 @@ export function montarMandoJuntos(enviar: (m: MensajeMovil) => void) {
 }
 
 /**
- * Abajo, dos mitades: mientras se mantiene pulsada la izquierda se anda a la izquierda, y la
- * derecha, a la derecha. Se repite mientras se mantiene, para que la tele pare el muñeco si se
- * pierde un mensaje. Arriba, la zona de saltar; también se salta deslizando hacia arriba el dedo
- * que anda, así se puede jugar con un solo dedo.
+ * Toda la pantalla en dos mitades. Mantener pulsada una mitad anda hacia ese lado y un toque
+ * corto (en cualquier mitad) salta. Para que un toque no mueva al muñeco, se empieza a andar
+ * cuando el dedo lleva un momento apoyado. Si ya hay un dedo andando, otro dedo que toca salta en
+ * el acto: así se hacen saltos en diagonal; y se puede saltar y luego mantener para moverse en el
+ * aire. La dirección se repite mientras se mantiene, para que la tele pare el muñeco si se pierde
+ * un mensaje.
  */
+const TOQUE_MS = 140;
+
 function montarCruceta(alCambiar: (d: -1 | 0 | 1) => void, alSaltar: () => void) {
-  const zona = $('juntosAndar'), salto = $('juntosSaltar');
-  const dedos = new Map<number, { d: -1 | 1; y: number }>();
+  const zona = $('juntosAndar');
+  /** Cada dedo: su lado, si ya anda y cuándo se apoyó. */
+  const dedos = new Map<number, { d: -1 | 1; anda: boolean; desde: number; reloj: ReturnType<typeof setTimeout> }>();
   let actual: -1 | 0 | 1 = 0, repetir: ReturnType<typeof setInterval> | undefined;
   const pintar = () => {
-    const d = [...dedos.values()].at(-1)?.d ?? 0;
+    const d = [...dedos.values()].filter((x) => x.anda).at(-1)?.d ?? 0;
     zona.querySelector('[data-d="-1"]')!.classList.toggle('activo', d === -1);
     zona.querySelector('[data-d="1"]')!.classList.toggle('activo', d === 1);
     if (d === actual) return;
     actual = d;
     alCambiar(d);
-    if (d) vibrar(15);
     clearInterval(repetir);
     repetir = d ? setInterval(() => alCambiar(actual), REPITE_DIR_MS) : undefined;
+  };
+  const saltar = () => {
+    alSaltar();
+    zona.classList.add('salta');
+    setTimeout(() => zona.classList.remove('salta'), 160);
   };
   const ladoDe = (e: PointerEvent): -1 | 1 => {
     const r = zona.getBoundingClientRect();
@@ -80,25 +89,34 @@ function montarCruceta(alCambiar: (d: -1 | 0 | 1) => void, alSaltar: () => void)
   zona.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     zona.setPointerCapture(e.pointerId);
-    dedos.set(e.pointerId, { d: ladoDe(e), y: e.clientY });
-    pintar();
+    // Otro dedo ya andando: este salta ya.
+    const otroAnda = [...dedos.values()].some((x) => x.anda);
+    if (otroAnda) saltar();
+    const dedo = { d: ladoDe(e), anda: false, desde: performance.now(), reloj: setTimeout(() => { dedo.anda = true; pintar(); }, TOQUE_MS) };
+    if (otroAnda) dedo.desde = 0; // ya ha saltado: al soltarlo no vuelve a saltar
+    dedos.set(e.pointerId, dedo);
   });
+  // Si el dedo se desliza a la otra mitad sin levantarlo, cambia de lado.
   zona.addEventListener('pointermove', (e) => {
     const dedo = dedos.get(e.pointerId);
-    if (!dedo) return;
-    // Deslizar hacia arriba: salta (una vez por deslizamiento).
-    if (dedo.y - e.clientY > 45) { dedo.y = e.clientY; alSaltar(); flash(); }
-    else if (e.clientY > dedo.y) dedo.y = e.clientY;
-    if (dedo.d !== ladoDe(e)) { dedos.delete(e.pointerId); dedos.set(e.pointerId, { d: ladoDe(e), y: dedo.y }); pintar(); }
+    if (!dedo || dedo.d === ladoDe(e)) return;
+    dedo.d = ladoDe(e);
+    if (dedo.anda) { dedos.delete(e.pointerId); dedos.set(e.pointerId, dedo); pintar(); }
   });
-  const soltar = (e: PointerEvent) => { dedos.delete(e.pointerId); pintar(); };
+  const soltar = (e: PointerEvent) => {
+    const dedo = dedos.get(e.pointerId);
+    if (!dedo) return;
+    clearTimeout(dedo.reloj);
+    dedos.delete(e.pointerId);
+    // Un toque corto: salto.
+    if (!dedo.anda && dedo.desde && e.type === 'pointerup') saltar();
+    pintar();
+  };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
   zona.addEventListener('lostpointercapture', soltar);
-  const flash = () => { salto.classList.add('activo'); setTimeout(() => salto.classList.remove('activo'), 140); };
-  salto.addEventListener('pointerdown', (e) => { e.preventDefault(); alSaltar(); flash(); });
-  for (const el of [zona, salto]) el.addEventListener('contextmenu', (e) => e.preventDefault());
-  const todo = () => { dedos.clear(); pintar(); };
+  zona.addEventListener('contextmenu', (e) => e.preventDefault());
+  const todo = () => { for (const x of dedos.values()) clearTimeout(x.reloj); dedos.clear(); pintar(); };
   addEventListener('blur', todo);
   document.addEventListener('visibilitychange', todo);
 }

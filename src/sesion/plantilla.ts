@@ -173,10 +173,10 @@ export const plantilla = /* html */ `
   <div id="mandoJuntos" hidden>
     <header><div id="juntosRotulo">…</div><div id="juntosQuien"></div></header>
     <p id="juntosPista"></p>
-    <div id="juntosSaltar"><b>⤒</b><span>Toca para saltar</span></div>
     <div id="juntosAndar">
       <div data-d="-1"><b>◀</b><span>Mantén para andar</span></div>
       <div data-d="1"><b>▶</b><span>Mantén para andar</span></div>
+      <p>Toca en cualquier lado para saltar</p>
     </div>
     <button id="juntosCambiar" hidden></button>
     <button id="juntosReiniciar" class="enlace" hidden>↺ Empezar el nivel otra vez</button>

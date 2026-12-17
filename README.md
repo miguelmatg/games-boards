@@ -173,8 +173,9 @@ Plataformas cooperativo en tres niveles: el tablero del Parchís, la Isla de las
 del Máster. Cada jugador mueve su muñeco, todos en 2D de perfil y de la misma altura: la
 protagonista a María, el primer ayudante a Lucas y los demás uno propio (rojo con gorra, verde con
 gafas, morado con lazo y naranja con gorro). Como mucho 6 muñecos. En el móvil se mantiene pulsada
-la mitad izquierda o derecha de abajo para andar y se toca arriba (o se desliza el dedo hacia
-arriba) para saltar.
+la mitad izquierda o derecha para andar y un toque corto salta. Con un dedo andando, un toque con
+otro dedo salta en el acto (salto en diagonal), y se puede saltar y luego mantener para moverse en
+el aire.
 
 **Los niveles se hacen para los que sois (de 2 a 6)**, de modo que sin todos no se pasan:
 

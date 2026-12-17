@@ -48,7 +48,7 @@ export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
   3: {
     titulo: 'Juntos hasta la puerta',
     protagonista: [
-      'Mantén pulsada la mitad izquierda o derecha de abajo para andar, y toca arriba (o desliza hacia arriba) para saltar.',
+      'Mantén pulsada la mitad izquierda o derecha del móvil para andar, y da un toque para saltar (con otro dedo mientras andas, salto en diagonal).',
       'La llave está alta: súbete encima de los demás para cogerla (en el nivel 1, por una escalera de todos). Solo María puede llevarla a la puerta.',
       'Hay 3 niveles y cada uno se hace para los que sois: sin todos, no se pasa.',
     ],
