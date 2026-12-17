@@ -1,32 +1,34 @@
-import type { Estado, Guardado } from './juego.ts';
+// Mensajes entre la tele y los móviles en «Contra el Máster». El Máster es de todos y lo lleva la
+// tele: cada móvil le manda el daño que hace y las cartas que elige, y la tele le cuenta cómo va.
 
-// Mensajes entre la tele y los móviles en «Contra el Máster». Cada móvil lleva su propia partida
-// y le cuenta a la tele cómo va; la tele solo lo enseña y decide cuándo ha ganado todo el mundo.
-
-/** Lo que cada móvil le cuenta a la tele de su partida. */
-export interface Progreso {
-  fase: number;
-  estado: Estado;
-  /** Vida del Máster, de 0 a 1. */
-  vida: number;
-  cartas: string[];
-  golpes: number;
-  dano: number;
-}
+export type EstadoMaster = 'luchando' | 'cartas' | 'ganada';
 
 export type MensajeMovil =
-  | ({ t: 'estado' } & Progreso)
+  /** Daño hecho desde el último mensaje (se manda en lotes, cada pocos ms). */
+  | { t: 'dano'; d: number; golpes: number }
+  /** Carta elegida entre fases. */
+  | { t: 'carta'; id: string; fase: number }
   /** Eco para medir el retraso con la tele (igual que en «Juntos hasta la puerta»). */
   | { t: 'eco'; n: number; ms?: number; servidor?: boolean };
 
+/** El Máster compartido, tal y como lo ven los móviles. */
+export interface Mundo {
+  fase: number;
+  estado: EstadoMaster;
+  vida: number;
+  vidaMax: number;
+  /** Entre fases: cuántos han elegido ya carta, de cuántos. */
+  elegidos: number;
+  total: number;
+}
+
 export type MensajeTele =
-  /** Si este móvil ya tenía partida (se recargó o volvió a entrar), cómo iba. */
-  | { t: 'restaurar'; g: Guardado }
+  | ({ t: 'mundo' } & Mundo)
+  /** Las cartas que ya tenía este jugador (si se recargó o volvió a entrar). */
+  | { t: 'restaurar'; cartas: string[] }
   /** Empieza una partida nueva desde cero. */
   | { t: 'nueva' }
-  /** Cuántos jugadores han derrotado ya al Máster de la última fase, de cuántos. */
-  | { t: 'resumen'; ganados: number; total: number }
   | { t: 'eco'; n: number };
 
-/** Cada cuánto cuenta el móvil su progreso a la tele (también al cambiar de fase o de estado). */
-export const PROGRESO_MS = 500;
+/** Cada cuánto manda el móvil su daño a la tele y cada cuánto manda ella el estado del Máster. */
+export const DANO_MS = 150, MUNDO_S = 0.2;

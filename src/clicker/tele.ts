@@ -1,27 +1,54 @@
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { ECO_MAL } from '../juntos/tipos.ts';
-import { carta, FASES } from './reglas.ts';
-import type { MensajeMovil, MensajeTele, Progreso } from './tipos.ts';
+import { carta, ESPERA_CARTAS, FASES, PAUSA_CURA, regenMaster, vidaMaster } from './reglas.ts';
+import { MUNDO_S, type EstadoMaster, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
-// «Contra el Máster» en la tele: no simula nada, solo enseña cómo va el Máster de cada jugador
-// (fase, vida y cartas) y, cuando todos lo han derrotado en la fase 10, pasa a la animación de fin.
-// Guarda el último progreso de cada móvil para devolvérselo si se recarga.
+// «Contra el Máster» en la tele. El Máster es de todos: aquí está su vida, que baja con el daño
+// que mandan los móviles y se cura si nadie golpea. Entre fases espera a que todos elijan carta.
+// Su vida crece con los jugadores, así que dura lo mismo sean los que sean. Cada móvil lleva su
+// propio incremental (cartas y mejoras); la tele solo recuerda sus cartas por si se recarga.
 
 const ANCHO = 1280, ALTO = 720;
 const $ = (id: string) => document.getElementById(id)!;
 const FUENTE = 'Bangers, Impact, sans-serif';
 
-interface Fila extends Progreso { nombre: string }
+interface Datos { cartas: string[]; dano: number; elegida: boolean }
 
 export function crearClickerTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
-  const progreso = new Map<string, Progreso>();
+  const datos = new Map<string, Datos>();
   const redes = new Map<string, { ms: number; servidor: boolean; t: number }>();
-  let activo = false, avisado = false, pintura = 0, envio = 0, victoria = 0, reloj = 0;
+  let fase = 1, estado: EstadoMaster = 'luchando', vida = vidaMaster(1), n = 1, quieto = 0, esperaCartas = 0;
+  let activo = false, avisado = false, pintura = 0, envio = 0, victoria = 0, reloj = 0, golpe = 0;
 
   const jugadores = () => sesion.jugadores().filter((j) => j.rol === 'protagonista' || j.rol === 'ayudante');
-  const ganados = () => jugadores().filter((j) => progreso.get(j.id)?.estado === 'ganada').length;
-  const todos = () => jugadores().length > 0 && ganados() === jugadores().length;
+  const dato = (id: string) => { let d = datos.get(id); if (!d) datos.set(id, (d = { cartas: [], dano: 0, elegida: false })); return d; };
+  const vidaMax = () => vidaMaster(fase, n);
+
+  /** Cambia cuántos juegan: la vida del Máster se reescala sin perder la proporción. */
+  function ajustarJugadores() {
+    const nuevo = Math.max(1, jugadores().length);
+    if (nuevo === n) return;
+    vida *= vidaMaster(fase, nuevo) / vidaMaster(fase, n);
+    n = nuevo;
+  }
+
+  function mundo() {
+    const lista = jugadores();
+    return {
+      t: 'mundo', fase, estado, vida: Math.round(vida * 10) / 10, vidaMax: vidaMax(),
+      elegidos: lista.filter((j) => dato(j.id).elegida).length, total: lista.length,
+    } satisfies MensajeTele;
+  }
+
+  function empezarFase() {
+    fase++; estado = 'luchando'; vida = vidaMax(); quieto = 0;
+    for (const d of datos.values()) d.elegida = false;
+  }
+
+  function reiniciar() {
+    fase = 1; estado = 'luchando'; n = Math.max(1, jugadores().length); vida = vidaMax(); quieto = 0; datos.clear();
+  }
 
   function dibujar() {
     if (lienzo.width !== ANCHO || lienzo.height !== ALTO) { lienzo.width = ANCHO; lienzo.height = ALTO; }
@@ -29,16 +56,43 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
     const fondo = g.createLinearGradient(0, 0, 0, ALTO);
     fondo.addColorStop(0, '#2a0e5c'); fondo.addColorStop(1, '#0b0620');
     g.fillStyle = fondo; g.fillRect(0, 0, ANCHO, ALTO);
-    g.textBaseline = 'middle';
-    g.fillStyle = '#ffe66d'; g.font = `54px ${FUENTE}`; g.textAlign = 'center';
-    g.fillText('🎩 ¡Contra el Máster!', ANCHO / 2, 50);
-    g.fillStyle = '#fff'; g.globalAlpha = .75; g.font = '600 20px system-ui, sans-serif';
+    g.textBaseline = 'middle'; g.textAlign = 'center';
+    g.fillStyle = '#ffe66d'; g.font = `50px ${FUENTE}`;
+    g.fillText(`¡Contra el Máster! · Fase ${fase} de ${FASES}`, ANCHO / 2, 44);
+    // El Máster, a la izquierda, con su vida debajo.
+    const cx = 330, cy = 300, f = Math.max(0, vida / vidaMax());
+    g.font = '230px system-ui, sans-serif';
+    g.save(); g.translate(cx, cy);
+    if (estado === 'luchando') { g.rotate(Math.sin(reloj * 5) * .05); g.scale(1 - golpe * .1, 1 - golpe * .1); }
+    g.fillText(estado === 'ganada' ? '😵' : '🎩', 0, 0); g.restore();
+    const bx = 60, by = 470, bw = 540, bh = 38;
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(bx, by, bw, bh, bh / 2); g.fill();
+    if (f > 0) {
+      g.fillStyle = f < .25 ? '#ff6b6b' : f < .6 ? '#ffe66d' : '#5ff0a0';
+      g.beginPath(); g.roundRect(bx, by, Math.max(bh, bw * f), bh, bh / 2); g.fill();
+    }
+    g.fillStyle = '#fff'; g.font = '700 22px system-ui, sans-serif';
+    g.fillText(`${Math.ceil(vida).toLocaleString('es')} / ${vidaMax().toLocaleString('es')}`, bx + bw / 2, by + bh / 2 + 1);
     const lista = jugadores();
-    g.fillText(lista.length ? `${ganados()} de ${lista.length} han derrotado al Máster de la fase ${FASES}` : 'Esperando jugadores…', ANCHO / 2, 96);
+    g.font = '600 22px system-ui, sans-serif'; g.globalAlpha = .85;
+    g.fillText(estado === 'cartas' ? `🃏 Eligiendo carta: ${lista.filter((j) => dato(j.id).elegida).length}/${lista.length}` : estado === 'ganada' ? '' : 'Todos juntos: ¡golpead!', 330, 540);
     g.globalAlpha = 1;
-    const filas: Fila[] = lista.map((j) => ({ nombre: j.nombre, ...(progreso.get(j.id) ?? { fase: 1, estado: 'luchando', vida: 1, cartas: [], golpes: 0, dano: 0 }) }));
-    const alto = Math.min(92, (ALTO - 190) / Math.max(1, filas.length)), y0 = 130;
-    filas.forEach((f, i) => fila(g, f, y0 + i * alto, alto - 10));
+    // Los jugadores, a la derecha: su daño y sus cartas.
+    const total = lista.reduce((s, j) => s + dato(j.id).dano, 0) || 1;
+    const alto = Math.min(84, (ALTO - 170) / Math.max(1, lista.length)), x0 = 680, y0 = 110;
+    lista.forEach((j, i) => {
+      const d = dato(j.id), y = y0 + i * alto, h = alto - 10, cy = y + h / 2;
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.roundRect(x0, y, 560, h, 14); g.fill();
+      g.fillStyle = 'rgba(255,230,109,.22)'; g.beginPath(); g.roundRect(x0, y, Math.max(14, 560 * d.dano / total), h, 14); g.fill();
+      g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `${Math.min(30, h * .5)}px ${FUENTE}`;
+      g.fillText(`${j.nombre}${estado === 'cartas' && d.elegida ? ' ✅' : ''}`, x0 + 16, cy - 8, 180);
+      g.font = '600 16px system-ui, sans-serif'; g.fillStyle = '#ffe66d';
+      g.fillText(`${Math.round(d.dano).toLocaleString('es')} de daño`, x0 + 16, cy + h * .26);
+      const tam = Math.min(26, h * .42), cabe = Math.floor(330 / tam);
+      g.font = `${tam}px system-ui, sans-serif`; g.textAlign = 'right'; g.fillStyle = '#fff';
+      g.fillText(d.cartas.slice(-cabe).map((id) => carta(id)?.icono ?? '').join(''), x0 + 544, cy + 2);
+    });
+    if (!lista.length) { g.textAlign = 'center'; g.font = '600 24px system-ui, sans-serif'; g.fillText('Esperando jugadores…', x0 + 280, 200); }
     const mala = lista.flatMap((j) => {
       const r = redes.get(j.id);
       return r && performance.now() - r.t < 3000 && r.ms >= ECO_MAL ? [`${j.nombre}: ${r.ms} ms${r.servidor ? ' (por internet)' : ''}`] : [];
@@ -54,54 +108,37 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
     }
   }
 
-  function fila(g: CanvasRenderingContext2D, f: Fila, y: number, h: number) {
-    const gana = f.estado === 'ganada', cartas = f.estado === 'cartas';
-    g.fillStyle = gana ? 'rgba(125,255,176,.18)' : 'rgba(255,255,255,.08)';
-    g.beginPath(); g.roundRect(30, y, ANCHO - 60, h, 16); g.fill();
-    const cy = y + h / 2;
-    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `${Math.min(34, h * .5)}px ${FUENTE}`;
-    g.fillText(f.nombre, 50, cy - 8, 200);
-    g.fillStyle = '#ffe66d'; g.font = '600 17px system-ui, sans-serif';
-    g.fillText(gana ? 'Terminado' : `Fase ${f.fase} de ${FASES}`, 50, cy + h * .26);
-    // El Máster y su vida.
-    g.font = `${h * .55}px system-ui, sans-serif`; g.fillStyle = '#fff';
-    g.save(); g.translate(300, cy); if (!gana && !cartas) g.rotate(Math.sin(reloj * 6 + f.fase) * 0.06);
-    g.textAlign = 'center'; g.fillText(gana ? '😵' : '🎩', 0, 2); g.restore();
-    const bx = 340, bw = 470, bh = Math.min(26, h * .38);
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(bx, cy - bh / 2, bw, bh, bh / 2); g.fill();
-    if (f.vida > 0) {
-      g.fillStyle = f.vida < .25 ? '#ff6b6b' : f.vida < .6 ? '#ffe66d' : '#5ff0a0';
-      g.beginPath(); g.roundRect(bx, cy - bh / 2, Math.max(bh, bw * f.vida), bh, bh / 2); g.fill();
-    }
-    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '700 18px system-ui, sans-serif';
-    g.fillText(gana ? '🏆 ¡Derrotado!' : cartas ? '🃏 Eligiendo carta…' : '', bx + bw + 16, cy);
-    // Cartas elegidas, las últimas que caben.
-    const tam = Math.min(30, h * .45), cabe = Math.floor(300 / tam), ver = f.cartas.slice(-cabe);
-    g.font = `${tam}px system-ui, sans-serif`; g.textAlign = 'right';
-    g.fillText(ver.map((id) => carta(id)?.icono ?? '').join(''), ANCHO - 50, cy + 2);
-  }
-
   return {
     entrar() {
       activo = true; avisado = false; victoria = 0;
       // Si se vuelve tras acabarla, empieza una partida nueva; si no, sigue donde se dejó.
-      if (todos()) { progreso.clear(); sesion.aTodos({ t: 'nueva' } satisfies MensajeTele); }
+      if (estado === 'ganada') { reiniciar(); sesion.aTodos({ t: 'nueva' } satisfies MensajeTele); }
+      ajustarJugadores();
     },
     salir() { activo = false; },
     alUnirse(j: JugadorTele) {
-      const p = progreso.get(j.id);
-      if (p) sesion.enviar(j, { t: 'restaurar', g: { fase: p.fase, cartas: p.cartas } } satisfies MensajeTele);
+      ajustarJugadores();
+      const d = datos.get(j.id);
+      if (d) sesion.enviar(j, { t: 'restaurar', cartas: d.cartas } satisfies MensajeTele);
+      sesion.enviar(j, mundo());
     },
-    recibir(j: JugadorTele, dato: unknown) {
-      const m = dato as MensajeMovil;
-      if (m.t === 'estado' && (j.rol === 'protagonista' || j.rol === 'ayudante')) {
-        progreso.set(j.id, {
-          fase: Math.min(FASES, Math.max(1, Math.floor(Number(m.fase)) || 1)),
-          estado: m.estado === 'cartas' || m.estado === 'ganada' ? m.estado : 'luchando',
-          vida: Math.min(1, Math.max(0, Number(m.vida) || 0)),
-          cartas: Array.isArray(m.cartas) ? m.cartas.filter((c) => typeof c === 'string' && carta(c)).slice(0, FASES) : [],
-          golpes: Number(m.golpes) || 0, dano: Number(m.dano) || 0,
-        });
+    recibir(j: JugadorTele, dato_: unknown) {
+      const m = dato_ as MensajeMovil;
+      const juega = j.rol === 'protagonista' || j.rol === 'ayudante';
+      if (m.t === 'dano' && juega && estado === 'luchando') {
+        // Un móvil no puede hacer más de lo que cabe en un lote: se recorta lo absurdo.
+        const d = Math.min(Math.max(0, Number(m.d) || 0), 5000);
+        dato(j.id).dano += d; vida -= d; quieto = 0; golpe = 1;
+        if (vida <= 0) {
+          vida = 0;
+          if (fase >= FASES) estado = 'ganada';
+          else { estado = 'cartas'; esperaCartas = 0; for (const x of datos.values()) x.elegida = false; }
+          sesion.aTodos(mundo());
+        }
+      }
+      if (m.t === 'carta' && juega && estado === 'cartas' && Number(m.fase) === fase && typeof m.id === 'string' && carta(m.id)) {
+        const d = dato(j.id);
+        if (!d.elegida) { d.elegida = true; d.cartas.push(m.id); }
       }
       if (m.t === 'eco') {
         sesion.enviar(j, { t: 'eco', n: Number(m.n) } satisfies MensajeTele);
@@ -109,20 +146,25 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       }
     },
     frame(dt: number) {
-      reloj += dt;
+      reloj += dt; golpe = Math.max(0, golpe - dt * 8);
+      ajustarJugadores();
+      const lista = jugadores();
+      if (estado === 'luchando') {
+        quieto += dt;
+        if (quieto > PAUSA_CURA) vida = Math.min(vidaMax(), vida + regenMaster(fase, n) * dt);
+      } else if (estado === 'cartas') {
+        // Sigue cuando todos han elegido, o tras ESPERA_CARTAS (los que no eligen, se quedan sin carta).
+        esperaCartas += dt;
+        if (!lista.length || lista.every((j) => dato(j.id).elegida) || esperaCartas > ESPERA_CARTAS) { empezarFase(); sesion.aTodos(mundo()); }
+      } else if (activo && !avisado) {
+        victoria += dt;
+        if (victoria > 3) { avisado = true; sesion.terminar(); }
+      }
       // Se pinta como mucho a 30 por segundo.
       pintura += dt;
       if (pintura >= 1 / 31) { pintura = 0; dibujar(); }
-      if (activo && todos() && !avisado) {
-        victoria += dt;
-        if (victoria > 3) { avisado = true; sesion.terminar(); }
-      } else if (!todos()) victoria = 0;
       envio += dt;
-      if (envio > 1) {
-        envio = 0;
-        const total = jugadores().length, n = ganados();
-        sesion.aTodos({ t: 'resumen', ganados: n, total } satisfies MensajeTele);
-      }
+      if (envio > MUNDO_S) { envio = 0; sesion.aTodos(mundo()); }
     },
   };
 }

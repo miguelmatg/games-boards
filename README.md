@@ -212,10 +212,11 @@ quién mueven las flechas cuando no hay ayudantes; R empieza el nivel otra vez.
 
 ## Batalla 4 · Contra el Máster
 
-Clicker individual: cada jugador pelea con su propio Máster en su móvil (toca el sombrero 🎩), en 10
-fases cada vez más duras. Entre fases elige 1 de 3 cartas con bonos que se acumulan; la primera oferta
-trae el auto-ataque, y hay cartas de daño, velocidad, crítico y sangrado. La tele muestra el Máster
-de cada jugador y la batalla acaba cuando todos han ganado la fase 10. Reglas, escalado y cartas:
+Clicker en equipo: un solo Máster para todos, en la tele, y cada jugador lo golpea desde su móvil
+(toca el sombrero 🎩); el daño se suma. Lo que es de cada uno es su incremental: en 10 fases cada
+vez más duras, entre fase y fase elige 1 de 3 cartas con bonos que se acumulan (la primera oferta
+trae el auto-ataque; hay cartas de daño, velocidad, crítico y sangrado). La vida del Máster crece
+con el número de jugadores para que dure parecido, de 3 a 8 minutos. Reglas, escalado y cartas:
 [`src/clicker/DISENO.md`](src/clicker/DISENO.md); números en `src/clicker/reglas.ts`.
 
 ## Desarrollo

@@ -7,12 +7,18 @@ export const FASES = 10;
 export const TOQUES_MAX = 8;
 /** Golpes por segundo del auto-ataque sin mejoras de velocidad. */
 export const AUTO_BASE = 1;
-/** Vida del Máster en cada fase: crece un 65 % cada vez. */
-export const vidaMaster = (fase: number) => Math.round(40 * 1.65 ** (fase - 1));
+/**
+ * Vida del Máster, que es de todos, en cada fase: crece un 50 % cada fase y se multiplica por los
+ * jugadores, porque cada uno suma su propio daño. Así dura lo mismo juegue quien juegue.
+ * Está equilibrada para un jugador: una partida suya no pasa de 10 minutos.
+ */
+export const vidaMaster = (fase: number, jugadores = 1) => Math.round(40 * 1.5 ** (fase - 1) * Math.max(1, jugadores) ** 1.15);
+/** Segundos que se espera, como mucho, a que todos elijan carta entre fases. */
+export const ESPERA_CARTAS = 30;
 /** El Máster solo se cura si lleva este tiempo (s) sin recibir un golpe: obliga a no parar. */
 export const PAUSA_CURA = 1.2;
 /** Lo que se cura el Máster por segundo: una fracción de su vida, que sube un poco cada fase. */
-export const regenMaster = (fase: number) => vidaMaster(fase) * (0.012 + 0.002 * (fase - 1));
+export const regenMaster = (fase: number, jugadores = 1) => vidaMaster(fase, jugadores) * (0.012 + 0.002 * (fase - 1));
 /** Probabilidad máxima de crítico y lo que multiplica un crítico. */
 export const CRIT_MAX = 0.75, CRIT_X = 2;
 

@@ -4,7 +4,7 @@ import { vibrar } from '../sesion/vibrar.ts';
 import { ECO_MAL, ECO_MS, ECO_REGULAR } from '../juntos/tipos.ts';
 import { Partida } from './juego.ts';
 import { carta, CRIT_X, FASES } from './reglas.ts';
-import { PROGRESO_MS, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { DANO_MS, type MensajeMovil, type MensajeTele, type Mundo } from './tipos.ts';
 
 // El móvil de «Contra el Máster»: cada jugador pelea con su propio Máster. Toca el sombrero para
 // golpear; entre fases elige 1 de 3 cartas. La partida va en el móvil (sin retraso) y la tele
@@ -14,8 +14,8 @@ const $ = (id: string) => document.getElementById(id)!;
 const num = (n: number) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('es');
 
 export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: () => RTCPeerConnection | undefined = () => undefined) {
-  let rol: Rol | undefined, p = new Partida(), resumen = { ganados: 0, total: 0 };
-  let ultimoEnvio = 0, firma = '', sacudida = 0;
+  let rol: Rol | undefined, p = new Partida(), sacudida = 0;
+  let mundo: Mundo = { fase: 1, estado: 'luchando', vida: 1, vidaMax: 1, elegidos: 0, total: 0 };
 
   // ---- Conexión con la tele: un eco cada pocos ms para medir el retraso ----
   let eco = 0, mediana: number | undefined, servidor = false, ruta = 0;
@@ -39,24 +39,22 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     } catch { /* sin estadísticas */ }
   }
 
-  // ---- Tele: lo que cuenta la partida ----
-  function contar(forzar = false) {
-    const ahora = performance.now();
-    const progreso = { fase: p.fase, estado: p.estado, vida: Math.round((p.vida / p.vidaMax) * 1000) / 1000, cartas: p.cartas, golpes: p.golpes, dano: Math.round(p.dano) };
-    const f = `${p.fase}|${p.estado}|${p.cartas.length}`;
-    if (!forzar && f === firma && ahora - ultimoEnvio < PROGRESO_MS) return;
-    firma = f; ultimoEnvio = ahora;
-    enviar({ t: 'estado', ...progreso });
-  }
+  // ---- Tele: el daño se manda en lotes ----
+  let pendiente = 0, golpesPend = 0;
+  setInterval(() => {
+    if (!pendiente && !golpesPend) return;
+    enviar({ t: 'dano', d: Math.round(pendiente * 100) / 100, golpes: golpesPend });
+    pendiente = 0; golpesPend = 0;
+  }, DANO_MS);
 
   // ---- Pantalla ----
   const barra = $('clickVida'), maestro = $('clickMaster');
   function pintar() {
     const quien = rol === 'protagonista' ? `${iconoRol('protagonista')} Protagonista` : `${iconoRol('ayudante')} Ayudante`;
-    $('clickRotulo').innerHTML = `${quien}<small>Fase ${p.fase} de ${FASES}</small>`;
-    const f = Math.max(0, p.vida / p.vidaMax);
+    $('clickRotulo').innerHTML = `${quien}<small>Fase ${mundo.fase} de ${FASES}</small>`;
+    const f = mundo.vidaMax ? Math.max(0, mundo.vida / mundo.vidaMax) : 1;
     ($('clickVidaRelleno') as HTMLElement).style.width = `${f * 100}%`;
-    $('clickVidaTexto').textContent = `${num(Math.ceil(p.vida))} / ${num(p.vidaMax)}`;
+    $('clickVidaTexto').textContent = `${num(Math.ceil(mundo.vida))} / ${num(mundo.vidaMax)}`;
     barra.classList.toggle('baja', f < 0.25);
     const b = p.bonos;
     $('clickStats').innerHTML =
@@ -65,13 +63,14 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
       (p.critico ? `<span>🎯 ${Math.round(p.critico * 100)} % ×${CRIT_X}</span>` : '') +
       (b.sangrado ? `<span>🩸 ${num(b.sangrado)}/s</span>` : '');
     $('clickCartasMias').innerHTML = p.cartas.map((id) => `<span title="${carta(id)?.nombre ?? ''}">${carta(id)?.icono ?? ''}</span>`).join('');
-    const eligiendo = p.estado === 'cartas', ganada = p.estado === 'ganada';
+    const eligiendo = mundo.estado === 'cartas', ganada = mundo.estado === 'ganada';
+    const mesa = eligiendo && p.oferta.length > 0;
     $('clickLucha').hidden = eligiendo || ganada;
     $('clickOferta').hidden = !eligiendo;
     $('clickFin').hidden = !ganada;
-    if (ganada) $('clickFinTexto').innerHTML = `🏆 ¡Máster derrotado!<small>${num(p.golpes)} golpes · ${num(p.dano)} de daño</small><small>${resumen.total ? `Han terminado ${resumen.ganados} de ${resumen.total}. ` : ''}Esperando al resto…</small>`;
+    if (ganada) $('clickFinTexto').innerHTML = `🏆 ¡Máster derrotado!<small>Tus ${num(p.golpes)} golpes han hecho ${num(p.dano)} de daño</small>`;
     if (eligiendo) {
-      $('clickOfertaTitulo').textContent = `¡Fase ${p.fase} superada! Elige una carta`;
+      $('clickOfertaTitulo').textContent = mesa ? `¡Fase ${mundo.fase} superada! Elige una carta` : `Carta elegida ✅ Esperando al resto (${mundo.elegidos}/${mundo.total})`;
       const caja = $('clickOfertaCartas');
       if (caja.dataset.oferta !== p.oferta.join()) {
         caja.dataset.oferta = p.oferta.join();
@@ -104,40 +103,44 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
 
   maestro.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (mundo.estado !== 'luchando') return;
     const r = p.tocar(performance.now());
     if (!r.dano) return;
+    pendiente += r.dano; golpesPend++;
     golpeado(r.dano, r.critico);
     vibrar(r.critico ? 25 : 8);
-    if (p.estado !== 'luchando') { vibrar([40, 30, 80]); contar(true); }
-    pintar();
   });
   maestro.addEventListener('contextmenu', (e) => e.preventDefault());
   $('clickOfertaCartas').addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('button[data-id]');
-    if (btn && p.elegir(btn.dataset.id!)) { vibrar(40); pintar(); contar(true); }
+    const id = btn?.dataset.id;
+    if (id && p.elegir(id)) { vibrar(40); enviar({ t: 'carta', id, fase: mundo.fase }); pintar(); }
   });
 
-  // El tiempo corre solo mientras se ve el mando: auto-ataque, sangrado y cura del Máster.
+  // El tiempo corre solo mientras se ve el mando y se lucha: auto-ataque y sangrado.
   let antes = performance.now();
   setInterval(() => {
     const ahora = performance.now(), dt = Math.min(0.25, (ahora - antes) / 1000);
     antes = ahora;
-    if ($('mandoClicker').hidden) return;
-    const hechos = p.tick(dt);
-    for (const h of hechos.slice(-2)) golpeado(h.dano, h.critico);
-    pintar();
-    contar(p.estado !== 'luchando' && hechos.length > 0);
+    if ($('mandoClicker').hidden || mundo.estado !== 'luchando') return;
+    const r = p.tick(dt);
+    pendiente += r.dano; golpesPend += r.golpes.length;
+    for (const h of r.golpes.slice(-2)) golpeado(h.dano, h.critico);
   }, 100);
 
   return {
     rol(r: Rol | null) { rol = r ?? undefined; pintar(); },
     recibir(m: MensajeTele) {
-      if (m.t === 'restaurar') {
-        // Solo si esta partida acaba de empezar (el móvil se ha recargado): si no, la de aquí manda.
-        if (p.fase === 1 && !p.cartas.length && !p.golpes) { p.restaurar(m.g); pintar(); contar(true); }
+      if (m.t === 'mundo') {
+        // Empieza el reparto de cartas: si aún no hay oferta, se saca.
+        if (m.estado === 'cartas' && mundo.estado !== 'cartas') p.ofrecer();
+        if (m.estado !== 'cartas') p.oferta = [];
+        mundo = m;
+        pintar();
       }
-      if (m.t === 'nueva') { p = new Partida(); firma = ''; pintar(); contar(true); }
-      if (m.t === 'resumen') { resumen = { ganados: m.ganados, total: m.total }; pintar(); }
+      // Solo si esta partida acaba de empezar (el móvil se ha recargado): si no, la de aquí manda.
+      if (m.t === 'restaurar' && !p.cartas.length) { p.restaurar(m.cartas); pintar(); }
+      if (m.t === 'nueva') { p = new Partida(); pintar(); }
       if (m.t === 'eco') {
         const ida = ecos.get(m.n);
         if (ida === undefined) return;
