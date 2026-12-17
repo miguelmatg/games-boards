@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.6.0](https://github.com/miguelmatg/games-boards/compare/v1.5.0...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* **juntos:** batalla 3, plataformas cooperativo «Juntos hasta la puerta» ([14f2603](https://github.com/miguelmatg/games-boards/commit/14f260389518cf08aed19353caa5ce55104e7005))
+* **juntos:** botones fijos ◀ ▶ y Saltar sin retraso, cambio de personaje debajo y medidor de retraso ([cda6c18](https://github.com/miguelmatg/games-boards/commit/cda6c183735c5c2e30be30353a4db452a2c9b8c5))
+* **juntos:** en el nivel 1 hace falta una escalera de personas con todos ([42bcb8a](https://github.com/miguelmatg/games-boards/commit/42bcb8a95a0a2b0b880ddbec8092578fa899feb2))
+* **juntos:** joystick y botón de saltar; jugando sola se puede pasar todo ([24aaa72](https://github.com/miguelmatg/games-boards/commit/24aaa72cb5fd9c3678b74702a748d12811967e11))
+* **juntos:** los niveles se hacen para los que juegan (2 a 6) y todos hacen falta ([4c89e89](https://github.com/miguelmatg/games-boards/commit/4c89e89898d8ac1eb54d8b101a4a3b18f131fd84))
+* **juntos:** mando más sencillo, media pantalla a cada lado y un toque para saltar ([1358325](https://github.com/miguelmatg/games-boards/commit/1358325dc3368868789ee12a5183fd73d4c92de6))
+* **lluvia:** cada ayudante destruye las cartas de su color y los ladrones se llevan las cartas en una bolsa ([b238a59](https://github.com/miguelmatg/games-boards/commit/b238a5956d89a502085a38518af641be9a7ff8a1))
+* **lluvia:** el ladrón que cae en el carro se lo lleva todo, pero cae menos y entra más justo ([5256b29](https://github.com/miguelmatg/games-boards/commit/5256b2920fa4a2d77fe449c8f837ffcdcfa767a2))
+* **lluvia:** mover el carro manteniendo una mitad del móvil y salir al menú desde ajustes ([7d59432](https://github.com/miguelmatg/games-boards/commit/7d59432fcce0f7d77e4ca1df9f974fc30c9ba645))
+* **sesion:** pantalla de reglas antes de cada juego con «Jugar (n/n)» ([34d2f3b](https://github.com/miguelmatg/games-boards/commit/34d2f3b531bc0cbb4f62ab1c2ccbc91cc89c0e73))
+
+
+### Bug Fixes
+
+* **lluvia:** el carro llega al borde y, si María juega sola, los ladrones no caen en los bordes ([816b531](https://github.com/miguelmatg/games-boards/commit/816b531c490330a480ec801246aad957ab04b1b4))
+
 ## [1.5.0](https://github.com/miguelmatg/games-boards/compare/v1.4.0...v1.5.0) (2026-12-16)
 
 
