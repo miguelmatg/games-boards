@@ -5,8 +5,8 @@ import { defineConfig } from 'vite';
 const root = import.meta.dirname;
 
 /**
- * Versión que se ve abajo a la izquierda: el número de package.json, que sube release-please al
- * fusionar su PR de versión. Sirve para saber si la tele o el móvil ya tienen lo último.
+ * Versión que se ve abajo a la izquierda: el número de package.json, que sube solo el workflow deploy.yml al
+ * fusionar cada PR en main (scripts/version.ts). Sirve para saber si la tele o el móvil ya tienen lo último.
  */
 const version = (JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { version: string }).version;
 
