@@ -89,8 +89,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     const abrir = $('clickAbrirTienda');
     abrir.hidden = !hay || mundo.estado !== 'luchando';
     abrir.classList.toggle('aviso', !tiendaAbierta && (nuevas > 0 || MEJORAS.some((m) => p.puede(m.id, mundo.fase))));
-    // Mientras no haya dibujo propio (tienda.webp), el icono es un emoji.
-    abrir.innerHTML = tiendaAbierta ? '✕ Cerrar la tienda' : '<span class="carrito">🛒</span> Tienda';
+    abrir.innerHTML = tiendaAbierta ? '✕ Cerrar la tienda' : `<span class="carrito">${ico(rutaArte(ARTE.tienda), '')}</span> Tienda`;
     tienda.hidden = !tiendaAbierta || !hay || mundo.estado !== 'luchando';
     $('clickMandoLucha').classList.toggle('conTienda', !tienda.hidden);
   }
