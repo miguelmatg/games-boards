@@ -421,7 +421,7 @@ function red(ctx: CanvasRenderingContext2D, lineas: string[]) {
 
 /** La cuerda que ata a cada uno con el siguiente: tensa en línea recta y, floja, colgando. */
 function cuerda(ctx: CanvasRenderingContext2D, m: Motor) {
-  const fila = m.fuera(), L = m.nivel.cuerda ?? 0;
+  const fila = m.fuera().sort((a, b) => a.x - b.x || b.y - a.y), L = m.nivel.cuerda ?? 0;
   ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   for (let i = 0; i + 1 < fila.length; i++) {
     const a = fila[i], b = fila[i + 1];

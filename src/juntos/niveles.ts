@@ -29,10 +29,7 @@ export const fisica = {
   coyote: 0.09,
 };
 
-/**
- * Largo de la cuerda que ata a cada uno con el siguiente en el último nivel (px, de centro a
- * centro). Da para saltar un hoyo de uno en uno y, si uno cae, se queda colgando sin tocar el fondo.
- */
+/** Largo de la cuerda que ata a cada uno con el de al lado en el último nivel (px). */
 export const CUERDA = 140;
 
 /**
@@ -163,27 +160,31 @@ function colonos(n: number): Nivel {
 }
 
 /**
- * Nivel 5: todos atados con una cuerda. La llave a la altura de dos, dos hoyos sin fondo que hay
- * que saltar juntos (si uno cae, los demás lo sujetan; si cae del todo, volvéis todos) y un
- * ascensor que solo sube con todos encima. El Máster mira desde arriba.
+ * Nivel 5: todos atados con una cuerda. Al otro lado de un hueco hay una pared tan alta que solo
+ * se llega con una escalera de todos al borde (con dos, uno encima del otro) y saltando desde
+ * arriba. Los demás saltan al hueco y el que ha pasado los sube tirando de la cuerda. Cuantos más
+ * sois, más ancho el hueco y más alta la pared. La llave, a la altura de dos.
  */
 function conquista(n: number): Nivel {
-  const H = ALTURA_LLAVE, suelo = 320, arriba = 110, ax = 540, aw = Math.max(75, n * 24 + 12);
-  const hoyos = [{ x: 220, w: 70 }, { x: 420, w: 70 }];
+  const H = ALTURA_LLAVE, suelo = 350, borde = 300, hueco = 25 + 5 * n, pared = alturaPared(n), fondo = 440;
   const bloques: Bloque[] = [
-    { x: 0, y: suelo, w: hoyos[0].x, h: ALTO - suelo, k: 'suelo' },
-    { x: hoyos[0].x + hoyos[0].w, y: suelo, w: hoyos[1].x - hoyos[0].x - hoyos[0].w, h: ALTO - suelo, k: 'suelo' },
-    { x: hoyos[1].x + hoyos[1].w, y: suelo, w: ax - hoyos[1].x - hoyos[1].w, h: ALTO - suelo, k: 'suelo' },
-    { x: ax + aw, y: suelo, w: ANCHO - ax - aw, h: ALTO - suelo, k: 'suelo' },
-    { x: ax + aw, y: arriba, w: ANCHO - ax - aw, h: 25, k: 'suelo' },
+    { x: 0, y: suelo, w: borde, h: ALTO - suelo, k: 'suelo' },
+    { x: borde, y: fondo, w: hueco, h: ALTO - fondo, k: 'suelo' },
+    { x: borde + hueco, y: suelo - pared, w: ANCHO - borde - hueco, h: ALTO - suelo + pared, k: 'suelo' },
     { x: 0, y: suelo - H, w: 75, h: 25, k: 'suelo' },
   ];
   return {
-    nombre: 'La torre del Máster', tema: 'conquista', bloques, salidas: salidas(70, n), sueloSalida: suelo,
-    llave: { x: 25, y: suelo - H - 14 }, puerta: { x: ANCHO - 70, y: arriba }, botones: [],
-    ascensor: { eje: 'y', x: ax, y: suelo, w: aw, abajo: suelo, arriba }, master: true, cuerda: CUERDA,
+    nombre: 'La torre del Máster', tema: 'conquista', bloques, salidas: salidas(90, n), sueloSalida: suelo,
+    llave: { x: 25, y: suelo - H - 14 }, puerta: { x: ANCHO - 70, y: suelo - pared }, botones: [],
+    master: true, cuerda: CUERDA,
   };
 }
+
+/**
+ * Altura de la pared del nivel 5: con una escalera de n − 1 y el último saltando desde arriba se
+ * llega (sobran unos 35 px); con uno menos, no (faltan 5).
+ */
+export const alturaPared = (n: number) => (n - 1) * MUNECO.h + 40;
 
 export const NIVELES = [parchis, isla, oca, colonos, conquista] as const;
 export const crearNivel = (i: number, munecos: number) =>

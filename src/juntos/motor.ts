@@ -340,30 +340,37 @@ export class Motor {
   }
 
   /**
-   * La cuerda del último nivel: cada uno va atado al siguiente y no se pueden separar más de lo
-   * que da. Si uno cae, el que está en el suelo lo sujeta y se queda colgando; andando hacia el otro
-   * lado lo sube. Si los dos están en el suelo, se arrastran el uno al otro.
+   * La cuerda del último nivel: ata a cada uno con el que tiene al lado (de izquierda a derecha) y
+   * no se pueden separar más de lo que da. El de más arriba sujeta: si uno está en el aire o más
+   * abajo (en el hueco), la cuerda tira de él y lo sube por la pared hasta el borde. Si los dos
+   * están a la misma altura, se arrastran el uno al otro.
    */
   private cuerda() {
     const L = this.nivel.cuerda;
     if (!L) return;
-    const fila = this.fuera();
+    // De izquierda a derecha; si están en la misma x (apilados en el hueco), el de más arriba después.
+    const fila = this.fuera().sort((a, b) => a.x - b.x || b.y - a.y);
     for (let vuelta = 0; vuelta < 3; vuelta++) for (let i = 0; i + 1 < fila.length; i++) {
       const a = fila[i], b = fila[i + 1];
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
       if (d <= L) continue;
       const sobra = d - L, ux = dx / d, uy = dy / d;
       const pisaA = a.aire === 0, pisaB = b.aire === 0;
-      const ka = pisaA && !pisaB ? 0 : !pisaA && pisaB ? 1 : 0.5;
+      // Cuánto se mueve a (el resto, b): el que está en el aire o más abajo.
+      const ka = pisaA !== pisaB ? (pisaA ? 0 : 1) : !pisaA ? 0.5 : dy < -20 ? 1 : dy > 20 ? 0 : 0.5;
       this.tirar(a, ux * sobra * ka, uy * sobra * ka);
       this.tirar(b, -ux * sobra * (1 - ka), -uy * sobra * (1 - ka));
     }
   }
 
-  /** La cuerda mueve a uno: en el suelo solo de lado; en el aire también hacia arriba, y lo sujeta. */
+  /** La cuerda mueve a uno: en el suelo, de lado; contra una pared tirando hacia arriba, lo sube por ella. */
   private tirar(p: Muneco, dx: number, dy: number) {
-    // Colgando contra la pared del hoyo, la cuerda lo sube por ella hasta el borde.
-    if (dx && this.mv(p, dx, 0) && p.aire > 0) { this.mv(p, 0, -Math.abs(dx)); if (p.vy > 0) p.vy = 0; }
+    const pared = dx ? this.mv(p, dx, 0) : null;
+    if (pared && !esMuneco(pared) && (p.aire > 0 || dy < 0)) {
+      this.mv(p, 0, -Math.min(3, Math.max(Math.abs(dx), -dy)));
+      if (p.vy > 0) p.vy = 0;
+      return;
+    }
     if (!dy || p.aire === 0) return;
     this.mv(p, 0, dy);
     if (dy < 0 && p.vy > 0) { p.vy = 0; p.aire = 0; }
@@ -468,9 +475,18 @@ export class Motor {
         : torre;
       return 'María, lleva la llave a la puerta';
     }
+    if (this.nivel.cuerda) {
+      if (!lleva) return torre;
+      const otroLado = this.nivel.bloques.find((b) => b.k === 'suelo' && b.y < this.nivel.sueloSalida - 20 && b.x > 100)!;
+      const arriba = this.fuera().filter((p) => p.x + p.w / 2 > otroLado.x && p.y + p.h <= otroLado.y + 2);
+      if (!arriba.length) return this.munecos.length > 2
+        ? 'Escalera de todos al borde del hueco, cada uno medio cuerpo más a la derecha, y que el de arriba salte al otro lado'
+        : 'Uno encima del otro al borde del hueco, y que el de arriba salte al otro lado';
+      if (arriba.length < this.fuera().length) return `Los demás, saltad al hueco: ${lista(arriba.map((p) => p.nombre))} os ${arriba.length > 1 ? 'suben' : 'sube'} con la cuerda andando hacia la puerta`;
+      return 'María, lleva la llave a la puerta';
+    }
     if (!lleva) return torre;
     if (sinCruzar) return puente;
-    if (A && this.fuera().some((p) => p.x + p.w < A.x)) return 'Atados: saltad los hoyos de uno en uno y subid todos al ascensor';
     if (A && A.y > A.arriba + 1) return 'El ascensor solo sube con todos encima';
     return 'María, lleva la llave a la puerta';
   }
