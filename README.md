@@ -171,14 +171,16 @@ probar sin móviles.
 
 ## Batalla 3 · Juntos hasta la puerta
 
-Plataformas cooperativo en tres niveles: el tablero del Parchís, la Isla de las Ovejas y la torre
-del Máster. Cada jugador mueve su muñeco, todos en 2D de perfil y de la misma altura: la
+Plataformas cooperativo en cinco niveles: el tablero del Parchís, la Isla de las Ovejas, el puente
+de la Oca, el río de los Colonos y la torre del Máster. Cada jugador mueve su muñeco, todos en 2D de perfil y de la misma altura: la
 protagonista a María, el primer ayudante a Lucas y los demás uno propio (rojo con gorra, verde con
 gafas, morado con lazo y naranja con gorro). Como mucho 6 muñecos. En el móvil hay dos botones ◀ ▶ abajo
 a la izquierda (se anda mientras se mantienen, y se puede deslizar el pulgar de uno a otro) y un
 botón de saltar abajo a la derecha: con un pulgar en cada lado se salta en diagonal y se mueve en
-el aire. El botón para cambiar entre María y Lucas va debajo. Abajo a la derecha del móvil se ve el
-retraso de ida y vuelta con la tele (verde: bien; amarillo: regular; rojo: mal).
+el aire. El botón para cambiar entre María y Lucas va debajo. Arriba a la derecha del móvil se ve el
+retraso de ida y vuelta con la tele (verde: bien; amarillo: regular; rojo: mal, y «por internet» si
+la conexión no va directa por la wifi). El móvil manda un eco cada 250 ms, que además evita que su
+wifi se duerma. Si algún móvil va mal, la tele lo avisa arriba a la izquierda con su ping.
 
 **Los niveles se hacen para los que sois (de 2 a 6)**, de modo que sin todos no se pasan:
 
@@ -187,9 +189,13 @@ retraso de ida y vuelta con la tele (verde: bien; amarillo: regular; rojo: mal).
   Luego, una báscula que abre la reja solo con todos encima (vale subirse unos en otros).
 - Nivel 2: un fardo de lana que solo se mueve si empujan todos, y un botón por muñeco que hay que
   pisar a la vez.
-- Nivel 3: un ascensor que solo sube con todos encima, mientras el Máster tira dados que marean (y
-  hacen soltar la llave).
-- En los niveles 2 y 3, la llave está a la altura de dos: María tiene que subirse encima de alguien. **Solo
+- Nivel 3: un puente que solo está mientras alguien pisa un botón azul. Hay uno a cada lado, para
+  que pase también el último. Luego, la báscula de todos.
+- Nivel 4: una balsa que solo cruza el río con todos encima y, al otro lado, otra escalera de todos
+  para la llave.
+- Nivel 5: el puente de los botones azules y un ascensor que solo sube con todos encima, mientras el
+  Máster tira dados más seguido que marean (y hacen soltar la llave).
+- En los niveles 2, 3 y 5, la llave está a la altura de dos: María tiene que subirse encima de alguien. **Solo
   María coge la llave** y el nivel se acaba cuando han entrado todos por la puerta.
 - Si entra o se va alguien a media partida, el nivel empieza otra vez hecho para los nuevos.
 - **Sin ayudantes** juegan María y Lucas: la protagonista pasa de uno a otro con un botón del móvil.

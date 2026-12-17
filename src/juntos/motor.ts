@@ -53,6 +53,9 @@ export class Motor {
   msg = ''; msgT = 0;
   munecos: Muneco[] = [];
   botones: Boton[] = [];
+  /** Botones azules y si el puente está puesto (alguien pisa alguno). */
+  azules: Boton[] = [];
+  pasarela = false;
   reja = false; abierta = false; puente = false;
   llave!: Caja & { vy: number; lleva: Muneco | null; hx: number; hy: number };
   puerta!: Caja;
@@ -65,7 +68,8 @@ export class Motor {
   solo = false;
     /** Báscula: cuántos hay encima. */
   bascula: (Caja & { n: number }) | null = null;
-  ascensor: (Caja & { abajo: number; arriba: number; n: number; va: 'abajo' | 'arriba' }) | null = null;
+  /** Ascensor (eje y) o balsa (eje x): `abajo` y `arriba` son dónde empieza y dónde acaba. */
+  ascensor: (Caja & { eje: 'x' | 'y'; abajo: number; arriba: number; n: number; va: 'abajo' | 'arriba' }) | null = null;
   dados: Dado[] = [];
   aviso: { x: number; t: number } | null = null;
   masterT = 3.5; mx = 400; my = 62;
@@ -83,16 +87,18 @@ export class Motor {
     this.hechoPara = Math.max(2, this.quienes.length);
     const N = (this.nivel = crearNivel(n, this.hechoPara));
     this.fase = 'juego'; this.t = 0; this.msgT = 0;
-    this.reja = this.abierta = this.puente = false;
+    this.reja = this.abierta = this.puente = this.pasarela = false;
     this.dados = []; this.aviso = null; this.masterT = 3.5; this.efectos = [];
     this.dichos.clear();
     this.llave = { x: N.llave.x, y: N.llave.y, w: 20, h: 14, vy: 0, lleva: null, hx: N.llave.x, hy: N.llave.y };
     this.puerta = { x: N.puerta.x, y: N.puerta.y - 60, w: 40, h: 60 };
-    this.botones = N.botones.map((b) => ({ x: b.x, y: b.y - 7, w: 23, h: 7, pisado: false, cambia: false }));
+    const boton = (b: { x: number; y: number }) => ({ x: b.x, y: b.y - 7, w: 23, h: 7, pisado: false, cambia: false });
+    this.botones = N.botones.map(boton);
+    this.azules = (N.azules ?? []).map(boton);
     this.bascula = N.bascula ? { x: N.bascula.x, y: N.bascula.y - 1, w: N.bascula.w, h: 2, n: 0 } : null;
     this.fardo = N.fardo ? { x: N.fardo.x, y: N.fardo.y, w: 150, h: 50, vy: 0, cae: false } : null;
     const a = N.ascensor;
-    this.ascensor = a ? { x: a.x, y: a.abajo, w: a.w, h: 14, abajo: a.abajo, arriba: a.arriba, n: 0, va: 'abajo' } : null;
+    this.ascensor = a ? { eje: a.eje, x: a.eje === 'x' ? a.abajo : a.x, y: a.eje === 'y' ? a.abajo : a.y, w: a.w, h: 14, abajo: a.abajo, arriba: a.arriba, n: 0, va: 'abajo' } : null;
     this.munecos = [];
     this.ponerMunecos(this.quienes);
   }
@@ -138,7 +144,7 @@ export class Motor {
   // ---------- Choques ----------
 
   macizo(b: Bloque, mojado = false) {
-    return b.k === 'suelo' || (b.k === 'reja' && !this.reja) || (mojado && b.k === 'agua');
+    return b.k === 'suelo' || (b.k === 'reja' && !this.reja) || (b.k === 'puente' && this.pasarela) || (mojado && b.k === 'agua');
   }
 
   private golpes(r: Caja, yo: Caja | null): Caja[] {
@@ -225,15 +231,21 @@ export class Motor {
     if (!A) return;
     const R = this.encima(A);
     A.n = R.size;
-    const todos = this.fuera().length;
-    const abajo = this.munecos.some((p) => !p.dentro && !R.has(p) && p.y + p.h > A.arriba + 60);
+    const todos = this.fuera().length, X = A.eje === 'x';
+    // Alguien espera donde empieza: abajo del ascensor o en la orilla de la balsa.
+    const espera = (p: Muneco) => X ? p.x + p.w / 2 < (A.abajo + A.arriba + A.w) / 2 : p.y + p.h > A.arriba + 60;
+    const abajo = this.munecos.some((p) => !p.dentro && !R.has(p) && espera(p));
     if (todos && R.size >= todos) A.va = 'arriba';
     else if (R.size === 0 && abajo) A.va = 'abajo';
-    const meta = A.va === 'arriba' ? A.arriba : A.abajo;
-    let dy = Math.max(-95 * dt, Math.min(95 * dt, meta - A.y));
-    if (dy > 0 && this.munecos.some((p) => !p.dentro && !R.has(p) && choca({ x: A.x, y: A.y + dy, w: A.w, h: A.h }, p))) dy = 0;
-    if (dy) { A.y += dy; for (const p of R) p.y += dy; }
-    if (A.va === 'arriba' && A.y <= A.arriba + 0.5) this.una('arriba', '¡Arriba! La puerta está a la derecha', 2.5);
+    const meta = A.va === 'arriba' ? A.arriba : A.abajo, ahora = X ? A.x : A.y;
+    let d = Math.max(-95 * dt, Math.min(95 * dt, meta - ahora));
+    // No aplasta a nadie que no vaya encima.
+    const tras = X ? { x: A.x + d, y: A.y, w: A.w, h: A.h } : { x: A.x, y: A.y + d, w: A.w, h: A.h };
+    if ((X || d > 0) && this.munecos.some((p) => !p.dentro && !R.has(p) && choca(tras, p))) d = 0;
+    if (d) {
+      if (X) { A.x += d; for (const p of R) p.x += d; } else { A.y += d; for (const p of R) p.y += d; }
+    }
+    if (A.va === 'arriba' && Math.abs(ahora + d - A.arriba) < 0.5) this.una('arriba', X ? '¡Al otro lado del río!' : '¡Arriba! La puerta está a la derecha', 2.5);
   }
 
   private moverFardo(dt: number) {
@@ -328,8 +340,8 @@ export class Motor {
   }
 
   private moverMaster(dt: number) {
+    if (!this.nivel.master) return;
     const A = this.ascensor;
-    if (!A) return;
     this.masterT -= dt;
     if (this.aviso) {
       this.aviso.t -= dt;
@@ -343,7 +355,7 @@ export class Motor {
         const p = vis[Math.floor(Math.random() * vis.length)];
         let x = p.x + p.w / 2 + (Math.random() * 50 - 25);
         // Nunca encima del ascensor.
-        if (x > A.x - 15 && x < A.x + A.w + 15) x = x < A.x + A.w / 2 ? A.x - 22 : A.x + A.w + 22;
+        if (A && x > A.x - 15 && x < A.x + A.w + 15) x = x < A.x + A.w / 2 ? A.x - 22 : A.x + A.w + 22;
         this.aviso = { x: Math.max(20, Math.min(ANCHO - 20, x)), t: dadosMaster.aviso };
       }
       this.masterT = dadosMaster.cada + Math.random() * dadosMaster.azar;
@@ -360,7 +372,7 @@ export class Motor {
           if (le) { d.estado = 'fuera'; this.marear(le); break; }
           const hs = this.golpes(d, d);
           if (hs.length) {
-            if (hs.includes(A)) { d.estado = 'fuera'; this.efectos.push({ x: d.x + 15, y: d.y, t: 0, texto: '¡POF!' }); }
+            if (A && hs.includes(A)) { d.estado = 'fuera'; this.efectos.push({ x: d.x + 15, y: d.y, t: 0, texto: '¡POF!' }); }
             else { d.y = Math.min(...hs.map((h) => h.y)) - d.h; d.estado = 'bloque'; }
           }
         }
@@ -396,11 +408,14 @@ export class Motor {
     [...this.munecos].sort((a, b) => b.y + b.h - (a.y + a.h)).forEach((p) => this.moverMuneco(p, dt));
     this.moverLlave(dt);
     this.moverMaster(dt);
-    for (const b of this.botones) {
+    for (const b of [...this.botones, ...this.azules]) {
       const antes = b.pisado;
       b.pisado = this.munecos.some((p) => !p.dentro && p.x < b.x + b.w && p.x + p.w > b.x && p.y + p.h >= b.y - 1 && p.y + p.h <= b.y + b.h + 1);
       b.cambia = b.pisado !== antes;
     }
+    const puesto = this.pasarela;
+    this.pasarela = this.azules.some((b) => b.pisado);
+    if (this.pasarela && !puesto) this.una('puente', '¡Puente puesto! Mientras alguien pise el botón azul', 2.5);
     const r = this.nivel.bloques.find((b) => b.k === 'reja');
     const abrir = (por: string) => {
       this.reja = true;
@@ -457,8 +472,26 @@ export class Motor {
       if (!lleva) return torre;
       return 'María, lleva la llave a la puerta';
     }
+    const P = this.nivel.bloques.find((b) => b.k === 'puente');
+    const sinCruzar = P && this.fuera().some((p) => p.x + p.w / 2 < P.x + P.w / 2);
+    const puente = 'Uno pisa el botón azul y el puente sale. Al otro lado hay otro, para que pase el último';
+    if (this.nivel.tema === 'oca') {
+      if (!lleva) return torre;
+      if (sinCruzar) return puente;
+      if (!this.reja) return 'La reja se abre con todos encima de la báscula';
+      return 'María, lleva la llave a la puerta';
+    }
+    const A = this.ascensor;
+    if (this.nivel.tema === 'colonos') {
+      if (A && this.fuera().some((p) => p.x + p.w < A.abajo + 4)) return 'La balsa solo cruza el río con todos encima';
+      if (!lleva) return this.munecos.length > 2
+        ? 'Otra escalera con todos, cada uno medio cuerpo más a la derecha, para que María llegue a la llave'
+        : torre;
+      return 'María, lleva la llave a la puerta';
+    }
     if (!lleva) return torre;
-    if (this.ascensor && this.ascensor.y > this.ascensor.arriba + 1) return 'El ascensor solo sube con todos encima';
+    if (sinCruzar) return puente;
+    if (A && A.y > A.arriba + 1) return 'El ascensor solo sube con todos encima. ¡Ojo con los dados!';
     return 'María, lleva la llave a la puerta. ¡Ojo con los dados!';
   }
 }

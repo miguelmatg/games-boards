@@ -2,7 +2,7 @@ import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { dibujar, precargar } from './dibujo.ts';
 import { Motor, type Entra } from './motor.ts';
 import { MAX_MUNECOS, NIVELES, OTROS } from './niveles.ts';
-import { REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { ECO_MAL, REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // «Juntos hasta la puerta» en la tele. La protagonista mueve a María, el primer ayudante a
 // Lucas y cada uno de los demás una ficha de parchís de su color. Si la protagonista juega sola,
@@ -23,6 +23,8 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
   const aspectos = new Map<string, number>();
   let cambioDesde = 0;
   const ultimos = new Map<string, string>();
+  /** Lo que mide cada móvil de su conexión con la tele, para avisar en la tele si va mal. */
+  const redes = new Map<string, { ms: number; servidor: boolean; t: number }>();
   precargar();
 
   // Teclado para probar sin móviles: flechas y ↑ o espacio, María; A, D y W, Lucas; C cambia.
@@ -114,6 +116,15 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
     sesion.enviar(j, { t: 'estado', e } satisfies MensajeTele);
   }
 
+  /** Los móviles con mala conexión ahora mismo: solo se ven en la tele cuando va mal. */
+  function malaRed() {
+    const ahora = performance.now();
+    return sesion.jugadores().flatMap((j) => {
+      const r = redes.get(j.id);
+      return r && ahora - r.t < 3000 && r.ms >= ECO_MAL ? [`${j.nombre}: ${r.ms} ms${r.servidor ? ' (por internet)' : ''}`] : [];
+    });
+  }
+
   return {
     entrar() {
       activo = true;
@@ -136,7 +147,10 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
       const msg = dato as MensajeMovil, clave = claveDe(j);
       if (msg.t === 'dir') dirs.set(j.id, { d: Math.sign(Number(msg.d) || 0) as -1 | 0 | 1, hasta: performance.now() + REPITE_DIR_MS * 3 });
       if (msg.t === 'saltar' && clave) m.saltar(clave);
-      if (msg.t === 'eco') sesion.enviar(j, { t: 'eco', n: Number(msg.n) } satisfies MensajeTele);
+      if (msg.t === 'eco') {
+        sesion.enviar(j, { t: 'eco', n: Number(msg.n) } satisfies MensajeTele);
+        if (Number.isFinite(msg.ms)) redes.set(j.id, { ms: Number(msg.ms), servidor: msg.servidor === true, t: performance.now() });
+      }
       if (msg.t === 'cambiar' && j.rol === 'protagonista') { cambiar(); mandar(j); }
       if (msg.t === 'reiniciar' && (j.rol === 'protagonista' || j.rol === 'master')) m.reiniciar();
     },
@@ -158,7 +172,7 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
       if (m.n !== nivel) { sel = 'maria'; verMunecos(); }
       // Se simula en cada fotograma pero se pinta como mucho a 30 por segundo.
       pintura += dt;
-      if (pintura >= 1 / 31) { pintura = 0; dibujar(lienzo, m, soloAhora() ? sel : null); }
+      if (pintura >= 1 / 31) { pintura = 0; dibujar(lienzo, m, soloAhora() ? sel : null, malaRed()); }
       // Al ganar, un momento de celebración y la tele pasa a la animación de fin de batalla.
       if (m.fase === 'victoria' && m.t > 2.6 && !avisado) { avisado = true; sesion.terminar(); }
       envio += dt;

@@ -29,7 +29,8 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
     </div>
     <label class="aj-si aj-vibracion"><input type="checkbox" data-k="vibracion"> 📳 Vibración en este móvil</label>
     <button class="aj-menu" hidden>🏠 Salir al menú principal</button>
-    <button class="aj-cerrar">Cerrar</button>`;
+    <button class="aj-cerrar">Cerrar</button>
+    <small class="aj-version">Versión ${__VERSION__}</small>`;
   (caja.querySelector('.aj-sonido') as HTMLElement).hidden = !op.sonido;
   (caja.querySelector('.aj-vibracion') as HTMLElement).hidden = !op.vibracion;
   const campo = (k: string) => caja.querySelector<HTMLInputElement>(`input[data-k="${k}"]`)!;

@@ -2,8 +2,10 @@
 //
 // Los niveles se construyen según cuántos muñecos juegan (de 2 a 6) para que hagan falta todos:
 // la báscula solo abre la reja con todos encima, el fardo solo se mueve si empujan todos, hay un
-// botón por muñeco y el ascensor solo sube con todos encima. En el nivel 1 la llave está tan alta
-// que hace falta una escalera de todos; en los otros, a la altura de dos.
+// botón por muñeco, la balsa solo cruza y el ascensor solo sube con todos encima. En los niveles 1
+// y 4 la llave está tan alta que hace falta una escalera de todos; en los otros, a la altura de dos.
+// En los niveles 3 y 5 hay un puente que solo está mientras alguien pisa un botón azul: hay uno a
+// cada lado, para que pase también el último.
 //
 // El mundo mide 800 × 450 y la tele lo pinta estirado a 1920 × 1080. Abajo a la derecha
 // (x > 717, y > 340) la tele pone el QR para unirse: ahí no va nada importante.
@@ -27,8 +29,8 @@ export const fisica = {
   coyote: 0.09,
 };
 
-/** Segundos entre dado y dado del Máster en el nivel 3 (más un poco al azar). */
-export const dadosMaster = { cada: 3.2, azar: 1.4, aviso: 1.1 };
+/** Segundos entre dado y dado del Máster en el último nivel (más un poco al azar). */
+export const dadosMaster = { cada: 2.5, azar: 1.2, aviso: 1.0 };
 
 /**
  * Altura de la repisa de la llave sobre el suelo: saltando sola María no llega (sube unos 75 px);
@@ -44,13 +46,14 @@ export const ALTURA_LLAVE = MUNECO.h + 45;
  */
 export const alturaEscalera = (n: number) => (n - 1) * MUNECO.h + 50;
 
-export type Tema = 'parchis' | 'isla' | 'conquista';
+export type Tema = 'parchis' | 'isla' | 'oca' | 'colonos' | 'conquista';
 
 /**
  * Piezas del mundo: suelo y paredes (macizos), reja (maciza hasta que se pisan todos los botones
- * o la báscula) y agua (te devuelve al principio; el fardo flota en ella).
+ * o la báscula), puente (macizo solo mientras alguien pisa un botón azul) y agua (te devuelve al
+ * principio; el fardo flota en ella).
  */
-export interface Bloque { x: number; y: number; w: number; h: number; k: 'suelo' | 'reja' | 'agua' }
+export interface Bloque { x: number; y: number; w: number; h: number; k: 'suelo' | 'reja' | 'agua' | 'puente' }
 
 export interface Nivel {
   nombre: string;
@@ -66,8 +69,16 @@ export interface Nivel {
   botones: { x: number; y: number }[];
   /** Báscula: abre la reja cuando están todos encima (también subidos unos en otros). */
   bascula?: { x: number; y: number; w: number };
+  /** Botones azules: mientras se pisa alguno, el puente está puesto. */
+  azules?: { x: number; y: number }[];
   fardo?: { x: number; y: number };
-  ascensor?: { x: number; w: number; abajo: number; arriba: number };
+  /**
+   * Ascensor (eje y: sube de `abajo` a `arriba`) o balsa (eje x: cruza de `abajo` a `arriba` a la
+   * altura y). Solo se mueve con todos encima y vuelve cuando se queda vacío y alguien espera.
+   */
+  ascensor?: { eje: 'x' | 'y'; x: number; y: number; w: number; abajo: number; arriba: number };
+  /** El Máster tira dados desde arriba. */
+  master?: boolean;
 }
 
 const salidas = (x0: number, n: number) => Array.from({ length: n }, (_, i) => x0 + i * 23);
@@ -107,23 +118,69 @@ function isla(n: number): Nivel {
   };
 }
 
-/** Nivel 3: María encima de otro para la llave y un ascensor que solo sube con todos encima. El Máster tira dados. */
-function conquista(n: number): Nivel {
-  const H = ALTURA_LLAVE, suelo = 400, arriba = 175, ax = 350, aw = Math.max(75, n * 24 + 12);
+/** Nivel 3: el puente de los botones azules, la llave a la altura de dos y la báscula de todos. */
+function oca(n: number): Nivel {
+  const H = ALTURA_LLAVE, suelo = 400, rio = { x: 290, w: 130 }, reja = 635;
   const bloques: Bloque[] = [
-    { x: 0, y: suelo, w: ax, h: ALTO - suelo, k: 'suelo' },
+    { x: 0, y: suelo, w: rio.x, h: ALTO - suelo, k: 'suelo' },
+    { x: rio.x + rio.w, y: suelo, w: ANCHO - rio.x - rio.w, h: ALTO - suelo, k: 'suelo' },
+    { x: rio.x, y: suelo + 14, w: rio.w, h: ALTO - suelo - 14, k: 'agua' },
+    { x: rio.x, y: suelo, w: rio.w, h: 12, k: 'puente' },
+    { x: 0, y: suelo - H, w: 60, h: 15, k: 'suelo' },
+    { x: reja, y: 0, w: 25, h: suelo, k: 'reja' },
+  ];
+  const w = n * 26 + 14;
+  return {
+    nombre: 'El puente de la Oca', tema: 'oca', bloques, salidas: salidas(70, n), sueloSalida: suelo,
+    llave: { x: 20, y: suelo - H - 14 }, puerta: { x: 670, y: suelo }, botones: [],
+    azules: [{ x: rio.x - 45, y: suelo }, { x: rio.x + rio.w + 12, y: suelo }],
+    bascula: { x: Math.round(548 - w / 2), y: suelo, w },
+  };
+}
+
+/**
+ * Nivel 4: una balsa que solo cruza el río con todos encima y, al otro lado, la llave tan alta que
+ * hace falta una escalera de todos.
+ */
+function colonos(n: number): Nivel {
+  const H = alturaEscalera(n), suelo = 400, rio = { x: 150, w: 340 }, aw = Math.max(75, n * 24 + 12);
+  const bloques: Bloque[] = [
+    { x: 0, y: suelo, w: rio.x, h: ALTO - suelo, k: 'suelo' },
+    { x: rio.x + rio.w, y: suelo, w: ANCHO - rio.x - rio.w, h: ALTO - suelo, k: 'suelo' },
+    { x: rio.x, y: suelo + 16, w: rio.w, h: ALTO - suelo - 16, k: 'agua' },
+    { x: 600, y: suelo - H, w: 60, h: 15, k: 'suelo' },
+  ];
+  return {
+    nombre: 'El río de los Colonos', tema: 'colonos', bloques, salidas: salidas(10, n), sueloSalida: suelo,
+    llave: { x: 620, y: suelo - H - 14 }, puerta: { x: 678, y: suelo }, botones: [],
+    ascensor: { eje: 'x', x: rio.x, y: suelo, w: aw, abajo: rio.x, arriba: rio.x + rio.w - aw },
+  };
+}
+
+/**
+ * Nivel 5: la llave a la altura de dos, el puente de los botones azules, un ascensor que solo sube
+ * con todos encima y el Máster tirando dados todo el rato.
+ */
+function conquista(n: number): Nivel {
+  const H = ALTURA_LLAVE, suelo = 400, arriba = 175, hoyo = { x: 255, w: 120 }, ax = 420, aw = Math.max(75, n * 24 + 12);
+  const bloques: Bloque[] = [
+    { x: 0, y: suelo, w: hoyo.x, h: ALTO - suelo, k: 'suelo' },
+    { x: hoyo.x, y: suelo + 14, w: hoyo.w, h: ALTO - suelo - 14, k: 'agua' },
+    { x: hoyo.x, y: suelo, w: hoyo.w, h: 12, k: 'puente' },
+    { x: hoyo.x + hoyo.w, y: suelo, w: ax - hoyo.x - hoyo.w, h: ALTO - suelo, k: 'suelo' },
     { x: ax + aw, y: suelo, w: ANCHO - ax - aw, h: ALTO - suelo, k: 'suelo' },
     { x: ax + aw, y: arriba, w: ANCHO - ax - aw, h: 25, k: 'suelo' },
     { x: 0, y: suelo - H, w: 75, h: 25, k: 'suelo' },
   ];
   return {
-    nombre: 'La torre del Máster', tema: 'conquista', bloques, salidas: salidas(130, n), sueloSalida: suelo,
+    nombre: 'La torre del Máster', tema: 'conquista', bloques, salidas: salidas(78, n), sueloSalida: suelo,
     llave: { x: 25, y: suelo - H - 14 }, puerta: { x: ANCHO - 70, y: arriba }, botones: [],
-    ascensor: { x: ax, w: aw, abajo: suelo, arriba },
+    azules: [{ x: hoyo.x - 28, y: suelo }, { x: hoyo.x + hoyo.w + 10, y: suelo }],
+    ascensor: { eje: 'y', x: ax, y: suelo, w: aw, abajo: suelo, arriba }, master: true,
   };
 }
 
-export const NIVELES = [parchis, isla, conquista] as const;
+export const NIVELES = [parchis, isla, oca, colonos, conquista] as const;
 export const crearNivel = (i: number, munecos: number) =>
   NIVELES[i](Math.max(MIN_MUNECOS, Math.min(MAX_MUNECOS, munecos)));
 

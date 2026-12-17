@@ -37,7 +37,7 @@ body.sin-cursor, body.sin-cursor * { cursor: none !important; }
   background: rgba(10,5,30,.8); border: 2px solid #ffe66d; border-radius: 14px; }
 #esquina span { display: block; margin-top: 4px; opacity: .8; }
 #codigoEsquina { display: block; margin-top: 4px; font-size: 17px; letter-spacing: .12em; color: #ffe66d; }
-#btnPantalla { position: absolute; top: 14px; right: 14px; padding: 10px 14px; font-size: 14px; background: rgba(255,255,255,.12); color: #fff; }
+#btnPantalla { position: absolute; top: 14px; right: 60px; padding: 10px 14px; font-size: 14px; background: rgba(255,255,255,.12); color: #fff; }
 #ajustes { position: absolute; left: 16px; bottom: 16px; width: 280px; padding: 12px; font-size: 13px;
   background: rgba(10,5,30,.9); border: 2px solid #5ec8ff; border-radius: 14px; display: grid; gap: 8px; }
 #ajustes label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
@@ -287,7 +287,9 @@ button.enlace { margin-top: 8px; }
 /* Versión abajo a la izquierda, siempre visible pero discreta. */
 #version { position: fixed; left: 8px; bottom: 6px; z-index: 100; font: 600 12px/1 system-ui, sans-serif;
   color: #fff; opacity: .45; text-shadow: 0 1px 2px #000; pointer-events: none; user-select: none; }
-body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
+body.es-tele #version { display: none; }
+.version-qr { display: block; margin-top: 4px; font: 600 11px/1 system-ui, sans-serif; opacity: .55; text-align: center; }
+#qrGrande .version-qr { font-size: 1vw; margin-top: 8px; }
 
 /* ---------- Objetos ocultos: lo que le llega al ayudante (imágenes animadas, sin texto) ---------- */
 .ocultos { display: flex; flex-direction: column; gap: 12px; }
@@ -356,8 +358,14 @@ body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
 .btn-ajustes { position: fixed; z-index: 120; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
   background: rgba(255,255,255,.1); font-size: 20px; line-height: 40px; opacity: .6; }
 .btn-ajustes:hover, .btn-ajustes:focus-visible { opacity: 1; }
-#btnAjustesMovil { right: 10px; bottom: 10px; }
-#btnAjustesTele { left: 92px; bottom: 4px; width: 34px; height: 34px; line-height: 34px; font-size: 18px; }
+/* En el móvil, arriba a la derecha: abajo están los botones de los juegos. */
+#btnAjustesMovil { right: 8px; top: 8px; }
+#movil header { padding-right: 44px; }
+/* Con el mando de la batalla 3, la versión no tapa los botones: se ve en ⚙️ Ajustes. */
+body:has(#mandoJuntos:not([hidden])) #version { display: none; }
+.panel-ajustes .aj-version { opacity: .5; text-align: center; }
+/* En la tele, arriba a la derecha (abajo a la derecha está el QR). */
+#btnAjustesTele { right: 12px; top: 10px; width: 34px; height: 34px; line-height: 34px; font-size: 18px; }
 .panel-ajustes { position: fixed; z-index: 130; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(92vw, 420px); max-height: 90vh; overflow: auto; padding: 18px 20px; border-radius: 18px;
   background: #1b1830; color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px;
