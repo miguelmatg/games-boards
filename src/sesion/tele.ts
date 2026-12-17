@@ -10,7 +10,7 @@ import { batallas, videoInicio } from './batallas.ts';
 import { reglasJuego } from './reglas.ts';
 import { Reproductor } from './reproductor.ts';
 import {
-  activarSonido, ajustesSonido, cambiarAjustes, limpiarAjustes, musica, pitido, precargarMusica, siCambiaLeyendo,
+  activarSonido, ajustesSonido, cambiarAjustes, limpiarAjustes, musica, pitido, precargarMusica, siCambiaLeyendo, siguienteCancion,
   siCambianAjustes, volumenEfectos, type Pista,
 } from './sonidos.ts';
 import { esEscena, esRol, idTele, SIN_LATIDO_MS, limpiarCodigo, nuevoCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
@@ -228,6 +228,8 @@ export function iniciarTele(inicial: Escena) {
       if (m.t === 'ir' && esEscena(m.b)) irA(m.b);
       if (m.t === 'empezar' && (fase === 'menu' || fase === 'lectura')) empezar();
       if (m.t === 'saltar') cine.saltar();
+      if (m.t === 'continuar') continuar();
+      if (m.t === 'siguiente') siguienteCancion();
       if (m.t === 'terminar' && (!juegos[escena] || j.rol === 'master')) terminar();
       if (m.t === 'sonido') cambiarAjustes(limpiarAjustes(m.a, ajustesSonido()));
     }
@@ -246,7 +248,9 @@ export function iniciarTele(inicial: Escena) {
     fase = f;
     const juego = f === 'juego' ? juegos[b] : undefined;
     $('inicio').hidden = f !== 'menu';
-    $('lienzo').hidden = !juego;
+    // En «superada» se queda a la vista lo último que pintó el juego (su pantalla de victoria).
+    $('lienzo').hidden = !(juego || (f === 'victoria' && juegos[b]));
+    $('victoria').hidden = f !== 'victoria';
     $('cartel').hidden = !(f === 'juego' && !juego);
     $('lectura').hidden = f !== 'lectura';
     $('reglas').hidden = f !== 'reglas';
@@ -318,7 +322,7 @@ export function iniciarTele(inicial: Escena) {
    * del menú en la pantalla de inicio y, si está puesto, mientras se lee. En las animaciones, nada.
    */
   function ponerMusica() {
-    const pista: Pista = (fase === 'juego' || fase === 'reglas') && escena ? `b${escena}`
+    const pista: Pista = (fase === 'juego' || fase === 'reglas' || fase === 'victoria') && escena ? `b${escena}`
       : fase === 'menu' || (fase === 'lectura' && ajustesSonido().leyendo) ? 'menu' : '';
     musica(pista);
   }
@@ -353,8 +357,14 @@ export function iniciarTele(inicial: Escena) {
   }
 
   /** La batalla actual ha terminado: animación de fin y a seguir leyendo. */
+  /** El juego ha terminado: se queda la pantalla de «superada» hasta que la protagonista pulsa «Continuar». */
   function terminar() {
     if (fase !== 'juego' || escena === 0) return;
+    ponerFase(escena, 'victoria');
+  }
+  /** De la pantalla de «superada» a la animación de fin y, después, a seguir leyendo. */
+  function continuar() {
+    if (fase !== 'victoria' || escena === 0) return;
     const b = escena;
     ponerFase(b, 'final');
     cine.reproducir(batallas[b].fin, () => ponerFase(b, 'lectura'));
@@ -417,11 +427,12 @@ export function iniciarTele(inicial: Escena) {
   addEventListener('keydown', (e) => {
     if (cine.activa && (e.key === ' ' || e.key === 'Enter')) cine.saltar();
     else if (fase === 'reglas' && e.key === 'Enter') jugar();
+    else if (fase === 'victoria' && e.key === 'Enter') continuar();
   });
 
   // ---- Ajustes de sonido (⚙️ en la tele, o desde el móvil de la protagonista o del máster) ----
   // «Salir al menú principal» deja la batalla a medias para poder ir a otra sin terminarla.
-  const panelAjustes = montarPanelAjustes($('ajustesTele'), { sonido: true, cambiar: cambiarAjustes, salirAlMenu: () => irA(0) });
+  const panelAjustes = montarPanelAjustes($('ajustesTele'), { sonido: true, cambiar: cambiarAjustes, siguiente: siguienteCancion, salirAlMenu: () => irA(0) });
   $('btnAjustesTele').addEventListener('click', () => { $('ajustesTele').hidden = !$('ajustesTele').hidden; });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') $('ajustesTele').hidden = true;

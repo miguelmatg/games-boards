@@ -46,6 +46,7 @@ export const plantilla = /* html */ `
     <h1 id="lecturaTitulo"></h1>
     <p id="lecturaTexto"></p>
   </section>
+  <div id="victoria" hidden><b>🎉 ¡Batalla superada!</b><span>⭐ La protagonista pulsa «Continuar» en su móvil (o Intro en la tele)</span></div>
   <section id="reglas" hidden>
     <h1 id="reglasTitulo"></h1>
     <div class="cols">
@@ -97,6 +98,7 @@ export const plantilla = /* html */ `
     <ul id="misReglas" hidden></ul>
     <button id="btnJugar" hidden>▶ Jugar</button>
     <button id="btnJugarYa" class="secundario" hidden>⏭ Empezar sin esperar a todos</button>
+    <button id="btnContinuar" hidden>▶ Continuar</button>
     <div id="accionesProta" hidden>
       <button id="btnEmpezarComic">▶ Empezar el cómic</button>
       <button id="btnEscanear">📷 Escanear QR del cómic</button>
@@ -187,7 +189,7 @@ export const plantilla = /* html */ `
     <div id="clickMandoLucha">
       <div id="clickLucha">
         <button id="clickMaster" aria-label="Golpear al Máster"><img alt="" draggable="false"><div id="clickNumeros"></div></button>
-        <p class="tenue">Pulsa el botón: golpea cuando el anillo se recarga</p>
+        <p class="tenue">Pulsa el botón: golpea cada vez que vuelve a salir</p>
       </div>
       <div id="clickStats"></div>
       <button id="clickAbrirTienda" hidden></button>

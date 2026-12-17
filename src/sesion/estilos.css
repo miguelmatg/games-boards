@@ -27,6 +27,12 @@ body.sin-cursor, body.sin-cursor * { cursor: none !important; }
 #qrGrande .codigo small { display: block; font-size: .4em; letter-spacing: 0; font-weight: 700; opacity: .7; }
 #estado { font-size: .65em; margin: .3em 0 0; }
 #aviso { color: #ff8a8a; font-size: .65em; }
+/* «Batalla superada»: franja sobre lo último que se ve, hasta que la protagonista continúa. */
+#victoria { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .2em;
+  padding: .6em 1em .9em; background: linear-gradient(transparent, rgba(11,6,32,.92) 45%); text-align: center; }
+#victoria b { font: 400 2.4em Bangers, Impact, sans-serif; color: #ffe66d; letter-spacing: .03em; }
+#victoria span { font-size: 1.1em; opacity: .9; }
+#btnContinuar { width: 100%; max-width: 360px; padding: 18px; font-size: 21px; color: #2a0e5c; background: #7dffb0; }
 #cartel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; font-size: clamp(18px, 2.4vw, 40px); }
 #cartel h1 { margin: .2em 0; font-size: 2.6em; color: #ffe66d; }
@@ -378,6 +384,7 @@ body:has(#mandoJuntos:not([hidden])) #version { display: none; }
 .panel-ajustes .aj-rango input { grid-column: 1 / -1; width: 100%; accent-color: var(--sala, #ffd23f); height: 28px; }
 .panel-ajustes .aj-si { display: flex; align-items: center; gap: 10px; }
 .panel-ajustes .aj-si input { width: 22px; height: 22px; accent-color: var(--sala, #ffd23f); }
+.panel-ajustes .aj-siguiente { padding: 12px 16px; border: 0; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; font-weight: 800; font-size: 16px; }
 .panel-ajustes .aj-menu { padding: 12px 16px; border: 0; border-radius: 12px; background: #ffe66d; color: #2a0e5c;
   font: 700 16px system-ui, sans-serif; }
 .panel-ajustes .aj-cerrar { align-self: flex-end; padding: 10px 18px; border: 0; border-radius: 12px; background: #fff2; color: #fff; font-size: 16px; }
@@ -507,9 +514,8 @@ body:has(#mandoClicker:not([hidden])) #movil { background: #2a0e5c var(--clicker
 #clickMandoLucha .tenue { margin: 0; font-size: 13px; text-align: center; }
 #clickMandoLucha.conTienda #clickMaster { width: min(34vw, 17vh); }
 #clickMandoLucha.conTienda #clickLucha .tenue { display: none; }
-/* El anillo de recarga: una sombra que se va recogiendo hasta que se puede volver a golpear. */
-#clickMaster::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(from 0deg, rgba(0,0,0,.55) var(--recarga, 0deg), transparent 0); }
+/* Recargando: el botón se queda hundido y más oscuro hasta que vuelve a poder golpear. */
+#clickMaster.recargando > img { transform: scale(.9) translateY(4px); filter: brightness(.5) saturate(.7) drop-shadow(0 3px 0 rgba(0,0,0,.4)); }
 #clickAbrirTienda { padding: 12px; font-size: 18px; color: #2a0e5c; background: #ffe66d; border-radius: 14px; box-shadow: 0 5px 0 rgba(0,0,0,.35); position: relative; overflow: hidden; }
 #clickAbrirTienda .carrito { display: inline-block; vertical-align: middle; }
 #clickAbrirTienda .carrito img { width: 44px; height: 44px; display: block; margin: -10px 0; }
@@ -525,6 +531,8 @@ body:has(#mandoClicker:not([hidden])) #movil { background: #2a0e5c var(--clicker
 #clickTienda button { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; padding: 8px 10px; text-align: left;
   border-radius: 14px; background: #fff; color: #2a0e5c; font-size: 13px; line-height: 1.2; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
 #clickTienda button:disabled { opacity: .45; box-shadow: none; }
+#clickTienda button.maxima { opacity: .6; background: #d9d4e8; }
+#clickTienda button[data-nueva]:not(:disabled) { animation: tienda-brilla 1.4s ease-in-out infinite; }
 #clickTienda b { grid-row: span 2; }
 #clickTienda b img { width: 40px; height: 40px; display: block; }
 #clickTienda em .ico { height: 1.3em; }

@@ -9,6 +9,7 @@ import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { montarMandoJuntos } from '../juntos/movil.ts';
 import type { MensajeTele as MsgJuntos } from '../juntos/tipos.ts';
 import { montarMandoClicker } from '../clicker/movil.ts';
+import { efectos, ponerSonidoMovil, sonidoMovilActivo } from '../clicker/efectos.ts';
 import type { MensajeTele as MsgClicker } from '../clicker/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
 import { iconoRol } from './iconos.ts';
@@ -41,7 +42,9 @@ export function iniciarMovil(quiere?: Escena) {
   const panelAjustes = montarPanelAjustes($('ajustesMovil'), {
     sonido: false,
     vibracion: { activa: vibracionActiva(), cambiar: (v) => { ponerVibracion(v); vibrar(40); } },
+    sonidosMovil: { activa: sonidoMovilActivo(), cambiar: (v) => { ponerSonidoMovil(v); if (v) efectos.compra(); } },
     cambiar: (a) => enviar({ t: 'sonido', a }),
+    siguiente: () => enviar({ t: 'siguiente' }),
     salirAlMenu: () => enviar({ t: 'ir', b: 0 }),
   });
   /** «Salir al menú principal»: solo quien lleva la tele (protagonista y máster) y fuera del menú. */
@@ -214,7 +217,7 @@ export function iniciarMovil(quiere?: Escena) {
     $('esperaTexto').innerHTML = html;
     $('elegirBatalla').hidden = true;
     $('accionesProta').hidden = true;
-    $('misReglas').hidden = $('btnJugar').hidden = $('btnJugarYa').hidden = true;
+    $('misReglas').hidden = $('btnJugar').hidden = $('btnJugarYa').hidden = $('btnContinuar').hidden = true;
   }
 
   function mostrar(b: Escena, f: Fase) {
@@ -243,6 +246,7 @@ export function iniciarMovil(quiere?: Escena) {
       lectura: (pagina ? `📖 Seguid leyendo en la página ${pagina}.` : '📖 ¡Abrid el cómic y empezad a leer!') +
         (soyProta ? '<br>Cuando lleguéis a un QR, escanéalo con el botón.' : `<br>Cuando lleguéis a un QR, ${quien} lo escanea.`),
       reglas: '📺 Mirad las reglas en la tele. Esto es lo que te toca:',
+      victoria: soyProta ? '🎉 ¡Batalla superada! Cuando estéis listos, pulsa «Continuar».' : '🎉 ¡Batalla superada! Esperad a que la protagonista continúe.',
       juego: master ? `Batalla ${b} en marcha.` : `La batalla ${b} llega pronto.`,
     };
     $('esperaTexto').innerHTML = textos[f];
@@ -255,6 +259,7 @@ export function iniciarMovil(quiere?: Escena) {
     }
     $('btnJugar').hidden = f !== 'reglas';
     $('btnJugarYa').hidden = !(f === 'reglas' && master);
+    $('btnContinuar').hidden = !(f === 'victoria' && soyProta);
     pintarJugar();
     const animacion = f === 'inicio' || f === 'presentacion' || f === 'final';
     $('accionesProta').hidden = !soyProta || f === 'reglas';
@@ -275,6 +280,7 @@ export function iniciarMovil(quiere?: Escena) {
   }
   $('btnJugar').onclick = () => { enviar({ t: 'listo' }); vibrar(40); };
   $('btnJugarYa').onclick = () => enviar({ t: 'jugarYa' });
+  $('btnContinuar').onclick = () => { enviar({ t: 'continuar' }); vibrar(40); };
 
   $('btnEmpezarComic').onclick = () => enviar({ t: 'empezar' });
   $('btnSaltar').onclick = () => enviar({ t: 'saltar' });

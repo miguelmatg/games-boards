@@ -41,10 +41,11 @@ export type Escena = 0 | 1 | 2 | 3 | 4;
 /**
  * En qué punto está la tele dentro de la escena:
  * menu → inicio (animación del cómic) → lectura → presentacion (animación de la batalla)
- * → reglas (solo si la batalla tiene juego) → juego → final (animación de fin) → lectura
+ * → reglas (solo si la batalla tiene juego) → juego → victoria (pantalla de «superada», hasta que
+ * la protagonista pulsa «Continuar») → final (animación de fin) → lectura
  * → presentacion de la siguiente…
  */
-export type Fase = 'menu' | 'inicio' | 'lectura' | 'presentacion' | 'reglas' | 'juego' | 'final';
+export type Fase = 'menu' | 'inicio' | 'lectura' | 'presentacion' | 'reglas' | 'juego' | 'victoria' | 'final';
 
 export type MsgMovil =
   /** Al entrar. `id` es fijo por móvil (localStorage) para reconocerlo si vuelve a entrar. */
@@ -61,10 +62,14 @@ export type MsgMovil =
   | { t: 'terminar' }
   /** En la pantalla de reglas: este jugador pulsa «Jugar». */
   | { t: 'listo' }
+  /** En la pantalla de «batalla superada»: la protagonista (o el máster) pulsa «Continuar». */
+  | { t: 'continuar' }
   /** El máster empieza el juego sin esperar a que todos pulsen «Jugar». */
   | { t: 'jugarYa' }
   /** Mensaje para el juego de la escena actual. */
   | { t: 'juego'; m: unknown }
+  /** La protagonista o el máster pasan a la siguiente canción de la tele. */
+  | { t: 'siguiente' }
   /** La protagonista o el máster cambian el sonido de la tele. */
   | { t: 'sonido'; a: Partial<AjustesSonido> }
   /** «Sigo aquí»: cada pocos segundos. Si un móvil deja de mandarlo, la tele lo da por ido. */
