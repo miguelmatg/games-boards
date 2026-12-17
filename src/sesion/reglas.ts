@@ -63,14 +63,14 @@ export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
   4: {
     titulo: 'Contra el Máster',
     protagonista: [
-      'Toca el sombrero 🎩 en tu móvil para golpear al Máster. Es un solo Máster para todos: el daño de cada uno se suma.',
-      'Hay 10 fases y el Máster aguanta más en cada una. Si nadie lo golpea, se cura.',
-      'Entre fases eliges 1 de 3 cartas solo tuyas: más daño, críticos, sangrado, velocidad… y se acumulan.',
-      'Con la carta del auto-ataque, golpeas solo; las cartas de velocidad y de daño lo hacen más fuerte.',
+      'Toca el sombrero 🎩 en tu móvil para golpear al Máster. Es un solo Máster para todos: el daño de cada uno se suma en su barra de vida.',
+      'Cada golpe te da dinero 💰. Gástalo cuando quieras en tu tienda: más fuerza, auto-ataque 🤖, velocidad y crítico.',
+      'Al derrotarlo pasáis de fase (hay 10) y cada uno elige 1 de 3 cartas: multiplican el daño, la velocidad o el dinero, a mano y automático.',
+      'Al salir las cartas, espera un momento y confirma la que quieras.',
     ],
     ayudantes: [
-      'Jugáis igual que la protagonista: cada uno con sus cartas, todos contra el mismo Máster.',
-      'En la tele veis la vida del Máster, cuánto daño mete cada uno y sus cartas.',
+      'Jugáis igual que la protagonista: cada uno con su dinero, sus mejoras y sus cartas, todos contra el mismo Máster.',
+      'En la tele veis la barra del Máster, cuánto daño mete cada uno y sus cartas.',
       'Cuando el Máster caiga en la fase 10, se acaba la batalla. Cuantos más seáis, más aguanta.',
     ],
     sola: 'Si la protagonista juega sola, el Máster aguanta menos: es todo para ella.',
