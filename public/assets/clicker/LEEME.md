@@ -20,6 +20,7 @@ proporción**: no hay que tocar código. El repositorio es público: solo imáge
 | `carta.webp`, `carta-rara.webp`, `carta-reverso.webp` | Cartas entre fases: normal, rara y del revés (mientras no se pueden tocar) | Móvil | 2:3 |
 | `carta-dano-icono.webp`, `carta-vel-icono.webp`, `carta-dinero-icono.webp` | Iconos de las cartas | Tele y móvil | 1:1 |
 | `mejora-auto.webp`, `mejora-fuerza.webp`, `mejora-vel.webp`, `mejora-crit.webp` | Iconos de la tienda | Móvil | 1:1 |
+| `tienda.webp` | Botón de la tienda (brilla y se agita cuando hay mejoras) | Móvil | 1:1 |
 | `moneda.webp`, `monedas.webp` | Moneda (precios) y montón (dinero del jugador) | Móvil | 1:1 |
 | `boton.webp` | Botón de golpear | Móvil | 1:1 |
 | `fondo-movil.webp` | Fondo vertical del móvil | Móvil | 2:3 |

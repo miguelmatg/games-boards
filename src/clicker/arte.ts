@@ -8,7 +8,7 @@ export const ARTE = {
   master: 'master', masterRoto: 'master-roto', masterGolpe: 'master-golpe', masterCura: 'master-cura', masterDerrotado: 'master-derrotado',
   golpe: 'golpe', critico: 'critico', cura: 'cura',
   carta: 'carta', cartaRara: 'carta-rara', reverso: 'carta-reverso',
-  moneda: 'moneda', monedas: 'monedas', boton: 'boton',
+  moneda: 'moneda', monedas: 'monedas', boton: 'boton', tienda: 'tienda',
 } as const;
 
 /** Dirección de una imagen por su nombre de archivo (sin extensión). */
