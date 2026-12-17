@@ -1,11 +1,20 @@
-import { AUTO_BASE, carta, CRIT_MAX, CRIT_NIVEL, CRIT_X, mejora, MEJORAS, multiplicadoresVacios, TOQUES_BASE, TOQUES_TOPE, VEL_NIVEL, CARTAS, type Multiplicadores } from './reglas.ts';
+import {
+  CARTAS, carta, CRIT_MAX, CRIT_NIVEL, CRIT_X, FUERZA_X, GANANCIA_NIVEL, mejora, MEJORAS, multiplicadoresVacios, RECARGA_AUTO,
+  RECARGA_AUTO_MIN, RECARGA_MANO, RECARGA_MANO_MIN, VEL_NIVEL, type Multiplicadores,
+} from './reglas.ts';
 
 // El incremental personal de un jugador: dinero, mejoras y cartas. Es lógica pura (sin pantalla ni
 // red). El Máster y su vida son de todos y los lleva la tele; aquí solo se calcula cuánto daño
 // hace este jugador, cuánto dinero gana y en qué lo gasta.
+//
+// El golpe a mano y el automático son iguales: el mismo daño, crítico y dinero por golpe, y la misma
+// velocidad. La ventaja del auto-ataque es que golpea sin tocar, mucho más rápido (hasta su tope) y
+// con varias manos a la vez.
 
 /** Lo que se guarda en la tele por si el móvil se recarga. */
 export interface Guardado { cartas: string[]; niveles: Record<string, number>; dinero: number }
+
+export interface Golpes { dano: number; golpes: number; criticos: number }
 
 export class Partida {
   /** Cartas elegidas, en orden. */
@@ -17,63 +26,77 @@ export class Partida {
   oferta: string[] = [];
   golpes = 0;
   dano = 0;
+  /** Cuándo (ms) se puede volver a golpear a mano. */
+  private listoMano = 0;
   private autoT = 0;
-  private toques: number[] = [];
   private azar: () => number;
 
   constructor(azar: () => number = Math.random) { this.azar = azar; }
 
   nivel(id: string) { return this.niveles[id] ?? 0; }
   /** Daño de un golpe normal, a mano o automático. */
-  get golpe() { return (1 + this.nivel('fuerza')) * this.mult.dano; }
+  get golpe() { return FUERZA_X ** this.nivel('fuerza') * this.mult.dano; }
   get critico() { return Math.min(CRIT_MAX, this.nivel('crit') * CRIT_NIVEL); }
-  /** Velocidad de golpeo: mejora y cartas. */
+  /** Velocidad de golpeo (mejora y cartas), igual para la mano y el auto-ataque. */
   get velocidad() { return (1 + this.nivel('vel') * VEL_NIVEL) * this.mult.vel; }
+  /** Dinero que da cada punto de daño. */
+  get ganancia() { return (1 + this.nivel('ganancia') * GANANCIA_NIVEL) * this.mult.dinero; }
   get auto() { return this.nivel('auto') > 0; }
-  /** Golpes por segundo del auto-ataque (0 si aún no lo hay). */
-  get autoPorSeg() { return this.auto ? AUTO_BASE * this.velocidad : 0; }
-  /** Toques por segundo que cuentan a mano. */
-  get toquesMax() { return Math.min(TOQUES_TOPE, TOQUES_BASE * this.velocidad); }
+  /** Segundos entre golpes a mano y entre tandas del auto-ataque, con sus topes. */
+  get recargaMano() { return Math.max(RECARGA_MANO_MIN, RECARGA_MANO / this.velocidad); }
+  get recargaAuto() { return Math.max(RECARGA_AUTO_MIN, RECARGA_AUTO / this.velocidad); }
+  /** Golpes automáticos por tanda. */
+  get manos() { return 1 + this.nivel('manos'); }
+  /** Golpes automáticos por segundo (0 si aún no hay auto-ataque). */
+  get autoPorSeg() { return this.auto ? this.manos / this.recargaAuto : 0; }
 
-  private golpear() {
-    const critico = this.azar() < this.critico;
-    const dano = this.golpe * (critico ? CRIT_X : 1);
-    this.golpes++; this.dano += dano;
-    // El dinero es el daño hecho, multiplicado por la carta de dinero.
-    this.dinero += dano * this.mult.dinero;
-    return { dano, critico };
+  /** Hace `n` golpes: suma daño y dinero. Con muchos a la vez, el crítico se calcula por término medio. */
+  private golpear(n: number): Golpes {
+    let criticos = 0;
+    if (n <= 40) { for (let i = 0; i < n; i++) if (this.azar() < this.critico) criticos++; }
+    else criticos = Math.round(n * this.critico);
+    const dano = this.golpe * (n + criticos * (CRIT_X - 1));
+    this.golpes += n; this.dano += dano;
+    // El dinero es el daño hecho, multiplicado por la ganancia.
+    this.dinero += dano * this.ganancia;
+    return { dano, golpes: n, criticos };
   }
 
-  /** Un toque del jugador. Devuelve el daño hecho (0 si no cuenta) y si fue crítico. */
-  tocar(ahora: number): { dano: number; critico: boolean } {
-    this.toques = this.toques.filter((t) => ahora - t < 1000);
-    if (this.toques.length >= this.toquesMax) return { dano: 0, critico: false };
-    this.toques.push(ahora);
-    return this.golpear();
+  /** Cuánto falta para poder golpear a mano otra vez, de 0 (listo) a 1 (acaba de golpear). */
+  espera(ahora: number) { return Math.min(1, Math.max(0, (this.listoMano - ahora) / (this.recargaMano * 1000))); }
+
+  /** Un toque del jugador: golpea solo si ya se ha recargado. */
+  tocar(ahora: number): Golpes | null {
+    if (ahora < this.listoMano) return null;
+    this.listoMano = ahora + this.recargaMano * 1000;
+    return this.golpear(1);
   }
 
-  /** Avanza el tiempo mientras se lucha: auto-ataque. Devuelve los golpes automáticos y el daño total. */
-  tick(dt: number): { golpes: { dano: number; critico: boolean }[]; dano: number } {
-    const golpes: { dano: number; critico: boolean }[] = [];
-    let dano = 0;
-    if (this.autoPorSeg) {
-      this.autoT += dt * this.autoPorSeg;
-      while (this.autoT >= 1) { this.autoT -= 1; const g = this.golpear(); golpes.push(g); dano += g.dano; }
-    }
-    return { golpes, dano };
+  /** Avanza el tiempo mientras se lucha: auto-ataque. Devuelve lo que ha golpeado (null si nada). */
+  tick(dt: number): Golpes | null {
+    if (!this.auto) return null;
+    this.autoT += dt / this.recargaAuto;
+    const tandas = Math.floor(this.autoT);
+    if (!tandas) return null;
+    this.autoT -= tandas;
+    return this.golpear(tandas * this.manos);
   }
 
   // ---- Mejoras ----
   precio(id: string) { const m = mejora(id); return m ? m.coste(this.nivel(id)) : Infinity; }
-  /** Si se puede comprar ahora: hay dinero, no está al máximo y se tiene lo que requiere. */
-  puede(id: string) {
+  /** Si ya sale en la tienda: desde la fase en que se abre y con lo que requiere. */
+  visible(id: string, fase: number) {
     const m = mejora(id);
-    if (!m || (m.max !== undefined && this.nivel(id) >= m.max)) return false;
-    if (m.requiere && !this.nivel(m.requiere)) return false;
+    return !!m && fase >= m.desde && (!m.requiere || this.nivel(m.requiere) > 0);
+  }
+  /** Si se puede comprar ahora: hay dinero y no está al máximo. */
+  puede(id: string, fase: number) {
+    const m = mejora(id);
+    if (!m || !this.visible(id, fase) || (m.max !== undefined && this.nivel(id) >= m.max)) return false;
     return this.dinero >= this.precio(id);
   }
-  comprar(id: string) {
-    if (!this.puede(id)) return false;
+  comprar(id: string, fase: number) {
+    if (!this.puede(id, fase)) return false;
     this.dinero -= this.precio(id);
     this.niveles[id] = this.nivel(id) + 1;
     return true;
