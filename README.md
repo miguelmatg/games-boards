@@ -174,9 +174,11 @@ probar sin móviles.
 Plataformas cooperativo en tres niveles: el tablero del Parchís, la Isla de las Ovejas y la torre
 del Máster. Cada jugador mueve su muñeco, todos en 2D de perfil y de la misma altura: la
 protagonista a María, el primer ayudante a Lucas y los demás uno propio (rojo con gorra, verde con
-gafas, morado con lazo y naranja con gorro). Como mucho 6 muñecos. En el móvil hay un joystick a la
-izquierda (aparece donde se pone el dedo y se arrastra a un lado para andar) y un botón de saltar a
-la derecha: con un pulgar en cada uno se salta en diagonal y se mueve en el aire.
+gafas, morado con lazo y naranja con gorro). Como mucho 6 muñecos. En el móvil hay dos botones ◀ ▶ abajo
+a la izquierda (se anda mientras se mantienen, y se puede deslizar el pulgar de uno a otro) y un
+botón de saltar abajo a la derecha: con un pulgar en cada lado se salta en diagonal y se mueve en
+el aire. El botón para cambiar entre María y Lucas va debajo. Abajo a la derecha del móvil se ve el
+retraso de ida y vuelta con la tele (verde: bien; amarillo: regular; rojo: mal).
 
 **Los niveles se hacen para los que sois (de 2 a 6)**, de modo que sin todos no se pasan:
 

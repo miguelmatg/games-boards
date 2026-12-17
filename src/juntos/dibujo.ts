@@ -257,19 +257,25 @@ function aspectoDe(p: Muneco): Aspecto {
 }
 
 /**
- * Un muñeco en 2D de perfil, mirando hacia donde anda: cabeza grande, cuerpo del color de su
- * ropa y piernas que se mueven al andar. Todos del mismo tamaño; los distingue el color y el detalle.
+ * Cada postura de cada muñeco se pinta una sola vez en un lienzo pequeño y luego solo se copia:
+ * pintar las formas en cada fotograma es lo que más cuesta en una tele lenta.
  */
-function muneco(ctx: CanvasRenderingContext2D, p: Muneco, t: number) {
-  if (p.dentro) return;
-  const a = aspectoDe(p);
-  if (p.inv > 0 && p.mareo <= 0 && Math.floor(t * 10) % 2) ctx.globalAlpha = 0.45;
-  const cx = p.x + p.w / 2, pie = p.y + p.h, andar = p.anda && p.aire === 0 ? Math.sin(t * 16) : 0;
-  ctx.save(); ctx.translate(cx, pie); if (p.mira < 0) ctx.scale(-1, 1);
+const posturas = new Map<string, HTMLCanvasElement>();
+const FASES = 8, CAJA = { w: 44, h: 60, pie: 54 };
+
+function postura(a: Aspecto, mira: 1 | -1, fase: number, aire: boolean) {
+  const clave = `${a.nombre}|${mira}|${fase}|${aire}`;
+  let c = posturas.get(clave);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = Math.ceil(CAJA.w * K); c.height = Math.ceil(CAJA.h * K);
+  const ctx = c.getContext('2d')!;
+  ctx.scale(K, K); ctx.translate(CAJA.w / 2, CAJA.pie); if (mira < 0) ctx.scale(-1, 1);
+  const andar = fase < 0 ? 0 : Math.sin((fase / FASES) * Math.PI * 2);
   ctx.lineWidth = 2; ctx.strokeStyle = TINTA; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // Piernas y zapatos.
   for (const [k, dx] of [[-1, -4], [1, 4]] as const) {
-    const sw = andar * 4 * k, enAire = p.aire > 0 ? (k > 0 ? -3 : 2) : 0;
+    const sw = andar * 4 * k, enAire = aire ? (k > 0 ? -3 : 2) : 0;
     ctx.strokeStyle = TINTA; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(dx * 0.5, -12); ctx.lineTo(dx * 0.5 + sw + enAire, -3); ctx.stroke();
     ctx.fillStyle = TINTA; ctx.beginPath(); ctx.ellipse(dx * 0.5 + sw + enAire + 2, -2, 4, 2.5, 0, 0, 7); ctx.fill();
   }
@@ -302,7 +308,20 @@ function muneco(ctx: CanvasRenderingContext2D, p: Muneco, t: number) {
     ctx.fillStyle = a.ropa; ctx.beginPath(); ctx.moveTo(-9, -35); ctx.quadraticCurveTo(-2, -50, 9, -35); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-1, -46, 3, 0, 7); ctx.fill(); ctx.stroke();
   }
-  ctx.restore();
+  posturas.set(clave, c);
+  return c;
+}
+
+/**
+ * Un muñeco en 2D de perfil, mirando hacia donde anda: cabeza grande, cuerpo del color de su
+ * ropa y piernas que se mueven al andar. Todos del mismo tamaño; los distingue el color y el detalle.
+ */
+function muneco(ctx: CanvasRenderingContext2D, p: Muneco, t: number) {
+  if (p.dentro) return;
+  if (p.inv > 0 && p.mareo <= 0 && Math.floor(t * 10) % 2) ctx.globalAlpha = 0.45;
+  const cx = p.x + p.w / 2, pie = p.y + p.h, aire = p.aire > 0;
+  const fase = p.anda && !aire ? Math.floor((t * 16) / (Math.PI * 2) * FASES) % FASES : -1;
+  ctx.drawImage(postura(aspectoDe(p), p.mira, fase, aire), cx - CAJA.w / 2, pie - CAJA.pie, CAJA.w, CAJA.h);
   ctx.globalAlpha = 1;
   if (p.mareo > 0) {
     ctx.fillStyle = '#ffcf1f'; ctx.strokeStyle = TINTA; ctx.lineWidth = 1.5;

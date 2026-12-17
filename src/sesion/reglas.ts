@@ -48,12 +48,12 @@ export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
   3: {
     titulo: 'Juntos hasta la puerta',
     protagonista: [
-      'Arrastra el joystick de la izquierda a un lado para andar y pulsa el botón de la derecha para saltar.',
+      'Mantén ◀ o ▶ (abajo a la izquierda) para andar y pulsa Saltar (abajo a la derecha). Con un pulgar en cada lado, saltos en diagonal.',
       'La llave está alta: súbete encima de los demás para cogerla (en el nivel 1, por una escalera de todos). Solo María puede llevarla a la puerta.',
       'Hay 3 niveles y cada uno se hace para los que sois: sin todos, no se pasa.',
     ],
     ayudantes: [
-      'Cada uno mueve su muñeco (el primero, a Lucas) con el mismo joystick y botón de saltar que María.',
+      'Cada uno mueve su muñeco (el primero, a Lucas) con los mismos botones que María.',
       'Todos hacéis falta: la escalera de personas, la báscula, el fardo, los botones y el ascensor piden a todos.',
       'El nivel se acaba cuando habéis entrado todos por la puerta.',
     ],
