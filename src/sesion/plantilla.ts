@@ -146,7 +146,10 @@ export const plantilla = /* html */ `
   <div id="mandoLluvia" hidden>
     <header><div id="lluviaRotulo">…</div><div id="lluviaPuntos"></div></header>
     <div id="lluviaMaria" hidden>
-      <div id="trackpad"><span>👈 Arrastra el dedo a los lados para mover el carro 👉</span></div>
+      <div id="mandoCarro">
+        <div data-d="-1"><b>◀</b><span>Mantén para ir a la izquierda</span></div>
+        <div data-d="1"><b>▶</b><span>Mantén para ir a la derecha</span></div>
+      </div>
     </div>
     <div id="lluviaAyuda" hidden>
       <button id="btnAyuda" disabled><span id="ayudaEmoji">✨</span><b id="ayudaNombre">Ayuda</b><small id="ayudaEspera"></small></button>

@@ -9,6 +9,8 @@ export interface OpcionesPanel {
   /** Enseña el ajuste de vibración (solo en el móvil). */
   vibracion?: { activa: boolean; cambiar: (v: boolean) => void };
   cambiar: (c: Partial<AjustesSonido>) => void;
+  /** Lleva la tele al menú principal (deja la batalla a medias; al volver, sigue donde estaba). */
+  salirAlMenu?: () => void;
 }
 
 const pct = (v: number) => `${Math.round(v * 100)} %`;
@@ -26,6 +28,7 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
       <label class="aj-si"><input type="checkbox" data-k="leyendo"> 📖 Música mientras leéis el cómic</label>
     </div>
     <label class="aj-si aj-vibracion"><input type="checkbox" data-k="vibracion"> 📳 Vibración en este móvil</label>
+    <button class="aj-menu" hidden>🏠 Salir al menú principal</button>
     <button class="aj-cerrar">Cerrar</button>`;
   (caja.querySelector('.aj-sonido') as HTMLElement).hidden = !op.sonido;
   (caja.querySelector('.aj-vibracion') as HTMLElement).hidden = !op.vibracion;
@@ -43,6 +46,8 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
     campo('vibracion').addEventListener('change', () => v.cambiar(campo('vibracion').checked));
   }
   caja.querySelector('.aj-cerrar')!.addEventListener('click', () => { caja.hidden = true; });
+  const menu = caja.querySelector('.aj-menu') as HTMLElement;
+  menu.addEventListener('click', () => { caja.hidden = true; op.salirAlMenu?.(); });
 
   return {
     pintar(a: AjustesSonido) {
@@ -55,5 +60,7 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
       campo('leyendo').checked = a.leyendo;
     },
     sonido(ver: boolean) { (caja.querySelector('.aj-sonido') as HTMLElement).hidden = !ver; },
+    /** Enseña «Salir al menú principal» (si se pasó `salirAlMenu`). */
+    menu(ver: boolean) { menu.hidden = !ver || !op.salirAlMenu; },
   };
 }

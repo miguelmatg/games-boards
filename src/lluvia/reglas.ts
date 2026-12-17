@@ -31,8 +31,6 @@ export const reglas = {
   caida: [260, 450] as [number, number],
   /** Velocidad máxima del carro (px/s). */
   velCarro: 1700,
-  /** Cuánto mueve el carro arrastrar el dedo de un lado a otro del móvil, en anchos de tele. */
-  sensibilidad: 1.4,
 };
 
 export type Ayuda = 'perro' | 'grande' | 'iman';

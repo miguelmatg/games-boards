@@ -33,7 +33,10 @@ export function iniciarMovil(quiere?: Escena) {
     sonido: false,
     vibracion: { activa: vibracionActiva(), cambiar: (v) => { ponerVibracion(v); vibrar(40); } },
     cambiar: (a) => enviar({ t: 'sonido', a }),
+    salirAlMenu: () => enviar({ t: 'ir', b: 0 }),
   });
+  /** «Salir al menú principal»: solo quien lleva la tele (protagonista y máster) y fuera del menú. */
+  const pintarMenuAjustes = () => panelAjustes.menu((rol === 'protagonista' || rol === 'master') && fase !== 'menu');
   $('btnAjustesMovil').addEventListener('click', () => { $('ajustesMovil').hidden = !$('ajustesMovil').hidden; });
 
   // Un id fijo por móvil, para que la tele lo reconozca si vuelve a entrar.
@@ -148,6 +151,7 @@ export function iniciarMovil(quiere?: Escena) {
     if (m.t === 'sonido') { panelAjustes.pintar(m.a); return; }
     if (m.t === 'protagonista') { protagonista = m.n; master = m.master ?? null; }
     if (m.t === 'escena') { if (escena !== m.b || fase !== m.f) vibrar(60); escena = m.b; fase = m.f; }
+    if (m.t === 'rol' || m.t === 'escena') pintarMenuAjustes();
     if (m.t !== 'juego') pintarVista();
     if (m.t === 'juego' && escena === 1 && fase === 'juego') escape.recibir(m.m as MsgEscape);
     if (m.t === 'juego' && escena === 2 && fase === 'juego') lluvia.recibir(m.m as MsgLluvia);

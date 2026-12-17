@@ -240,6 +240,7 @@ export function iniciarTele(inicial: Escena) {
     $('cartel').hidden = !(f === 'juego' && !juego);
     $('lectura').hidden = f !== 'lectura';
     $('esquina').hidden = f === 'menu';
+    panelAjustes.menu(f !== 'menu');
     if (f === 'juego' && !juego)
       $('cartel').innerHTML = `<div class="dado">${b}</div><h1>Batalla ${b}</h1><p>Llega pronto.</p>` +
         '<p class="tenue">La protagonista puede darla por terminada desde su móvil.</p>';
@@ -357,7 +358,8 @@ export function iniciarTele(inicial: Escena) {
   addEventListener('keydown', (e) => { if (cine.activa && (e.key === ' ' || e.key === 'Enter')) cine.saltar(); });
 
   // ---- Ajustes de sonido (⚙️ en la tele, o desde el móvil de la protagonista o del máster) ----
-  const panelAjustes = montarPanelAjustes($('ajustesTele'), { sonido: true, cambiar: cambiarAjustes });
+  // «Salir al menú principal» deja la batalla a medias para poder ir a otra sin terminarla.
+  const panelAjustes = montarPanelAjustes($('ajustesTele'), { sonido: true, cambiar: cambiarAjustes, salirAlMenu: () => irA(0) });
   $('btnAjustesTele').addEventListener('click', () => { $('ajustesTele').hidden = !$('ajustesTele').hidden; });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') $('ajustesTele').hidden = true;
