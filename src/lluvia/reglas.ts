@@ -30,6 +30,11 @@ export const reglas = {
   margen: 30,
   margenLadron: -40,
   /**
+   * Si María juega sola, los ladrones no caen a menos de esta distancia (px) de los bordes, para
+   * que pegada a un borde esté a salvo.
+   */
+  bordeSinLadron: 330,
+  /**
    * Probabilidad de que una carta caiga con el color de un ayudante, al principio y al final.
    * Solo si hay ayudantes: cada uno destruye las de su color desde el móvil.
    */

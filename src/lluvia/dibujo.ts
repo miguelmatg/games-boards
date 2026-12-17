@@ -142,8 +142,12 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, ayudantes: Ayudante
   const sx = m.x + (m.sacudida > 0 ? Math.sin(m.reloj * 60) * 10 : 0), ancho = m.anchoCarro;
   const anda = Math.abs(m.destino - m.x) > 4;
   const fotograma = anda ? Math.floor(m.reloj * (SPRITES.maria.fps ?? 8)) : 0;
-  const lado = m.mira >= 0 ? -1 : 1;
-  sprite(ctx, SPRITES.maria, sx + lado * (ancho / 2 + SPRITES.maria.ancho * 0.35), SUELO_Y, { fotograma, espejo: m.mira < 0 });
+  // María empuja desde detrás; pegada a un borde, si no cabe detrás, tira del carro desde delante.
+  const separa = ancho / 2 + SPRITES.maria.ancho * 0.35;
+  let lado = m.mira >= 0 ? -1 : 1;
+  const mx = sx + lado * separa;
+  if (mx - SPRITES.maria.ancho / 2 < 0 || mx + SPRITES.maria.ancho / 2 > 1920) lado = -lado;
+  sprite(ctx, SPRITES.maria, sx + lado * separa, SUELO_Y, { fotograma, espejo: m.mira < 0 });
   sprite(ctx, SPRITES.lucas, sx, BOCA_Y + SPRITES.lucas.alto * 0.17);
   // El ladrón que ha caído en el carro se levanta desde dentro.
   for (const a of m.asaltos) if (a.estado === 'levanta') ladron(ctx, a, m.reloj, sx);
