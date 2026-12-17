@@ -169,6 +169,37 @@ probar sin móviles.
 - **Arte:** basta con sustituir las imágenes de `public/assets/lluvia/` por otras con el mismo
   nombre. Tamaños y proporciones en `public/assets/lluvia/LEEME.md`.
 
+## Batalla 3 · Juntos hasta la puerta
+
+Plataformas cooperativo en tres niveles: el tablero del Parchís, la Isla de las Ovejas y la torre
+del Máster. Cada jugador mueve su muñeco, todos en 2D de perfil y de la misma altura: la
+protagonista a María, el primer ayudante a Lucas y los demás uno propio (rojo con gorra, verde con
+gafas, morado con lazo y naranja con gorro). Como mucho 6 muñecos. En el móvil se mantiene pulsada
+la mitad izquierda o derecha para andar y un toque corto salta. Con un dedo andando, un toque con
+otro dedo salta en el acto (salto en diagonal), y se puede saltar y luego mantener para moverse en
+el aire.
+
+**Los niveles se hacen para los que sois (de 2 a 6)**, de modo que sin todos no se pasan:
+
+- Nivel 1: la llave está tan alta que hace falta una **escalera de personas** con todos: cada uno
+  se sube encima del anterior medio cuerpo más a la derecha y María sube de escalón en escalón.
+  Luego, una báscula que abre la reja solo con todos encima (vale subirse unos en otros).
+- Nivel 2: un fardo de lana que solo se mueve si empujan todos, y un botón por muñeco que hay que
+  pisar a la vez.
+- Nivel 3: un ascensor que solo sube con todos encima, mientras el Máster tira dados que marean (y
+  hacen soltar la llave).
+- En los niveles 2 y 3, la llave está a la altura de dos: María tiene que subirse encima de alguien. **Solo
+  María coge la llave** y el nivel se acaba cuando han entrado todos por la puerta.
+- Si entra o se va alguien a media partida, el nivel empieza otra vez hecho para los nuevos.
+- **Sin ayudantes** juegan María y Lucas: la protagonista pasa de uno a otro con un botón del móvil.
+  Desde su móvil también puede empezar el nivel otra vez si se quedan atascados.
+
+En la tele, para probar sin móviles: flechas y ↑ o espacio, María; A, D y W, Lucas; C cambia a
+quién mueven las flechas cuando no hay ayudantes; R empieza el nivel otra vez.
+
+- Los niveles y la física están en `src/juntos/niveles.ts`; el aspecto de los muñecos, también.
+  Abajo a la derecha de la tele va el QR para unirse: ahí no se pone nada importante.
+
 ## Desarrollo
 
 Requiere Node 26 (`.nvmrc`).
