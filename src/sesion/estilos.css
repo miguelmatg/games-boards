@@ -117,11 +117,15 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #lluviaRotulo small { display: block; font-weight: 400; opacity: .7; font-size: 14px; }
 #lluviaPuntos { font-weight: 800; font-size: 18px; color: #ffe66d; }
 #lluviaMaria, #lluviaAyuda { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-#trackpad { flex: 1; border-radius: 22px; background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.2);
-  touch-action: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center;
-  justify-content: center; text-align: center; padding: 20px; font-size: 18px; }
-#trackpad span { opacity: .5; pointer-events: none; }
-#trackpad.activo { background: rgba(255,230,109,.12); border-color: #ffe66d; }
+#mandoCarro { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#mandoCarro > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  border-radius: 22px; background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.2);
+  text-align: center; padding: 16px; pointer-events: none; transition: background .08s, border-color .08s; }
+#mandoCarro b { font-size: 72px; line-height: 1; opacity: .6; }
+#mandoCarro span { font-size: 15px; opacity: .5; }
+#mandoCarro > .activo { background: rgba(255,230,109,.18); border-color: #ffe66d; border-style: solid; }
+#mandoCarro > .activo b { opacity: 1; color: #ffe66d; }
 #btnAyuda { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   border-radius: 28px; background: #ffe66d; color: #2a0e5c; font-size: 28px; transition: transform .1s, opacity .2s; }
 #btnAyuda:active { transform: scale(.96); }
@@ -369,6 +373,8 @@ body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
 .panel-ajustes .aj-rango input { grid-column: 1 / -1; width: 100%; accent-color: var(--sala, #ffd23f); height: 28px; }
 .panel-ajustes .aj-si { display: flex; align-items: center; gap: 10px; }
 .panel-ajustes .aj-si input { width: 22px; height: 22px; accent-color: var(--sala, #ffd23f); }
+.panel-ajustes .aj-menu { padding: 12px 16px; border: 0; border-radius: 12px; background: #ffe66d; color: #2a0e5c;
+  font: 700 16px system-ui, sans-serif; }
 .panel-ajustes .aj-cerrar { align-self: flex-end; padding: 10px 18px; border: 0; border-radius: 12px; background: #fff2; color: #fff; font-size: 16px; }
 
 /* El parchís del juego en pequeño, encima de los paneles que ordenan por colores. */

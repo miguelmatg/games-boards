@@ -106,6 +106,10 @@ derecha). Volumen de la música y de las animaciones y efectos, silenciar, músi
 en cada móvil, la vibración. El sonido de la tele lo pueden tocar la protagonista y el máster desde
 su móvil; la tele lo recuerda.
 
+Fuera de la pantalla de inicio, los ajustes de la tele y los del móvil de la protagonista y del máster
+tienen **🏠 Salir al menú principal**: deja la batalla a medias y la tele vuelve al inicio, desde donde
+se puede elegir otra batalla sin terminar la anterior (al volver a una batalla, sigue donde se dejó).
+
 ## Batalla 1 · Escape room
 
 Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/personajes.ts`; cómo
@@ -140,8 +144,8 @@ dirección de la tele, la consola puede tocar el motor con `motorEscape()`.
 
 ## Batalla 2 · Lluvia de recursos
 
-Caen cartas de madera, piedra, ovejas y trigo. La protagonista arrastra el dedo por el móvil,
-como en un trackpad, para mover el carro y completar pedidos (camino 1 punto, poblado 2,
+Caen cartas de madera, piedra, ovejas y trigo. La protagonista mantiene pulsada la mitad
+izquierda o derecha del móvil para mover el carro hacia ese lado (al soltar, se para) y completar pedidos (camino 1 punto, poblado 2,
 ciudad 3). Caben 6 cartas y el ladrón roba 2. Meta: 12 puntos en 2 minutos; si se acaba el
 tiempo se vuelve a intentar con 15 segundos más. Cada ayudante recibe al entrar una ayuda con
 recarga: perro pastor, carro grande o imán. En la tele, las flechas mueven el carro y 1, 2 y 3

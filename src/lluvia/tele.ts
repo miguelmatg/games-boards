@@ -2,7 +2,7 @@ import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { dibujar, precargar } from './dibujo.ts';
 import { Motor } from './motor.ts';
 import { AYUDAS, DEF_AYUDA, PEDIDOS, reglas, type Ayuda } from './reglas.ts';
-import type { EstadoLluvia, MensajeMovil, MensajeTele } from './tipos.ts';
+import { REPITE_DIR_MS, type EstadoLluvia, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // Lluvia de recursos en la tele: la protagonista mueve el carro y cada ayudante tiene una ayuda.
 
@@ -12,6 +12,8 @@ export function crearLluviaTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
   let m = new Motor();
   let activo = false, avisado = false, pintura = 0, envio = 0;
+  /** Hacia dónde empuja la protagonista desde su móvil y hasta cuándo vale (si el móvil calla, se para). */
+  let dirMovil = 0, dirHasta = 0, dirAntes = 0;
   /** La ayuda de cada ayudante (se reparte al llegar y no cambia) y cuándo puede volver a usarla. */
   const ayudas = new Map<string, Ayuda>();
   const listo = new Map<string, number>();
@@ -69,13 +71,17 @@ export function crearLluviaTele(sesion: Sesion): JuegoTele {
     salir() {
       activo = false;
       teclas.clear();
+      dirMovil = 0;
     },
     alUnirse(j) {
       mandar(j, true);
     },
     recibir(j, dato) {
       const msg = dato as MensajeMovil;
-      if (msg.t === 'mover' && j.rol === 'protagonista') m.mover(Math.max(-1, Math.min(1, Number(msg.dx) || 0)));
+      if (msg.t === 'dir' && j.rol === 'protagonista') {
+        dirMovil = Math.sign(Number(msg.d) || 0);
+        dirHasta = performance.now() + REPITE_DIR_MS * 3;
+      }
       if (msg.t === 'ayuda') {
         const a = ayudaDe(j);
         if (!a || m.fase !== 'juego' || (listo.get(j.id) ?? 0) > m.reloj) return;
@@ -85,8 +91,11 @@ export function crearLluviaTele(sesion: Sesion): JuegoTele {
       }
     },
     frame(dt) {
-      const dir = (teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('ArrowLeft') ? 1 : 0);
+      const dir = (teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('ArrowLeft') ? 1 : 0) ||
+        (performance.now() < dirHasta ? dirMovil : 0);
       if (dir) m.empujar(dir);
+      else if (dirAntes) m.parar();
+      dirAntes = dir;
       m.actualizar(dt);
       // Se simula en cada fotograma pero se pinta como mucho a 30 por segundo.
       pintura += dt;

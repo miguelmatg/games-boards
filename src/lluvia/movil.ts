@@ -2,10 +2,10 @@ import type { Rol } from '../sesion/protocolo.ts';
 import { icono, iconoRol } from '../sesion/iconos.ts';
 import { vibrar } from '../sesion/vibrar.ts';
 import { DEF_AYUDA } from './reglas.ts';
-import type { EstadoLluvia, MensajeMovil, MensajeTele } from './tipos.ts';
+import { REPITE_DIR_MS, type EstadoLluvia, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
-// El mando de Lluvia de recursos: la protagonista arrastra el dedo como en un trackpad para
-// mover el carro; cada ayudante tiene un botón con su ayuda, que luego tarda en recargarse.
+// El mando de Lluvia de recursos: la protagonista mantiene pulsada la mitad izquierda o derecha
+// del móvil para mover el carro; cada ayudante tiene un botón con su ayuda, que luego tarda en recargarse.
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -43,7 +43,7 @@ export function montarMandoLluvia(enviar: (m: MensajeMovil) => void) {
     vibrar(60);
     boton.disabled = true;
   };
-  montarTrackpad((dx) => enviar({ t: 'mover', dx }));
+  montarMandoCarro((d) => enviar({ t: 'dir', d }));
 
   return {
     rol(r: Rol | null) {
@@ -56,29 +56,49 @@ export function montarMandoLluvia(enviar: (m: MensajeMovil) => void) {
   };
 }
 
-/** Zona de arrastre: lo que se mueve el dedo a los lados se manda (sumado) cada ~40 ms. */
-function montarTrackpad(alMover: (dx: number) => void) {
-  const zona = $('trackpad');
-  let x: number | undefined, pendiente = 0, ultimo = 0, temporizador: ReturnType<typeof setTimeout> | undefined;
-  const soltar = () => {
-    if (pendiente) alMover(pendiente);
-    pendiente = 0;
-    ultimo = performance.now();
+/**
+ * Dos mitades: mientras se mantiene pulsada la izquierda el carro va a la izquierda, y la derecha,
+ * a la derecha. Manda la dirección al cambiar y la repite mientras se mantiene, para que la tele
+ * pare el carro si se pierde un mensaje o el móvil se queda sin red. Si hay dos dedos, manda el último.
+ */
+function montarMandoCarro(alCambiar: (d: -1 | 0 | 1) => void) {
+  const zona = $('mandoCarro');
+  const dedos = new Map<number, -1 | 1>();
+  let actual: -1 | 0 | 1 = 0, repetir: ReturnType<typeof setInterval> | undefined;
+  const pintar = () => {
+    const d = [...dedos.values()].at(-1) ?? 0;
+    zona.querySelector('[data-d="-1"]')!.classList.toggle('activo', d === -1);
+    zona.querySelector('[data-d="1"]')!.classList.toggle('activo', d === 1);
+    if (d === actual) return;
+    actual = d;
+    alCambiar(d);
+    if (d) vibrar(15);
+    clearInterval(repetir);
+    repetir = d ? setInterval(() => alCambiar(actual), REPITE_DIR_MS) : undefined;
+  };
+  const ladoDe = (e: PointerEvent): -1 | 1 => {
+    const r = zona.getBoundingClientRect();
+    return e.clientX < r.left + r.width / 2 ? -1 : 1;
   };
   zona.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     zona.setPointerCapture(e.pointerId);
-    x = e.clientX;
-    zona.classList.add('activo');
+    dedos.set(e.pointerId, ladoDe(e));
+    pintar();
   });
+  // Si el dedo se desliza a la otra mitad sin levantarlo, cambia de lado.
   zona.addEventListener('pointermove', (e) => {
-    if (x === undefined) return;
-    pendiente += (e.clientX - x) / zona.clientWidth;
-    x = e.clientX;
-    if (performance.now() - ultimo > 40) soltar();
-    else if (!temporizador) temporizador = setTimeout(() => { temporizador = undefined; soltar(); }, 40);
+    if (!dedos.has(e.pointerId) || dedos.get(e.pointerId) === ladoDe(e)) return;
+    dedos.delete(e.pointerId);
+    dedos.set(e.pointerId, ladoDe(e));
+    pintar();
   });
-  const fin = () => { x = undefined; zona.classList.remove('activo'); soltar(); };
-  zona.addEventListener('pointerup', fin);
-  zona.addEventListener('pointercancel', fin);
+  const soltar = (e: PointerEvent) => { dedos.delete(e.pointerId); pintar(); };
+  zona.addEventListener('pointerup', soltar);
+  zona.addEventListener('pointercancel', soltar);
+  zona.addEventListener('lostpointercapture', soltar);
+  zona.addEventListener('contextmenu', (e) => e.preventDefault());
+  const todo = () => { dedos.clear(); pintar(); };
+  addEventListener('blur', todo);
+  document.addEventListener('visibilitychange', todo);
 }

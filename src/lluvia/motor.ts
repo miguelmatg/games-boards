@@ -78,18 +78,16 @@ export class Motor {
     return faltan;
   }
 
-  /** La protagonista arrastra el dedo (dx en anchos de su pantalla, como en un trackpad). */
-  mover(dx: number) {
-    if (this.fase !== 'juego') return;
-    this.destino += dx * ANCHO * reglas.sensibilidad;
-    this.limitarDestino();
-  }
-
-  /** Teclado de la tele, para probar: -1, 0 o 1. */
+  /** Mientras la protagonista mantiene un lado del móvil (o una flecha en la tele): -1, 0 o 1. */
   empujar(dir: number) {
     if (this.fase !== 'juego' || !dir) return;
     this.destino = this.x + dir * 120;
     this.limitarDestino();
+  }
+
+  /** Al soltar, el carro se queda donde está. */
+  parar() {
+    this.destino = this.x;
   }
 
   private limitarDestino() {
