@@ -2,6 +2,7 @@ import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { ECO_MAL } from '../juntos/tipos.ts';
 import { ajusteTrasFase, carta, ESPERA_CARTAS, FASES, PAUSA_CURA, regenMaster, vidaMaster } from './reglas.ts';
 import type { Guardado } from './juego.ts';
+import { ALTO_BARRA, ALTO_CARTEL, ARTE, HUECO_BARRA, iconoCarta, rutaArte, TEXTO_CARTEL } from './arte.ts';
 import { MUNDO_S, type EstadoMaster, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // «Contra el Máster» en la tele. El Máster es de todos: aquí está su vida, que baja con el daño
@@ -13,6 +14,22 @@ const ANCHO = 1280, ALTO = 720;
 const $ = (id: string) => document.getElementById(id)!;
 const FUENTE = 'Bangers, Impact, sans-serif';
 
+/** Imágenes ya pedidas: devuelve la imagen solo cuando ha llegado (si no, se pinta sin ella). */
+const imagenes = new Map<string, HTMLImageElement>();
+function img(src: string) {
+  let i = imagenes.get(src);
+  if (!i) { i = new Image(); i.decoding = 'async'; i.src = src; imagenes.set(src, i); }
+  return i.complete && i.naturalWidth ? i : undefined;
+}
+const arte = (nombre: string) => img(rutaArte(nombre));
+/** Pinta una imagen centrada en (x, y) con ese ancho (y su alto proporcional), si ha llegado. */
+function centrada(g: CanvasRenderingContext2D, i: HTMLImageElement | undefined, x: number, y: number, w: number, h = w * (i ? i.naturalHeight / i.naturalWidth : 1)) {
+  if (i) g.drawImage(i, x - w / 2, y - h / 2, w, h);
+}
+
+/** Un estallido sobre el Máster al llegar daño: dónde, cuándo y si era crítico. */
+interface Impacto { x: number; y: number; t: number; critico: boolean }
+
 interface Datos { cartas: string[]; dano: number; elegida: boolean; guardado?: Guardado }
 
 export function crearClickerTele(sesion: Sesion): JuegoTele {
@@ -23,6 +40,7 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
   /** Corrección de la vida según lo que ha tardado cada fase, y segundos que lleva esta luchando. */
   let ajuste = 1, tiempoFase = 0;
   let activo = false, avisado = false, pintura = 0, envio = 0, victoria = 0, reloj = 0, golpe = 0;
+  const impactos: Impacto[] = [];
 
   const jugadores = () => sesion.jugadores().filter((j) => j.rol === 'protagonista' || j.rol === 'ayudante');
   const dato = (id: string) => { let d = datos.get(id); if (!d) datos.set(id, (d = { cartas: [], dano: 0, elegida: false })); return d; };
@@ -56,27 +74,46 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
   function dibujar() {
     if (lienzo.width !== ANCHO || lienzo.height !== ALTO) { lienzo.width = ANCHO; lienzo.height = ALTO; }
     const g = lienzo.getContext('2d', { alpha: false })!;
-    const fondo = g.createLinearGradient(0, 0, 0, ALTO);
-    fondo.addColorStop(0, '#2a0e5c'); fondo.addColorStop(1, '#0b0620');
-    g.fillStyle = fondo; g.fillRect(0, 0, ANCHO, ALTO);
+    const fondo = arte(ARTE.fondo);
+    if (fondo) g.drawImage(fondo, 0, 0, ANCHO, ALTO);
+    else { g.fillStyle = '#2a0e5c'; g.fillRect(0, 0, ANCHO, ALTO); }
     g.textBaseline = 'middle'; g.textAlign = 'center';
-    g.fillStyle = '#ffe66d'; g.font = `50px ${FUENTE}`;
-    g.fillText(`¡Contra el Máster! · Fase ${fase} de ${FASES}`, ANCHO / 2, 44);
-    // El Máster, a la izquierda, con su vida debajo.
+    // Arriba, el cartel con la fase.
+    const cw = 640, ch = cw * ALTO_CARTEL;
+    centrada(g, arte(ARTE.cartel), ANCHO / 2, 8 + ch / 2, cw, ch);
+    g.fillStyle = '#2a0e5c'; g.font = `44px ${FUENTE}`;
+    g.fillText(`Fase ${fase} de ${FASES}`, ANCHO / 2, 8 + ch * TEXTO_CARTEL + 2);
+    // El Máster, a la izquierda, con su vida debajo. Siempre es el mismo: solo cambia su estado.
     const cx = 330, cy = 300, f = Math.max(0, vida / vidaMax());
-    g.font = '230px system-ui, sans-serif';
+    const curando = estado === 'luchando' && quieto > PAUSA_CURA && f < 1;
+    const cara = estado === 'ganada' ? ARTE.masterDerrotado : golpe > .3 ? ARTE.masterGolpe : curando ? ARTE.masterCura : f < .3 ? ARTE.masterRoto : ARTE.master;
+    const m = arte(cara) ?? arte(ARTE.master);
     g.save(); g.translate(cx, cy);
-    if (estado === 'luchando') { g.rotate(Math.sin(reloj * 5) * .05); g.scale(1 - golpe * .1, 1 - golpe * .1); }
-    g.fillText(estado === 'ganada' ? '😵' : '🎩', 0, 0); g.restore();
-    const bx = 60, by = 470, bw = 540, bh = 38;
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(bx, by, bw, bh, bh / 2); g.fill();
-    if (f > 0) {
-      g.fillStyle = f < .25 ? '#ff6b6b' : f < .6 ? '#ffe66d' : '#5ff0a0';
-      g.beginPath(); g.roundRect(bx, by, Math.max(bh, bw * f), bh, bh / 2); g.fill();
+    if (estado === 'luchando') { g.rotate(Math.sin(reloj * 5) * .05); g.scale(1 - golpe * .06, 1 - golpe * .06); }
+    if (m) centrada(g, m, 0, 0, 330);
+    else { g.font = '230px system-ui, sans-serif'; g.fillText(estado === 'ganada' ? '😵' : '🎩', 0, 0); }
+    g.restore();
+    if (curando) {
+      g.globalAlpha = .6 + .4 * Math.sin(reloj * 6);
+      centrada(g, arte(ARTE.cura), cx, cy - 10 - (reloj * 40) % 30, 300);
+      g.globalAlpha = 1;
     }
+    for (const im of impactos) {
+      const e = (reloj - im.t) / .35;
+      g.globalAlpha = Math.max(0, 1 - e);
+      centrada(g, arte(im.critico ? ARTE.critico : ARTE.golpe), im.x, im.y, (im.critico ? 190 : 130) * (.7 + e * .5));
+    }
+    g.globalAlpha = 1;
+    // La barra: el relleno va en el hueco y el marco (con el dado) por encima.
+    const bx = 60, bw = 540, bh = bw * ALTO_BARRA, by = 470;
+    const hx = bx + bw * HUECO_BARRA.x0, hw = bw * (HUECO_BARRA.x1 - HUECO_BARRA.x0), hy = by + bh * HUECO_BARRA.y0, hh = bh * (HUECO_BARRA.y1 - HUECO_BARRA.y0);
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(hx, hy, hw, hh);
+    if (f > 0) { g.fillStyle = f < .25 ? '#ff6b6b' : f < .6 ? '#ffe66d' : '#5ff0a0'; g.fillRect(hx, hy, hw * f, hh); }
+    const marco = arte(ARTE.barra);
+    if (marco) g.drawImage(marco, bx, by, bw, bh);
     const lista = jugadores();
     g.font = '600 22px system-ui, sans-serif'; g.globalAlpha = .85;
-    g.fillText(estado === 'cartas' ? `🃏 Eligiendo carta: ${lista.filter((j) => dato(j.id).elegida).length}/${lista.length}` : estado === 'ganada' ? '' : 'Todos juntos: ¡golpead!', 330, 540);
+    g.fillText(estado === 'cartas' ? `🃏 Eligiendo carta: ${lista.filter((j) => dato(j.id).elegida).length}/${lista.length}` : estado === 'ganada' ? '' : 'Todos juntos: ¡golpead!', 330, 550);
     g.globalAlpha = 1;
     // Los jugadores, a la derecha: su daño y sus cartas.
     const total = lista.reduce((s, j) => s + dato(j.id).dano, 0) || 1;
@@ -89,9 +126,17 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       g.fillText(`${j.nombre}${estado === 'cartas' && d.elegida ? ' ✅' : ''}`, x0 + 16, cy - 8, 180);
       g.font = '600 16px system-ui, sans-serif'; g.fillStyle = '#ffe66d';
       g.fillText(`${Math.round(100 * d.dano / total)} % del daño`, x0 + 16, cy + h * .26);
-      const tam = Math.min(26, h * .42), cabe = Math.floor(330 / tam);
-      g.font = `${tam}px system-ui, sans-serif`; g.textAlign = 'right'; g.fillStyle = '#fff';
-      g.fillText((d.guardado?.cartas ?? d.cartas).slice(-cabe).map((id) => carta(id)?.icono ?? '').join(''), x0 + 544, cy + 2);
+      // Sus cartas, de derecha a izquierda (las raras, con un aro dorado).
+      const tam = Math.min(34, h * .55), cabe = Math.floor(330 / tam);
+      (d.guardado?.cartas ?? d.cartas).slice(-cabe).reverse().forEach((id, k) => {
+        const c = carta(id);
+        if (!c) return;
+        const ix = x0 + 544 - tam / 2 - k * tam;
+        if (id.endsWith('+')) { g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.arc(ix, cy, tam * .48, 0, Math.PI * 2); g.stroke(); }
+        const ic = img(iconoCarta(c.tipo));
+        if (ic) centrada(g, ic, ix, cy, tam * .82);
+        else { g.font = `${tam * .7}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(c.icono, ix, cy + 2); }
+      });
     });
     if (!lista.length) { g.textAlign = 'center'; g.font = '600 24px system-ui, sans-serif'; g.fillText('Esperando jugadores…', x0 + 280, 200); }
     const mala = lista.flatMap((j) => {
@@ -104,13 +149,18 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
     }
     if (victoria) {
       g.fillStyle = 'rgba(11,6,32,.7)'; g.fillRect(0, 0, ANCHO, ALTO);
-      g.textAlign = 'center'; g.fillStyle = '#ffe66d'; g.font = `110px ${FUENTE}`;
-      g.fillText('🏆 ¡Máster derrotado!', ANCHO / 2, ALTO / 2);
+      const t = Math.min(1, victoria * 2.5);
+      centrada(g, arte(ARTE.trofeo), ANCHO / 2, ALTO / 2 - 90, 280 * (.6 + .4 * t));
+      g.textAlign = 'center'; g.fillStyle = '#ffe66d'; g.font = `100px ${FUENTE}`;
+      g.fillText('¡Máster derrotado!', ANCHO / 2, ALTO / 2 + 120);
     }
   }
 
   return {
     entrar() {
+      // Se piden ya todas las imágenes, para que estén al hacer falta.
+      for (const n of Object.values(ARTE)) arte(n);
+      for (const t of ['dano', 'vel', 'dinero'] as const) img(iconoCarta(t));
       activo = true; avisado = false; victoria = 0;
       // Si se vuelve tras acabarla, empieza una partida nueva; si no, sigue donde se dejó.
       if (estado === 'ganada') { reiniciar(); sesion.aTodos({ t: 'nueva' } satisfies MensajeTele); }
@@ -130,6 +180,11 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
         // Un móvil no puede hacer más de lo que cabe en un lote: se recorta lo absurdo.
         const d = Math.min(Math.max(0, Number(m.d) || 0), 5000);
         dato(j.id).dano += d; vida -= d; quieto = 0; golpe = 1;
+        // Un estallido por lote (crítico si en el lote hubo alguno), en un punto al azar del Máster.
+        if (d > 0) {
+          impactos.push({ x: 330 + (Math.random() - .5) * 220, y: 290 + (Math.random() - .5) * 200, t: reloj, critico: (Number(m.criticos) || 0) > 0 });
+          if (impactos.length > 8) impactos.shift();
+        }
         if (vida <= 0) {
           vida = 0;
           if (fase >= FASES) estado = 'ganada';
@@ -157,6 +212,7 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
     },
     frame(dt: number) {
       reloj += dt; golpe = Math.max(0, golpe - dt * 8);
+      while (impactos.length && reloj - impactos[0].t > .35) impactos.shift();
       ajustarJugadores();
       const lista = jugadores();
       if (estado === 'luchando') {
