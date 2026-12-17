@@ -179,7 +179,7 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
     for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(B.x + 14 + i * 15, B.y + 16 + (i % 2) * 14, 6, 0.5, 5); ctx.stroke(); }
     ctx.fillStyle = '#a0682f'; ctx.fillRect(B.x + 30, B.y + 2, 8, B.h - 4); ctx.fillRect(B.x + B.w - 38, B.y + 2, 8, B.h - 4);
     texto(ctx, 'LANA', B.x + B.w / 2, B.y + B.h / 2, 22, '#fbf7ee');
-    if (m.pesa > 0) texto(ctx, `¡Pesa mucho! Empujan ${m.empujan} de ${m.fuera().length}`, B.x + B.w / 2, B.y - 22, 16, '#fff3c2');
+    if (m.pesa > 0) texto(ctx, `¡Pesa mucho! Empujan ${m.empujan} de ${m.empujanFalta()}`, B.x + B.w / 2, B.y - 22, 16, '#fff3c2');
   }
   const A = m.ascensor;
   if (A) {

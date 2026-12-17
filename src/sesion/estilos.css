@@ -418,15 +418,22 @@ body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
 #juntosQuien { font-weight: 800; font-size: 18px; text-align: right; }
 #juntosPista { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08);
   border-left: 6px solid var(--sala, #ffe66d); font-size: 16px; line-height: 1.3; min-height: 2.6em; }
-#juntosAndar > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 22px; background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.2); text-align: center; padding: 12px;
-  transition: background .08s, border-color .08s; pointer-events: none; }
-#juntosAndar { flex: 1; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0;
+#juntosMando { flex: 1; display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; min-height: 0; }
+#juntosStick { position: relative; overflow: hidden; border-radius: 22px; background: rgba(255,255,255,.05);
+  border: 2px dashed rgba(255,255,255,.18); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#juntosAndar p { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; text-align: center; font-size: 15px; opacity: .6; pointer-events: none; }
-#juntosAndar b { font-size: 72px; line-height: 1; opacity: .6; }
-#juntosAndar span { font-size: 15px; opacity: .5; }
-#juntosAndar > .activo { background: color-mix(in srgb, var(--sala, #ffe66d) 20%, transparent); border-color: var(--sala, #ffe66d); border-style: solid; }
-#juntosAndar > .activo b { opacity: 1; color: var(--sala, #ffe66d); }
-#juntosAndar.salta > div { box-shadow: inset 0 0 0 4px var(--sala, #ffe66d); }
-#juntosCambiar { padding: 14px; font-size: 18px; background: #ffe66d; color: #2a0e5c; }
+#juntosStick span { font-size: 15px; opacity: .55; pointer-events: none; }
+/* Aro de base que aparece donde se pone el dedo y bola que solo va a los lados, del color del muñeco. */
+#juntosBase { position: absolute; left: 50%; top: 45%; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.4); background: radial-gradient(circle, rgba(255,255,255,.04) 40%, rgba(255,255,255,.14));
+  box-shadow: 0 0 24px rgba(0,0,0,.35), inset 0 0 18px rgba(255,255,255,.1); opacity: .55; transition: opacity .12s; pointer-events: none; }
+#juntosBase.activo { opacity: 1; }
+#juntosBola { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  border: 3px solid var(--sala, #ffe66d); background: radial-gradient(circle, color-mix(in srgb, var(--sala, #ffe66d) 25%, transparent) 30%, color-mix(in srgb, var(--sala, #ffe66d) 60%, transparent));
+  box-shadow: 0 0 22px color-mix(in srgb, var(--sala, #ffe66d) 45%, transparent); transition: transform .05s; }
+#juntosSaltar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 26px;
+  font-size: 22px; color: #2a0e5c; background: var(--sala, #ffe66d); box-shadow: 0 8px 0 color-mix(in srgb, var(--sala, #ffe66d) 55%, #000);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .05s, box-shadow .05s; }
+#juntosSaltar b { font-size: 56px; line-height: 1; }
+#juntosSaltar.activo { transform: translateY(6px); box-shadow: 0 2px 0 color-mix(in srgb, var(--sala, #ffe66d) 55%, #000); }
+#juntosCambiar { padding: 14px; font-size: 18px; background: #fff; color: #2a0e5c; }

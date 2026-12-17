@@ -152,6 +152,7 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
       if (ad) quiere.set('lucas', ad);
       for (const mu of m.munecos) mu.dir = Math.sign(quiere.get(mu.clave) ?? 0) as -1 | 0 | 1;
       const nivel = m.n;
+      m.solo = soloAhora();
       m.actualizar(dt);
       if (m.n !== nivel) { sel = 'maria'; verMunecos(); }
       // Se simula en cada fotograma pero se pinta como mucho a 30 por segundo.
