@@ -58,7 +58,12 @@ export class Motor {
   puerta!: Caja;
   fardo: (Caja & { vy: number; cae: boolean }) | null = null;
   fardoDx = 0; pesa = 0; empujan = 0;
-  /** Báscula: cuántos hay encima. */
+  /**
+   * La protagonista juega sola y mueve a María o a Lucas, uno cada vez: lo que pide moverse a la
+   * vez (empujar el fardo) basta con uno.
+   */
+  solo = false;
+    /** Báscula: cuántos hay encima. */
   bascula: (Caja & { n: number }) | null = null;
   ascensor: (Caja & { abajo: number; arriba: number; n: number; va: 'abajo' | 'arriba' }) | null = null;
   dados: Dado[] = [];
@@ -258,14 +263,17 @@ export class Motor {
         crece = false;
         for (const q of this.munecos) if (!q.dentro && !grupo.has(q) && q.aire < 0.1 && [...grupo].some((s) => pegado(q, s))) { grupo.add(q); crece = true; }
       }
-      // Solo se mueve si empujan todos.
-      if (grupo.size >= this.fuera().length) {
+      // Solo se mueve si empujan todos (jugando sola, basta con uno: no puede mover a dos a la vez).
+      if (grupo.size >= this.empujanFalta()) {
         const x0 = B.x;
         this.mv(B, d * fisica.paso * 0.55 * dt, 0);
         this.fardoDx = B.x - x0;
       } else if (grupo.size) { this.pesa = 0.5; this.empujan = grupo.size; }
     }
   }
+
+  /** Cuántos tienen que empujar el fardo a la vez. */
+  empujanFalta() { return this.solo ? 1 : this.fuera().length; }
 
   private moverMuneco(p: Muneco, dt: number) {
     if (p.dentro) return;
@@ -444,7 +452,7 @@ export class Motor {
       return 'María, lleva la llave a la puerta';
     }
     if (this.nivel.tema === 'isla') {
-      if (!this.puente) return `El fardo de lana pesa mucho: empujadlo todos a la vez hasta el agua`;
+      if (!this.puente) return this.solo ? 'Empuja el fardo de lana hasta el agua' : 'El fardo de lana pesa mucho: empujadlo todos a la vez hasta el agua';
       if (!this.reja) return `Pisad los ${this.botones.length} botones rojos a la vez para abrir la reja`;
       if (!lleva) return torre;
       return 'María, lleva la llave a la puerta';

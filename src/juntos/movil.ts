@@ -3,9 +3,9 @@ import { iconoRol } from '../sesion/iconos.ts';
 import { vibrar } from '../sesion/vibrar.ts';
 import { REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
-// El mando de «Juntos hasta la puerta», igual para la protagonista y los ayudantes: se mantiene
-// pulsada la mitad izquierda o derecha de la pantalla para andar y se toca para saltar. La
-// protagonista, si juega sola, cambia entre María y Lucas.
+// El mando de «Juntos hasta la puerta», igual para la protagonista y los ayudantes: joystick a
+// la izquierda para andar y botón a la derecha para saltar. La protagonista, si juega sola,
+// cambia entre María y Lucas con el botón de arriba.
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -53,70 +53,61 @@ export function montarMandoJuntos(enviar: (m: MensajeMovil) => void) {
 }
 
 /**
- * Toda la pantalla en dos mitades. Mantener pulsada una mitad anda hacia ese lado y un toque
- * corto (en cualquier mitad) salta. Para que un toque no mueva al muñeco, se empieza a andar
- * cuando el dedo lleva un momento apoyado. Si ya hay un dedo andando, otro dedo que toca salta en
- * el acto: así se hacen saltos en diagonal; y se puede saltar y luego mantener para moverse en el
- * aire. La dirección se repite mientras se mantiene, para que la tele pare el muñeco si se pierde
- * un mensaje.
+ * A la izquierda, un joystick que aparece donde se pone el dedo: arrastrándolo a un lado se anda
+ * hacia ese lado. A la derecha, el botón de saltar, que salta en cuanto se toca. Con un pulgar en
+ * cada uno se hacen saltos en diagonal y se mueve en el aire. La dirección se repite mientras se
+ * mantiene, para que la tele pare el muñeco si se pierde un mensaje.
  */
-const TOQUE_MS = 140;
-
 function montarCruceta(alCambiar: (d: -1 | 0 | 1) => void, alSaltar: () => void) {
-  const zona = $('juntosAndar');
-  /** Cada dedo: su lado, si ya anda y cuándo se apoyó. */
-  const dedos = new Map<number, { d: -1 | 1; anda: boolean; desde: number; reloj: ReturnType<typeof setTimeout> }>();
-  let actual: -1 | 0 | 1 = 0, repetir: ReturnType<typeof setInterval> | undefined;
-  const pintar = () => {
-    const d = [...dedos.values()].filter((x) => x.anda).at(-1)?.d ?? 0;
-    zona.querySelector('[data-d="-1"]')!.classList.toggle('activo', d === -1);
-    zona.querySelector('[data-d="1"]')!.classList.toggle('activo', d === 1);
+  const zona = $('juntosStick'), base = $('juntosBase'), bola = $('juntosBola'), salto = $('juntosSaltar');
+  const RADIO = 56, MUERTA = 14;
+  let dedo: number | undefined, origen = 0, actual: -1 | 0 | 1 = 0, repetir: ReturnType<typeof setInterval> | undefined;
+  const poner = (d: -1 | 0 | 1) => {
     if (d === actual) return;
     actual = d;
     alCambiar(d);
     clearInterval(repetir);
     repetir = d ? setInterval(() => alCambiar(actual), REPITE_DIR_MS) : undefined;
   };
-  const saltar = () => {
-    alSaltar();
-    zona.classList.add('salta');
-    setTimeout(() => zona.classList.remove('salta'), 160);
-  };
-  const ladoDe = (e: PointerEvent): -1 | 1 => {
-    const r = zona.getBoundingClientRect();
-    return e.clientX < r.left + r.width / 2 ? -1 : 1;
-  };
   zona.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (dedo !== undefined) return;
+    dedo = e.pointerId;
     zona.setPointerCapture(e.pointerId);
-    // Otro dedo ya andando: este salta ya.
-    const otroAnda = [...dedos.values()].some((x) => x.anda);
-    if (otroAnda) saltar();
-    const dedo = { d: ladoDe(e), anda: false, desde: performance.now(), reloj: setTimeout(() => { dedo.anda = true; pintar(); }, TOQUE_MS) };
-    if (otroAnda) dedo.desde = 0; // ya ha saltado: al soltarlo no vuelve a saltar
-    dedos.set(e.pointerId, dedo);
+    const r = zona.getBoundingClientRect();
+    origen = e.clientX;
+    base.style.left = `${e.clientX - r.left}px`;
+    base.style.top = `${e.clientY - r.top}px`;
+    base.classList.add('activo');
   });
-  // Si el dedo se desliza a la otra mitad sin levantarlo, cambia de lado.
   zona.addEventListener('pointermove', (e) => {
-    const dedo = dedos.get(e.pointerId);
-    if (!dedo || dedo.d === ladoDe(e)) return;
-    dedo.d = ladoDe(e);
-    if (dedo.anda) { dedos.delete(e.pointerId); dedos.set(e.pointerId, dedo); pintar(); }
+    if (e.pointerId !== dedo) return;
+    let dx = e.clientX - origen;
+    // Si el dedo se pasa mucho, la base lo sigue: así cambiar de lado es rápido.
+    if (Math.abs(dx) > RADIO * 1.6) { origen = e.clientX - Math.sign(dx) * RADIO; dx = Math.sign(dx) * RADIO;
+      base.style.left = `${origen - zona.getBoundingClientRect().left}px`; }
+    const x = Math.max(-RADIO, Math.min(RADIO, dx));
+    bola.style.transform = `translateX(${x}px)`;
+    poner(Math.abs(dx) < MUERTA ? 0 : dx < 0 ? -1 : 1);
   });
   const soltar = (e: PointerEvent) => {
-    const dedo = dedos.get(e.pointerId);
-    if (!dedo) return;
-    clearTimeout(dedo.reloj);
-    dedos.delete(e.pointerId);
-    // Un toque corto: salto.
-    if (!dedo.anda && dedo.desde && e.type === 'pointerup') saltar();
-    pintar();
+    if (e.pointerId !== dedo) return;
+    dedo = undefined;
+    bola.style.transform = '';
+    base.classList.remove('activo');
+    poner(0);
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
   zona.addEventListener('lostpointercapture', soltar);
-  zona.addEventListener('contextmenu', (e) => e.preventDefault());
-  const todo = () => { for (const x of dedos.values()) clearTimeout(x.reloj); dedos.clear(); pintar(); };
+  salto.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    alSaltar();
+    salto.classList.add('activo');
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) salto.addEventListener(ev, () => salto.classList.remove('activo'));
+  for (const el of [zona, salto]) el.addEventListener('contextmenu', (e) => e.preventDefault());
+  const todo = () => { dedo = undefined; bola.style.transform = ''; base.classList.remove('activo'); poner(0); };
   addEventListener('blur', todo);
   document.addEventListener('visibilitychange', todo);
 }
