@@ -7,37 +7,39 @@ export const FASES = 10;
 // ---------- El Máster: una sola barra de vida para toda la batalla ----------
 
 /**
- * Vida de cada fase del Máster, que es de todos: crece con la fase y con los jugadores, porque cada
- * uno suma su propio daño. `ajuste` la corrige según lo rápido que cayó la fase anterior (ver
- * `ajusteTrasFase`): así la partida dura lo mismo con pocos o muchos jugadores, con buenas o malas
- * compras y con dedos rápidos o lentos.
+ * La vida de cada fase se calcula sobre la marcha a partir de lo rápido que se hace daño: al acabar
+ * una fase, la siguiente vale lo que el equipo ha hecho por segundo en los últimos segundos × el
+ * tiempo que debe durar × `FACTOR_DPS` (que cuenta con que se mejora durante la fase). Así cada fase
+ * dura más o menos lo mismo (`OBJETIVO_FASE`), pero cada jugador o equipo la cruza en un punto muy
+ * distinto de la barra, según lo fuerte que sea. La primera fase parte de `HP_INICIAL` (por jugador:
+ * el daño cuenta dividido entre los jugadores, así con más gente el Máster aguanta más).
  */
-export const vidaMaster = (fase: number, jugadores = 1, ajuste = 1) =>
-  Math.max(1, Math.round(VIDA_BASE[fase - 1] * Math.max(1, jugadores) * ajuste));
-/**
- * Vida de cada fase para un jugador. No es una curva simple: se ha calibrado con simulaciones para
- * seguir lo que de verdad se vuelve más fuerte el jugador cuando se le abre algo (el auto-ataque,
- * las manos, el crítico), de modo que cada fase dure más o menos lo mismo.
- */
-export const VIDA_BASE: number[] = [30, 113, 288, 592, 1069, 5904, 414861, 6541514, 30193368, 87628365];
+export const HP_INICIAL = 30, FACTOR_DPS = 2.4, VENTANA_FASE = 10;
 /** Lo que debe durar luchar cada fase (s). Con unos 6 s de cartas entre fases, 10 fases ≈ 9 minutos. */
 export const OBJETIVO_FASE = [28, 40, 48, 50, 50, 50, 50, 50, 50, 50];
-/** Una fase nunca cuenta como más corta que esto (s) al corregir, para que un golpe de suerte no dispare la vida. */
-export const FASE_MIN = 6;
-/** Límites del ajuste acumulado y cuánto se corrige cada vez (1 = del todo, menos = más suave). */
-export const AJUSTE_MIN = 0.001, AJUSTE_MAX = 100, AJUSTE_FUERZA = 0.6;
+/** Para dibujar la barra se supone que las fases que quedan crecen así cada vez, hasta que se midan. */
+export const PROYECCION = 2.2;
+/** Lo que puede variar la vida de una fase respecto a la anterior (mínimo y máximo). */
+export const HP_MIN_X = 0.5, HP_MAX_X = 150;
+/** Vida de la fase siguiente, dado el daño por segundo medido (ya dividido entre los jugadores). */
+export const hpSiguiente = (fase: number, dps: number, anterior: number) =>
+  Math.min(anterior * HP_MAX_X, Math.max(anterior * HP_MIN_X, dps * OBJETIVO_FASE[fase - 1] * FACTOR_DPS));
+/** La vida de todas las fases: las ya medidas y, detrás, la proyección. `fase` es la actual (desde 1). */
+export const proyectar = (hp: number[], fase: number) => {
+  const r = hp.slice(0, fase);
+  while (r.length < FASES) r.push(r[r.length - 1] * PROYECCION);
+  return r;
+};
+
 /**
- * Ayuda si una fase se atasca (por ejemplo, nadie ha comprado el auto-ataque): pasado
- * AYUDA_DESDE × su objetivo, la vida que queda baja un AYUDA_RITMO por segundo. Así la barra nunca
- * se queda parada, aunque se juegue sin comprar nada.
+ * La barra que ven todos (1 = llena, 0 = vacía) es una sola para todo el combate: `hecho` es el
+ * daño acumulado (ya dividido entre los jugadores) y `total`, la vida de todas las fases juntas.
+ * Baja con el daño de verdad, así que al principio apenas se nota y acelera según se hace más daño por
+ * segundo. Como las últimas fases pesan casi toda la barra, se curva (`BARRA_CURVA` < 1) para que
+ * el principio también se vea moverse; con 1 sería la proporción exacta.
  */
-export const AYUDA_DESDE = 1.6, AYUDA_RITMO = 0.2;
-/** Nuevo ajuste después de una fase que ha durado `segundos` luchando. */
-export const ajusteTrasFase = (ajuste: number, fase: number, segundos: number) =>
-  Math.min(AJUSTE_MAX, Math.max(AJUSTE_MIN, ajuste * (OBJETIVO_FASE[fase - 1] / Math.max(FASE_MIN, segundos)) ** AJUSTE_FUERZA));
-/** La barra que ven todos (1 = llena, 0 = vacía): cada fase vale 1/FASES de la barra, haya el daño que haya. */
-export const barraMaster = (fase: number, vida: number, vidaMax: number) =>
-  Math.max(0, 1 - (fase - 1 + (1 - Math.max(0, vida) / vidaMax)) / FASES);
+export const BARRA_CURVA = 0.35;
+export const barraTotal = (hecho: number, total: number) => Math.max(0, 1 - Math.min(1, Math.max(0, hecho) / total) ** BARRA_CURVA);
 /** Segundos que se espera, como mucho, a que todos elijan carta entre fases. */
 export const ESPERA_CARTAS = 30;
 
@@ -75,7 +77,7 @@ export const MEJORAS: readonly Mejora[] = [
   { id: 'fuerza', nombre: 'Fuerza', desde: 2, desc: (n) => `Daño de cada golpe ×${(FUERZA_X ** n).toFixed(2).replace('.', ',')}`, coste: (n) => Math.round(8 * 1.3 ** n) },
   { id: 'vel', nombre: 'Rapidez', desde: 2, max: 12, desc: (n) => `Golpeas ${Math.round(n * VEL_NIVEL * 100)} % más rápido`, coste: (n) => Math.round(25 * 1.4 ** n) },
   // El auto-ataque evoluciona: el nivel 1 lo activa y cada nivel siguiente añade una mano (un golpe más por tanda).
-  { id: 'auto', nombre: 'Auto-ataque', desde: 3, max: 40, desc: (n) => (n === 1 ? 'Golpea solo, con tu mismo daño, crítico y dinero' : `${n} golpes automáticos a la vez`), coste: (n) => (n === 0 ? 80 : Math.round(60 * 1.3 ** (n - 1))) },
+  { id: 'auto', nombre: 'Auto-ataque', desde: 3, max: 8, desc: (n) => (n === 1 ? 'Golpea solo, con tu mismo daño, crítico y dinero' : `${n} golpes automáticos a la vez`), coste: (n) => (n === 0 ? 80 : Math.round(60 * 1.3 ** (n - 1))) },
   { id: 'crit', nombre: 'Crítico', desde: 4, max: 12, desc: (n) => `Crítico ${n * 4} % (×${CRIT_X})`, coste: (n) => Math.round(50 * 1.35 ** n) },
   { id: 'ganancia', nombre: 'Ganancia', desde: 5, max: 20, desc: (n) => `Dinero por golpe +${n * 25} %`, coste: (n) => Math.round(40 * 1.4 ** n) },
 ];

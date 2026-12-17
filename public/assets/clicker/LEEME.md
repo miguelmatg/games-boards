@@ -24,3 +24,4 @@ proporción**: no hay que tocar código. El repositorio es público: solo imáge
 | `moneda.webp`, `monedas.webp` | Moneda (precios) y montón (dinero del jugador) | Móvil | 1:1 |
 | `boton.webp` | Botón de golpear | Móvil | 1:1 |
 | `fondo-movil.webp` | Fondo vertical del móvil | Móvil | 2:3 |
+| `victoria.mp3` | Sonido de victoria (~10 s). Si falta, suena uno generado por código | Tele y móvil, al derrotar al Máster | — |
