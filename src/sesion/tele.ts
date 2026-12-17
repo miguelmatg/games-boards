@@ -83,7 +83,7 @@ export function iniciarTele(inicial: Escena) {
     guardar('salaTele', codigo);
     const url = `${location.origin}${import.meta.env.BASE_URL}?jugar&sala=${codigo}`;
     QRCode.toDataURL(url, { margin: 2, scale: 10 }).then((src) => {
-      $('qrGrande').innerHTML = `<img alt="QR para unirse" src="${src}"><span class="codigo"><small>Código de la tele</small>${codigo}</span>`;
+      $('qrGrande').innerHTML = `<img alt="QR para unirse" src="${src}"><span class="codigo"><small>Código de la tele</small>${codigo}</span><small class="version-qr">v ${__VERSION__}</small>`;
       $('qrEsquina').innerHTML = `<img alt="QR para unirse" src="${src}">`;
     });
     $('url').textContent = url.replace(/^https?:\/\//, '').replace(/[?&]sala=.*/, '');

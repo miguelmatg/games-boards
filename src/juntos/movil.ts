@@ -1,7 +1,7 @@
 import type { Rol } from '../sesion/protocolo.ts';
 import { iconoRol } from '../sesion/iconos.ts';
 import { vibrar } from '../sesion/vibrar.ts';
-import { REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { ECO_MAL, ECO_MS, ECO_REGULAR, REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El mando de «Juntos hasta la puerta», igual para la protagonista y los ayudantes: botones ◀ ▶
 // abajo a la izquierda para andar y botón de saltar abajo a la derecha. La protagonista, si juega
@@ -9,17 +9,35 @@ import { REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele }
 
 const $ = (id: string) => document.getElementById(id)!;
 
-export function montarMandoJuntos(enviar: (m: MensajeMovil) => void) {
+/**
+ * `conexion`: la conexión con la tele, para ver si va directa por la wifi o pasa por un servidor
+ * de internet (que añade retraso).
+ */
+export function montarMandoJuntos(enviar: (m: MensajeMovil) => void, conexion: () => RTCPeerConnection | undefined = () => undefined) {
   let rol: Rol | undefined, ultimo: EstadoJuntos | undefined, seguro = 0;
-  // Cada 2 s, un eco a la tele para ver cuánto tarda un mensaje en ir y volver.
-  let eco = 0;
-  const ecos = new Map<number, number>();
+  // Un eco a la tele cada poco para ver cuánto tarda un mensaje en ir y volver. Mandar algo tan
+  // seguido además mantiene despierta la wifi del móvil: dormida, cada mensaje tarda mucho más.
+  let eco = 0, mediana: number | undefined, servidor = false, ruta = 0;
+  const ecos = new Map<number, number>(), tiempos: number[] = [];
   setInterval(() => {
     if ($('mandoJuntos').hidden) return;
     ecos.set(++eco, performance.now());
-    enviar({ t: 'eco', n: eco });
-    for (const k of ecos.keys()) if (k < eco - 5) ecos.delete(k);
-  }, 2000);
+    enviar({ t: 'eco', n: eco, ms: mediana, servidor });
+    for (const k of ecos.keys()) if (k < eco - 20) ecos.delete(k);
+    if (++ruta % 20 === 1) void verRuta();
+  }, ECO_MS);
+  async function verRuta() {
+    const pc = conexion();
+    if (!pc) return;
+    try {
+      const st = await pc.getStats();
+      const pares = [...st.values()].filter((v) => v.type === 'candidate-pair' && (v.selected || v.nominated) && v.state === 'succeeded');
+      const par = pares[0];
+      if (!par) return;
+      const tipo = (id: string) => st.get(id)?.candidateType;
+      servidor = tipo(par.localCandidateId) === 'relay' || tipo(par.remoteCandidateId) === 'relay';
+    } catch { /* sin estadísticas: no se sabe */ }
+  }
 
   function pintar(e: EstadoJuntos) {
     const quien = rol === 'protagonista' ? `${iconoRol('protagonista')} Protagonista` : `${iconoRol('ayudante')} Ayudante`;
@@ -60,9 +78,13 @@ export function montarMandoJuntos(enviar: (m: MensajeMovil) => void) {
       if (m.t === 'eco') {
         const ida = ecos.get(m.n);
         if (ida === undefined) return;
-        const ms = Math.round(performance.now() - ida), el = $('juntosEco');
-        el.textContent = `📶 ${ms} ms`;
-        el.className = ms < 80 ? 'bien' : ms < 200 ? 'regular' : 'mal';
+        ecos.delete(m.n);
+        tiempos.push(performance.now() - ida);
+        if (tiempos.length > 8) tiempos.shift();
+        // La mediana de los últimos: un mensaje suelto que tarda no lo pone en rojo.
+        const ms = (mediana = Math.round([...tiempos].sort((a, b) => a - b)[tiempos.length >> 1])), el = $('juntosEco');
+        el.textContent = `📶 ${ms} ms${servidor ? ' · por internet' : ''}`;
+        el.className = ms < ECO_REGULAR ? 'bien' : ms < ECO_MAL ? 'regular' : 'mal';
       }
     },
   };

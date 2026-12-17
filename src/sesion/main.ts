@@ -12,7 +12,8 @@ import './estilos.css';
 // - QR de una batalla en un móvil o tablet → jugador; si es la protagonista, la tele va allí.
 // - Una batalla abierta en un ordenador → se pregunta.
 document.body.insertAdjacentHTML('afterbegin', plantilla);
-// La versión, siempre visible abajo a la izquierda, para ver si ya ha llegado lo último.
+// La versión, siempre visible, para ver si ya ha llegado lo último: abajo a la izquierda en el
+// móvil y, en la tele, dentro del recuadro del QR.
 document.body.insertAdjacentHTML('beforeend', `<div id="version">v ${__VERSION__}</div>`);
 const params = new URLSearchParams(location.search);
 const batalla = Number(document.body.dataset.batalla || 0) as Escena;

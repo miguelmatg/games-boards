@@ -33,7 +33,7 @@ export function iniciarMovil(quiere?: Escena) {
   const enviar = (m: MsgMovil) => conn?.open && conn.send(m);
   const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }), () => enviar({ t: 'terminar' }));
   const lluvia = montarMandoLluvia((m) => enviar({ t: 'juego', m }));
-  const juntos = montarMandoJuntos((m) => enviar({ t: 'juego', m }));
+  const juntos = montarMandoJuntos((m) => enviar({ t: 'juego', m }), () => conn?.peerConnection);
   // ⚙️ Ajustes: la vibración de este móvil y, para la protagonista y el máster, el sonido de la tele.
   const panelAjustes = montarPanelAjustes($('ajustesMovil'), {
     sonido: false,

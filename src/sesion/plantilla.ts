@@ -58,7 +58,7 @@ export const plantilla = /* html */ `
     <p class="pulsad">Pulsad «Jugar» en vuestro móvil cuando lo tengáis claro</p>
   </section>
   <video id="cineVideo" hidden playsinline preload="auto"></video>
-  <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><b id="codigoEsquina"></b><span id="cuantos"></span></aside>
+  <aside id="esquina" hidden><div id="qrEsquina" class="qr"></div><b id="codigoEsquina"></b><span id="cuantos"></span><small class="version-qr">v ${__VERSION__}</small></aside>
   <button id="btnPantalla">⛶ Pulsa cualquier tecla para pantalla completa y sonido</button>
   <div id="ajustes" hidden></div>
   <button id="btnAjustesTele" class="btn-ajustes" title="Ajustes (sonido)">⚙️</button>

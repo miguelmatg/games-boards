@@ -85,6 +85,31 @@ function pintarFondo(g: CanvasRenderingContext2D, m: Motor) {
     g.fillStyle = '#9fd58a';
     g.beginPath(); g.moveTo(0, 330); g.quadraticCurveTo(180, 230, 380, 320); g.quadraticCurveTo(560, 240, 800, 310); g.lineTo(800, 450); g.lineTo(0, 450); g.fill();
     oveja(g, 95, 262, 0.7, 1); oveja(g, 700, 282, 0.7, -1);
+  } else if (tema === 'oca') {
+    // Un tablero de la Oca: casillas en espiral con alguna oca.
+    g.fillStyle = '#e8f6d8'; g.fillRect(0, 0, ANCHO, ALTO);
+    g.globalAlpha = 0.35; g.lineWidth = 2; g.strokeStyle = '#4c7a3a';
+    let k = 1;
+    for (const [x0, y0, dx, dy, n] of [[40, 40, 1, 0, 14], [740, 40, 0, 1, 6], [740, 340, -1, 0, 14], [40, 340, 0, -1, 5], [100, 100, 1, 0, 11], [640, 100, 0, 1, 4], [640, 300, -1, 0, 11]] as const) {
+      for (let i = 0; i < n; i++, k++) {
+        const x = x0 + dx * i * 50 - 22, y = y0 + dy * i * 50 - 22;
+        g.fillStyle = k % 9 === 0 ? '#ffcf1f' : k % 2 ? '#fffbe8' : '#cfe9b8'; g.fillRect(x, y, 44, 44); g.strokeRect(x, y, 44, 44);
+      }
+    }
+    g.globalAlpha = 1;
+    oca(g, 150, 180, 1); oca(g, 520, 190, -1);
+  } else if (tema === 'colonos') {
+    // Losetas de hexágono de los colonos: trigo, bosque, piedra y barro.
+    g.fillStyle = '#cfe8f5'; g.fillRect(0, 0, ANCHO, ALTO);
+    g.globalAlpha = 0.4; g.lineWidth = 3; g.strokeStyle = '#7a5a30';
+    const cols = ['#f2c94c', '#2f8f4e', '#9aa4b2', '#c0643b', '#a8d66b'];
+    for (let fila = 0; fila < 5; fila++) for (let c = 0; c < 10; c++) {
+      const cx = c * 90 + (fila % 2) * 45, cy = fila * 78 + 20, r = 50;
+      g.fillStyle = cols[(c * 3 + fila * 2) % cols.length]; g.beginPath();
+      for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * Math.PI) / 3; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.globalAlpha = 1;
   } else {
     g.fillStyle = '#efe2c0'; g.fillRect(0, 0, ANCHO, ALTO);
     g.globalAlpha = 0.25; g.lineWidth = 3; g.strokeStyle = '#7a5a30';
@@ -117,6 +142,12 @@ function casilla(g: CanvasRenderingContext2D, tema: string, x: number, y: number
   } else if (tema === 'isla') {
     g.fillStyle = '#8a5a30'; g.fillRect(x, y, T, T); g.fillStyle = '#6e4423'; g.fillRect(x + 5 + ((c * 7) % 12), y + 8 + ((r * 5) % 10), 4, 4);
     if (arriba) { g.fillStyle = '#5cc35c'; g.fillRect(x, y, T, 8); g.beginPath(); g.moveTo(x, y + 8); g.lineTo(x + T, y + 8); g.stroke(); }
+  } else if (tema === 'oca') {
+    g.fillStyle = arriba ? ((c + r) % 2 ? '#3fa66a' : '#ffcf1f') : '#a7d38c'; g.fillRect(x, y, T, T); g.strokeRect(x + 1, y + 1, T - 2, T - 2);
+  } else if (tema === 'colonos') {
+    g.fillStyle = arriba ? '#e9c46a' : '#b98a4e'; g.fillRect(x, y, T, T);
+    g.fillStyle = arriba ? '#c99a3a' : '#9b6f3a'; g.fillRect(x + 4 + ((c * 7) % 12), y + 6 + ((r * 5) % 10), 5, 3);
+    g.strokeStyle = '#7a5a30'; g.strokeRect(x + 1, y + 1, T - 2, T - 2);
   } else {
     g.fillStyle = arriba ? '#b39b7f' : '#8d7b68'; g.fillRect(x, y, T, T); g.strokeStyle = '#5a4a3a'; g.strokeRect(x + 1, y + 1, T - 2, T - 2);
   }
@@ -128,6 +159,16 @@ function oveja(g: CanvasRenderingContext2D, x: number, y: number, s: number, f: 
   g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 0, 24, 15, 0, 0, 7); g.fill(); g.stroke();
   for (const [a, b] of [[-16, -8], [-4, -12], [8, -10], [18, -4], [-20, 4]]) { g.beginPath(); g.arc(a, b, 7, 0, 7); g.fill(); }
   g.fillStyle = '#333'; g.beginPath(); g.ellipse(26, -6, 9, 7, 0.2, 0, 7); g.fill();
+  g.restore();
+}
+
+function oca(g: CanvasRenderingContext2D, x: number, y: number, f: number) {
+  g.save(); g.translate(x, y); g.scale(f, 1); g.strokeStyle = TINTA; g.lineWidth = 3; g.globalAlpha = 0.55;
+  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 0, 26, 16, 0, 0, 7); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(18, -6); g.quadraticCurveTo(28, -30, 22, -42); g.lineWidth = 8; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
+  g.strokeStyle = TINTA; g.lineWidth = 3; g.beginPath(); g.arc(24, -44, 7, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#ff8a1f'; g.beginPath(); g.moveTo(30, -46); g.lineTo(40, -43); g.lineTo(30, -40); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = TINTA; g.beginPath(); g.arc(26, -46, 1.6, 0, 7); g.fill();
   g.restore();
 }
 
@@ -154,9 +195,11 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
       ctx.stroke();
     }
   }
-  for (const b of m.botones) {
+  for (const b of m.nivel.bloques) if (b.k === 'puente') puente(ctx, b, m.pasarela);
+  for (const b of [...m.botones, ...m.azules]) {
+    const azul = m.azules.includes(b);
     ctx.fillStyle = '#9aa4b2'; ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.fillRect(b.x - 2, b.y + b.h - 3, b.w + 4, 3);
-    ctx.fillStyle = b.pisado ? '#ff8a80' : '#e4312b';
+    ctx.fillStyle = azul ? (b.pisado ? '#9cc4ff' : '#2b6cd8') : b.pisado ? '#ff8a80' : '#e4312b';
     ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h - 3, b.w / 2 - 1, b.pisado ? 2.5 : 7, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
   }
   const S = m.bascula;
@@ -182,7 +225,16 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
     if (m.pesa > 0) texto(ctx, `¡Pesa mucho! Empujan ${m.empujan} de ${m.empujanFalta()}`, B.x + B.w / 2, B.y - 22, 16, '#fff3c2');
   }
   const A = m.ascensor;
-  if (A) {
+  if (A?.eje === 'x') {
+    // La balsa: troncos atados.
+    ctx.strokeStyle = TINTA; ctx.lineWidth = 2.5;
+    for (let x = A.x; x < A.x + A.w - 2; x += 13) {
+      ctx.fillStyle = '#a0682f'; ctx.beginPath(); ctx.roundRect(x, A.y, Math.min(13, A.x + A.w - x), A.h + 2, 5); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#e9c46a'; ctx.fillRect(A.x + 6, A.y + 4, A.w - 12, 3); ctx.strokeRect(A.x + 6, A.y + 4, A.w - 12, 3);
+    const todos = m.fuera().length, n = Math.min(A.n, todos);
+    texto(ctx, `BALSA ${n}/${todos}`, A.x + A.w / 2, A.y + 32, 18, n >= todos ? '#5ff0a0' : '#fff');
+  } else if (A) {
     ctx.strokeStyle = '#555'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.moveTo(A.x + 8, 0); ctx.lineTo(A.x + 8, A.y); ctx.moveTo(A.x + A.w - 8, 0); ctx.lineTo(A.x + A.w - 8, A.y); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#ffcf1f'; ctx.strokeStyle = TINTA; ctx.lineWidth = 3; ctx.fillRect(A.x, A.y, A.w, A.h); ctx.strokeRect(A.x, A.y, A.w, A.h);
@@ -193,6 +245,19 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
   for (const d of m.dados) if (!(d.estado === 'bloque' && d.vida < 1 && Math.floor(d.vida * 10) % 2)) dado(ctx, d.x, d.y, d.n);
   puerta(ctx, m);
   if (!m.abierta) llave(ctx, m.llave.x, m.llave.y + (m.llave.lleva ? 0 : Math.sin(t * 3) * 2));
+}
+
+/** El puente de los botones azules: macizo, o solo su silueta si nadie pisa un botón. */
+function puente(ctx: CanvasRenderingContext2D, b: Bloque, puesto: boolean) {
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 2;
+  if (!puesto) {
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = '#2b6cd8'; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); ctx.setLineDash([]);
+    texto(ctx, 'PUENTE', b.x + b.w / 2, b.y - 12, 14, '#9cc4ff');
+    return;
+  }
+  for (let x = b.x; x < b.x + b.w; x += 16) {
+    ctx.fillStyle = (x / 16) % 2 ? '#c08a4a' : '#a87436'; ctx.fillRect(x, b.y, Math.min(16, b.x + b.w - x), b.h); ctx.strokeRect(x, b.y, Math.min(16, b.x + b.w - x), b.h);
+  }
 }
 
 function reja(ctx: CanvasRenderingContext2D, b: Bloque) {
@@ -344,6 +409,21 @@ function nombre(ctx: CanvasRenderingContext2D, p: Muneco, m: Motor, tuyo: boolea
   } else texto(ctx, p.nombre, cx, y - 8, 12, color);
 }
 
+/** Arriba a la izquierda, debajo del nivel, solo cuando algún móvil va mal: el icono de la wifi en rojo y su ping. */
+function red(ctx: CanvasRenderingContext2D, lineas: string[]) {
+  const x = 204, y = 62;
+  ctx.fillStyle = 'rgba(20,10,45,.82)';
+  ctx.beginPath(); ctx.roundRect(x - 190, y - 14, 190, 30 + lineas.length * 18, 10); ctx.fill();
+  ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  for (const r of [4, 9, 14]) { ctx.beginPath(); ctx.arc(x - 172, y + 6, r, -Math.PI * 0.75, -Math.PI * 0.25); ctx.stroke(); }
+  ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(x - 172, y + 6, 2, 0, 7); ctx.fill();
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 182, y - 6); ctx.lineTo(x - 162, y + 10); ctx.stroke();
+  ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd0d0';
+  ctx.fillText('Conexión lenta', x - 155, y + 1);
+  lineas.forEach((l, i) => ctx.fillText(l, x - 182, y + 22 + i * 18, 176));
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+}
+
 function estrella(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.beginPath();
   for (let k = 0; k < 10; k++) { const a = (k * Math.PI) / 5 - Math.PI / 2, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
@@ -361,14 +441,14 @@ function efecto(ctx: CanvasRenderingContext2D, f: Efecto) {
  * Pinta la escena. `solo`: la clave del muñeco que mueve ahora la protagonista cuando juega
  * sola (lleva flecha); si no, null.
  */
-export function dibujar(lienzo: HTMLCanvasElement, m: Motor, solo: string | null) {
+export function dibujar(lienzo: HTMLCanvasElement, m: Motor, solo: string | null, malaRed: string[] = []) {
   if (lienzo.width !== ANCHO_LIENZO || lienzo.height !== ALTO_LIENZO) { lienzo.width = ANCHO_LIENZO; lienzo.height = ALTO_LIENZO; }
   const ctx = lienzo.getContext('2d', { alpha: false })!;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(capaFija(m), 0, 0);
   ctx.setTransform(K, 0, 0, K, 0, 0);
   const t = m.reloj;
-  if (m.ascensor) {
+  if (m.nivel.master) {
     const w = m.aviso;
     master(ctx, m.mx, m.my + Math.sin(t * 2) * 4, w ? Math.sin(t * 20) * 0.08 : 0);
     if (w) {
@@ -382,7 +462,8 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, solo: string | null
   for (const p of m.munecos) nombre(ctx, p, m, p.clave === solo);
   for (const f of m.efectos) efecto(ctx, f);
   cartel(ctx, m.pista());
-  texto(ctx, `NIVEL ${m.n + 1} DE ${NIVELES.length}`, 62, 26, 22);
+  texto(ctx, `NIVEL ${m.n + 1} DE ${NIVELES.length}`, 76, 26, 22);
+  if (malaRed.length) red(ctx, malaRed);
   if (m.fase === 'juego' && m.t < 2.4) {
     ctx.globalAlpha = Math.min(1, (2.4 - m.t) * 2);
     texto(ctx, `NIVEL ${m.n + 1}`, ANCHO / 2, 170, 70, '#ffcf1f');
