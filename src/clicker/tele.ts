@@ -1,6 +1,7 @@
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { ECO_MAL } from '../juntos/tipos.ts';
 import { ajusteTrasFase, carta, ESPERA_CARTAS, FASES, PAUSA_CURA, regenMaster, vidaMaster } from './reglas.ts';
+import type { Guardado } from './juego.ts';
 import { MUNDO_S, type EstadoMaster, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // «Contra el Máster» en la tele. El Máster es de todos: aquí está su vida, que baja con el daño
@@ -12,7 +13,7 @@ const ANCHO = 1280, ALTO = 720;
 const $ = (id: string) => document.getElementById(id)!;
 const FUENTE = 'Bangers, Impact, sans-serif';
 
-interface Datos { cartas: string[]; dano: number; elegida: boolean }
+interface Datos { cartas: string[]; dano: number; elegida: boolean; guardado?: Guardado }
 
 export function crearClickerTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
@@ -73,8 +74,6 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       g.fillStyle = f < .25 ? '#ff6b6b' : f < .6 ? '#ffe66d' : '#5ff0a0';
       g.beginPath(); g.roundRect(bx, by, Math.max(bh, bw * f), bh, bh / 2); g.fill();
     }
-    g.fillStyle = '#fff'; g.font = '700 22px system-ui, sans-serif';
-    g.fillText(`${Math.ceil(vida).toLocaleString('es')} / ${vidaMax().toLocaleString('es')}`, bx + bw / 2, by + bh / 2 + 1);
     const lista = jugadores();
     g.font = '600 22px system-ui, sans-serif'; g.globalAlpha = .85;
     g.fillText(estado === 'cartas' ? `🃏 Eligiendo carta: ${lista.filter((j) => dato(j.id).elegida).length}/${lista.length}` : estado === 'ganada' ? '' : 'Todos juntos: ¡golpead!', 330, 540);
@@ -89,10 +88,10 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
       g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `${Math.min(30, h * .5)}px ${FUENTE}`;
       g.fillText(`${j.nombre}${estado === 'cartas' && d.elegida ? ' ✅' : ''}`, x0 + 16, cy - 8, 180);
       g.font = '600 16px system-ui, sans-serif'; g.fillStyle = '#ffe66d';
-      g.fillText(`${Math.round(d.dano).toLocaleString('es')} de daño`, x0 + 16, cy + h * .26);
+      g.fillText(`${Math.round(100 * d.dano / total)} % del daño`, x0 + 16, cy + h * .26);
       const tam = Math.min(26, h * .42), cabe = Math.floor(330 / tam);
       g.font = `${tam}px system-ui, sans-serif`; g.textAlign = 'right'; g.fillStyle = '#fff';
-      g.fillText(d.cartas.slice(-cabe).map((id) => carta(id)?.icono ?? '').join(''), x0 + 544, cy + 2);
+      g.fillText((d.guardado?.cartas ?? d.cartas).slice(-cabe).map((id) => carta(id)?.icono ?? '').join(''), x0 + 544, cy + 2);
     });
     if (!lista.length) { g.textAlign = 'center'; g.font = '600 24px system-ui, sans-serif'; g.fillText('Esperando jugadores…', x0 + 280, 200); }
     const mala = lista.flatMap((j) => {
@@ -121,7 +120,7 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
     alUnirse(j: JugadorTele) {
       ajustarJugadores();
       const d = datos.get(j.id);
-      if (d) sesion.enviar(j, { t: 'restaurar', cartas: d.cartas } satisfies MensajeTele);
+      if (d?.guardado) sesion.enviar(j, { t: 'restaurar', g: d.guardado } satisfies MensajeTele);
       sesion.enviar(j, mundo());
     },
     recibir(j: JugadorTele, dato_: unknown) {
@@ -138,6 +137,14 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
             ajuste = ajusteTrasFase(ajuste, tiempoFase); estado = 'cartas'; esperaCartas = 0; for (const x of datos.values()) x.elegida = false; }
           sesion.aTodos(mundo());
         }
+      }
+      if (m.t === 'guardar' && juega && m.g && Array.isArray(m.g.cartas)) {
+        const g = m.g, d = dato(j.id);
+        d.guardado = {
+          cartas: g.cartas.filter((c) => typeof c === 'string' && carta(c)).slice(0, 3 * FASES),
+          niveles: Object.fromEntries(Object.entries(g.niveles ?? {}).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, Number(v)])),
+          dinero: Math.max(0, Number(g.dinero) || 0),
+        };
       }
       if (m.t === 'carta' && juega && estado === 'cartas' && Number(m.fase) === fase && typeof m.id === 'string' && carta(m.id)) {
         const d = dato(j.id);
