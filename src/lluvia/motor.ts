@@ -125,9 +125,19 @@ export class Motor {
     this.destino = this.x;
   }
 
+  /**
+   * Dónde cae una carta nueva. Si María juega sola, los ladrones no caen cerca de los bordes:
+   * pegada a un borde está a salvo de ellos.
+   */
+  private xNueva(ladron: boolean) {
+    const borde = ladron && !this.colores.length ? reglas.bordeSinLadron : 100;
+    return borde + Math.random() * (ANCHO - 2 * borde);
+  }
+
   private limitarDestino() {
-    // Deja sitio a María, que va al lado del carro empujando.
-    const m = this.anchoCarro / 2 + SPRITES.maria.ancho * 0.9;
+    // El carro llega hasta el borde de la pantalla, para poder coger lo que cae pegado a él
+    // (María se pone al otro lado del carro si no cabe).
+    const m = this.anchoCarro / 2 + 10;
     this.destino = Math.max(m, Math.min(ANCHO - m, this.destino));
   }
 
@@ -188,7 +198,7 @@ export class Motor {
         id: ++this.ids,
         color,
         k: ladron ? 'ladron' : RECURSOS[Math.floor(Math.random() * RECURSOS.length)],
-        x: 100 + Math.random() * (ANCHO - 200),
+        x: this.xNueva(ladron),
         y: -SPRITES.madera.alto,
         vy: entre(reglas.caida) * (0.85 + Math.random() * 0.3),
         giro: (Math.random() - 0.5) * 0.5,

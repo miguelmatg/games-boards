@@ -158,7 +158,9 @@ se acaba el tiempo se vuelve a intentar con 15 segundos más.
   cae, con sus cartas resaltadas. Tiene que tocarlas para destruirlas antes de que lleguen al
   suelo: si una llega, se convierte en un ladrón que corre al carro y se lo lleva todo. Si María la
   coge con el carro, cuenta como una carta normal. En la tele sale qué color es cada ayudante.
-- **Sin ayudantes** no caen cartas de color: solo hay que esquivar a los ladrones.
+- **Sin ayudantes** no caen cartas de color: solo hay que esquivar a los ladrones, que además no
+  caen cerca de los bordes (`reglas.bordeSinLadron`): pegada a un borde, María está a salvo.
+- El carro llega hasta el borde de la pantalla; si María no cabe detrás, tira de él desde delante.
 
 En la tele, las flechas mueven el carro y 1–4 destruyen la carta de ese color más baja, para
 probar sin móviles.
