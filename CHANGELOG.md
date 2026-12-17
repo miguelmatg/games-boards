@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/miguelmatg/games-boards/compare/v1.9.0...v1.9.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **clicker:** barra que no se atasca, dinero por golpe, sonidos y pantalla de superada ([8882b44](https://github.com/miguelmatg/games-boards/commit/8882b44f7fff6885fb1ea734297cf070c0fbea2d))
+
 ## [1.9.0](https://github.com/miguelmatg/games-boards/compare/v1.8.0...v1.9.0) (2026-12-17)
 
 
