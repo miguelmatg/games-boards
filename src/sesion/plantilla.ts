@@ -166,8 +166,8 @@ export const plantilla = /* html */ `
       </div>
     </div>
     <div id="lluviaAyuda" hidden>
-      <button id="btnAyuda" disabled><span id="ayudaEmoji">✨</span><b id="ayudaNombre">Ayuda</b><small id="ayudaEspera"></small></button>
-      <p id="ayudaTexto"></p>
+      <p id="ayudaColor"></p>
+      <canvas id="campoAyuda"></canvas>
     </div>
   </div>
 </div>

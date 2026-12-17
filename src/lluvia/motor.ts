@@ -1,5 +1,5 @@
 import { SPRITES, SUELO_Y } from './recursos.ts';
-import { DEF_AYUDA, PEDIDOS, RECURSOS, reglas, type Ayuda, type Recurso } from './reglas.ts';
+import { PEDIDOS, RECURSOS, reglas, type Recurso } from './reglas.ts';
 
 // La simulación de Lluvia de recursos: sin nada de pantalla ni de red, para poder probarla sola.
 // Las posiciones están en el lienzo de referencia de 1920 × 1080.
@@ -7,7 +7,10 @@ import { DEF_AYUDA, PEDIDOS, RECURSOS, reglas, type Ayuda, type Recurso } from '
 export const ANCHO = 1920;
 
 export interface Carta {
+  id: number;
   k: Recurso | 'ladron';
+  /** El color del ayudante que tiene que destruirla (índice de COLORES), si tiene. */
+  color?: number;
   x: number;
   y: number;
   vy: number;
@@ -15,6 +18,28 @@ export interface Carta {
 }
 
 export type Fase = 'juego' | 'otraVez' | 'victoria';
+
+/**
+ * Un ladrón en el suelo. Sale de una carta de color que llega al suelo (aparece y corre hasta el
+ * carro) o de un ladrón que cae en el carro (se levanta). En los dos casos se lleva todas las
+ * cartas del carro y huye con la bolsa.
+ */
+export interface Asalto {
+  x: number;
+  estado: 'aparece' | 'corre' | 'levanta' | 'huye';
+  /** Segundos en el estado actual. */
+  t: number;
+  /** Hacia dónde mira: 1 derecha, -1 izquierda. */
+  dir: number;
+  /** Lo que lleva en la bolsa. */
+  bolsa: Recurso[];
+}
+
+/** Una carta de color destruida por su ayudante: un estallido de su color. */
+export interface Estallido { x: number; y: number; color: number; t: number }
+
+/** Lo que tarda en aparecer un ladrón (nube) y en levantarse del carro. */
+export const APARECE_S = 0.45, LEVANTA_S = 0.6;
 
 /** Borde de arriba del carro: ahí se cogen las cartas. */
 export const BOCA_Y = SUELO_Y - SPRITES.carro.alto * 0.78;
@@ -32,19 +57,22 @@ export class Motor {
   pedido = 0;
   mano: Recurso[] = [];
   cartas: Carta[] = [];
+  asaltos: Asalto[] = [];
+  estallidos: Estallido[] = [];
+  /** Los colores de los ayudantes que están jugando. Sin ayudantes, no caen cartas de color. */
+  colores: number[] = [];
   /** Posición del carro y a dónde va. */
   x = ANCHO / 2;
   destino = ANCHO / 2;
   /** Hacia dónde mira María: 1 derecha, -1 izquierda. */
   mira = 1;
-  /** Segundos que le quedan a cada ayuda activa. */
-  activa: Record<Ayuda, number> = { perro: 0, grande: 0, iman: 0 };
   mensaje = '';
   tMensaje = 0;
   /** Sacudida al robar el ladrón y brillo al construir. */
   sacudida = 0;
   construido = 0;
   private siguiente = 0.6;
+  private ids = 0;
 
   constructor() {
     this.reiniciar();
@@ -58,14 +86,21 @@ export class Motor {
     this.puntos = 0;
     this.mano = [];
     this.cartas = [];
+    this.asaltos = [];
+    this.estallidos = [];
     this.pedido = Math.floor(Math.random() * PEDIDOS.length);
-    this.activa = { perro: 0, grande: 0, iman: 0 };
     this.siguiente = 0.6;
     this.avisar(this.intentos ? `¡Otra vez! Ahora con ${this.tiempo} segundos` : 'Coged lo que pide el pedido', 2.5);
   }
 
   get anchoCarro() {
-    return SPRITES.carro.ancho * (this.activa.grande > 0 ? 1.7 : 1);
+    return SPRITES.carro.ancho;
+  }
+
+  /** Cambian los ayudantes: las cartas de un color que ya no está se quedan sin color. */
+  ponerColores(colores: number[]) {
+    this.colores = colores;
+    for (const c of this.cartas) if (c.color !== undefined && !colores.includes(c.color)) c.color = undefined;
   }
 
   /** Cartas que aún faltan para el pedido con lo que hay en el carro. */
@@ -96,17 +131,14 @@ export class Motor {
     this.destino = Math.max(m, Math.min(ANCHO - m, this.destino));
   }
 
-  /** Un ayudante usa su ayuda. */
-  ayudar(a: Ayuda, quien: string) {
-    if (this.fase !== 'juego') return;
-    this.activa[a] = DEF_AYUDA[a].dura;
-    if (a === 'perro') {
-      const n = this.cartas.filter((c) => c.k === 'ladron').length;
-      this.cartas = this.cartas.filter((c) => c.k !== 'ladron');
-      this.avisar(n ? `¡Guau! El perro de ${quien} espanta ${n > 1 ? `a ${n} ladrones` : 'al ladrón'}` : `¡Guau! ${quien} saca al perro`);
-    }
-    if (a === 'grande') this.avisar(`${quien}: ¡carro grande!`);
-    if (a === 'iman') this.avisar(`${quien}: ¡imán! Las cartas que sirven vienen solas`);
+  /** Un ayudante destruye una carta de su color. Devuelve si lo ha conseguido. */
+  romper(id: number, color: number): boolean {
+    if (this.fase !== 'juego') return false;
+    const c = this.cartas.find((x) => x.id === id);
+    if (!c || c.color !== color) return false;
+    this.cartas.splice(this.cartas.indexOf(c), 1);
+    this.estallidos.push({ x: c.x, y: c.y, color, t: 0 });
+    return true;
   }
 
   private avisar(texto: string, s = 2) {
@@ -120,12 +152,14 @@ export class Motor {
     if (this.tMensaje > 0) this.tMensaje -= dt;
     if (this.sacudida > 0) this.sacudida -= dt;
     if (this.construido > 0) this.construido -= dt;
+    for (const e of this.estallidos) e.t += dt;
+    this.estallidos = this.estallidos.filter((e) => e.t < 0.6);
+    this.moverLadrones(dt);
     if (this.fase === 'otraVez') {
       if (this.t > 3.5) { this.intentos++; this.reiniciar(); }
       return;
     }
     if (this.fase !== 'juego') return;
-    for (const a of Object.keys(this.activa) as Ayuda[]) if (this.activa[a] > 0) this.activa[a] -= dt;
 
     this.tiempo -= dt;
     if (this.tiempo <= 0) {
@@ -148,7 +182,11 @@ export class Motor {
     if (this.siguiente <= 0) {
       this.siguiente = entre(reglas.cadencia);
       const ladron = Math.random() < entre(reglas.ladron);
+      const color = !ladron && this.colores.length && Math.random() < entre(reglas.deColor)
+        ? this.colores[Math.floor(Math.random() * this.colores.length)] : undefined;
       this.cartas.push({
+        id: ++this.ids,
+        color,
         k: ladron ? 'ladron' : RECURSOS[Math.floor(Math.random() * RECURSOS.length)],
         x: 100 + Math.random() * (ANCHO - 200),
         y: -SPRITES.madera.alto,
@@ -157,15 +195,19 @@ export class Motor {
       });
     }
 
-    const faltan = this.faltan(), medio = this.anchoCarro / 2, mitadCarta = SPRITES.madera.alto / 2;
+    const medio = this.anchoCarro / 2, mitadCarta = SPRITES.madera.alto / 2;
     const quedan: Carta[] = [];
     for (const c of this.cartas) {
       c.y += c.vy * dt;
-      if (this.activa.iman > 0 && c.k !== 'ladron' && faltan.includes(c.k))
-        c.x += Math.max(-700 * dt, Math.min(700 * dt, this.x - c.x));
       const abajo = c.y + mitadCarta;
-      if (abajo >= BOCA_Y && abajo < BOCA_Y + 60 && Math.abs(c.x - this.x) < medio + 30) {
+      if (abajo >= BOCA_Y && abajo < BOCA_Y + 60 && Math.abs(c.x - this.x) < medio + (c.k === 'ladron' ? reglas.margenLadron : reglas.margen)) {
         this.coger(c);
+        continue;
+      }
+      // Una carta de color que llega al suelo se convierte en un ladrón que va a por el carro.
+      if (c.color !== undefined && abajo >= SUELO_Y) {
+        this.asaltos.push({ x: c.x, estado: 'aparece', t: 0, dir: Math.sign(this.x - c.x) || 1, bolsa: [] });
+        this.avisar('¡La carta se ha convertido en un ladrón!', 1.6);
         continue;
       }
       if (c.y - mitadCarta < 1080) quedan.push(c);
@@ -175,10 +217,9 @@ export class Motor {
 
   private coger(c: Carta) {
     if (c.k === 'ladron') {
-      const n = Math.min(reglas.roba, this.mano.length);
-      for (let i = 0; i < n; i++) this.mano.splice(Math.floor(Math.random() * this.mano.length), 1);
+      // Se levanta dentro del carro y se lleva las cartas en su bolsa.
+      this.asaltos.push({ x: this.x, estado: 'levanta', t: 0, dir: Math.random() < 0.5 ? -1 : 1, bolsa: [] });
       this.sacudida = 0.5;
-      this.avisar(n ? `¡El ladrón os roba ${n > 1 ? `${n} cartas` : '1 carta'}!` : 'El ladrón no encuentra nada que robar');
       return;
     }
     this.mano.push(c.k);
@@ -187,6 +228,38 @@ export class Motor {
       this.avisar('Carro lleno: se cae la carta más antigua', 1.4);
     }
     this.construir();
+  }
+
+  /** Los ladrones del suelo: aparecen, van al carro, roban y huyen con la bolsa. */
+  private moverLadrones(dt: number) {
+    for (const a of this.asaltos) {
+      a.t += dt;
+      if (a.estado === 'aparece' && a.t >= APARECE_S) { a.estado = 'corre'; a.t = 0; }
+      if (a.estado === 'corre') {
+        const d = this.x - a.x;
+        a.dir = Math.sign(d) || a.dir;
+        a.x += Math.max(-reglas.velLadron * dt, Math.min(reglas.velLadron * dt, d));
+        if (Math.abs(this.x - a.x) < 6) this.robar(a);
+      }
+      if (a.estado === 'levanta') {
+        a.x = this.x;
+        if (a.t >= LEVANTA_S) this.robar(a);
+      }
+      if (a.estado === 'huye') a.x += a.dir * reglas.velLadron * dt;
+    }
+    this.asaltos = this.asaltos.filter((a) => a.estado !== 'huye' || (a.x > -300 && a.x < ANCHO + 300));
+  }
+
+  private robar(a: Asalto) {
+    const n = this.fase !== 'juego' ? 0 : this.mano.length;
+    for (let i = 0; i < n; i++) a.bolsa.push(...this.mano.splice(Math.floor(Math.random() * this.mano.length), 1));
+    this.sacudida = 0.5;
+    if (this.fase === 'juego')
+      this.avisar(n ? `¡El ladrón se lleva ${n > 1 ? `${n} cartas` : '1 carta'} en la bolsa!` : 'El ladrón no encuentra nada que robar');
+    a.estado = 'huye';
+    a.t = 0;
+    // Huye por el borde más cercano.
+    a.dir = a.x < ANCHO / 2 ? -1 : 1;
   }
 
   private construir() {
