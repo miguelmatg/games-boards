@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { findBattle } from '../battles.ts';
 import { crearEscapeTele } from '../escape/tele.ts';
 import { crearLluviaTele } from '../lluvia/tele.ts';
+import { crearJuntosTele } from '../juntos/tele.ts';
 import { montarPanelAjustes } from './ajustes.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { reglasJuego } from './reglas.ts';
@@ -66,6 +67,7 @@ export function iniciarTele(inicial: Escena) {
   const juegos: Partial<Record<Escena, JuegoTele>> = {
     1: crearEscapeTele(sesion),
     2: crearLluviaTele(sesion),
+    3: crearJuntosTele(sesion),
   };
   let escena: Escena = 0, fase: Fase = 'menu';
   // Si la tele se abre directamente en una batalla, no se repite el inicio del cómic.

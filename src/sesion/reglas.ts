@@ -45,4 +45,19 @@ export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
     sola: 'Si la protagonista juega sola no hay cartas de colores: solo tiene que esquivar a los ladrones.',
     master: 'El máster mira la tele y puede terminar la batalla desde su móvil.',
   },
+  3: {
+    titulo: 'Juntos hasta la puerta',
+    protagonista: [
+      'Mantén pulsada la mitad izquierda o derecha de abajo para andar, y toca arriba (o desliza hacia arriba) para saltar.',
+      'Solo María puede coger la llave y abrir la puerta.',
+      'Hay 3 niveles y nadie llega solo: subíos unos encima de otros, pisad botones y empujad juntos.',
+    ],
+    ayudantes: [
+      'El primer ayudante mueve a Lucas y los demás, una ficha de parchís de su color. Los controles son los mismos que los de María.',
+      'Ayudad a María a llegar a la llave: haced de escalón, pisad los botones y empujad el fardo entre todos.',
+      'El nivel se acaba cuando habéis entrado todos por la puerta.',
+    ],
+    sola: 'Si la protagonista juega sola, mueve también a Lucas: con un botón del móvil pasa de María a Lucas y al revés.',
+    master: 'El máster mira la tele y puede terminar la batalla desde su móvil.',
+  },
 };

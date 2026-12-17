@@ -167,6 +167,27 @@ probar sin móviles.
 - **Arte:** basta con sustituir las imágenes de `public/assets/lluvia/` por otras con el mismo
   nombre. Tamaños y proporciones en `public/assets/lluvia/LEEME.md`.
 
+## Batalla 3 · Juntos hasta la puerta
+
+Plataformas cooperativo en tres niveles: el tablero del Parchís, la Isla de las Ovejas y la torre
+del Máster. Cada jugador mueve su muñeco: la protagonista a María, el primer ayudante a Lucas y los
+demás una ficha de parchís de su color. En el móvil se mantiene pulsada la mitad izquierda o
+derecha de abajo para andar y se toca arriba (o se desliza el dedo hacia arriba) para saltar.
+
+- Los muñecos chocan entre sí, así que se suben unos encima de otros para llegar alto.
+- **Solo María coge la llave** y abre la puerta. El nivel se acaba cuando han entrado todos.
+- Nivel 1: un botón que saca un escalón. Nivel 2: empujar entre dos un fardo de lana al agua y
+  pisar dos botones a la vez. Nivel 3: un ascensor que solo sube con dos encima, mientras el Máster
+  tira dados que marean (y hacen soltar la llave).
+- **Sin ayudantes**, la protagonista mueve a María y a Lucas, y pasa de uno a otro con un botón del
+  móvil. Desde su móvil también puede empezar el nivel otra vez si se quedan atascados.
+
+En la tele, para probar sin móviles: flechas y ↑ o espacio, María; A, D y W, Lucas; C cambia a
+quién mueven las flechas cuando no hay ayudantes; R empieza el nivel otra vez.
+
+- Los mapas y la física están en `src/juntos/niveles.ts`. Abajo a la derecha de la tele va el QR
+  para unirse: ahí no se pone nada importante.
+
 ## Desarrollo
 
 Requiere Node 26 (`.nvmrc`).

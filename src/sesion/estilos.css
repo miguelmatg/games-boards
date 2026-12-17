@@ -409,3 +409,25 @@ body.es-tele #version { font-size: 16px; left: 14px; bottom: 10px; }
 #btnJugar { width: 100%; max-width: 360px; padding: 18px; font-size: 21px; color: #2a0e5c; background: #ffe66d; }
 #btnJugar:disabled { opacity: 1; background: #7dffb0; font-size: 18px; }
 #btnJugarYa { width: 100%; max-width: 360px; padding: 12px; font-size: 16px; background: #3a2a7a; color: #fff; }
+
+/* ---------- Juntos hasta la puerta (batalla 3) ---------- */
+#mandoJuntos { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#mandoJuntos header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+#juntosRotulo { font-weight: 800; font-size: 18px; }
+#juntosRotulo small { display: block; font-weight: 400; opacity: .7; font-size: 14px; }
+#juntosQuien { font-weight: 800; font-size: 18px; text-align: right; }
+#juntosPista { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.08);
+  border-left: 6px solid var(--sala, #ffe66d); font-size: 16px; line-height: 1.3; min-height: 2.6em; }
+#juntosSaltar, #juntosAndar > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 22px; background: rgba(255,255,255,.06); border: 2px dashed rgba(255,255,255,.2); text-align: center; padding: 12px;
+  transition: background .08s, border-color .08s; }
+#juntosSaltar { flex: 2; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#juntosAndar { flex: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#juntosAndar > div { pointer-events: none; }
+#juntosSaltar b, #juntosAndar b { font-size: 64px; line-height: 1; opacity: .6; }
+#juntosSaltar span, #juntosAndar span { font-size: 15px; opacity: .5; }
+#juntosSaltar.activo, #juntosAndar > .activo { background: color-mix(in srgb, var(--sala, #ffe66d) 20%, transparent);
+  border-color: var(--sala, #ffe66d); border-style: solid; }
+#juntosSaltar.activo b, #juntosAndar > .activo b { opacity: 1; color: var(--sala, #ffe66d); }
+#juntosCambiar { padding: 14px; font-size: 18px; background: #ffe66d; color: #2a0e5c; }
