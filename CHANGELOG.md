@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/miguelmatg/games-boards/compare/v1.6.0...v1.7.0) (2026-12-17)
+
+
+### Features
+
+* **juntos:** 5 niveles, aviso de mala conexión en la tele y ajustes arriba ([3f46324](https://github.com/miguelmatg/games-boards/commit/3f46324df0ee645a63fb62482060ceff3005d6ec))
+
 ## [1.6.0](https://github.com/miguelmatg/games-boards/compare/v1.5.0...v1.6.0) (2026-12-17)
 
 
