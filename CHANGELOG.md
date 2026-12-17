@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.8.0](https://github.com/miguelmatg/games-boards/compare/v1.7.0...v1.8.0) (2026-12-17)
+
+
+### Features
+
+* **clicker:** batalla 4, clicker contra el Máster ([e647a3b](https://github.com/miguelmatg/games-boards/commit/e647a3bc4b67c215a75082d030e367ae20088793))
+* **clicker:** batalla 4, clicker contra el Máster ([f82cd8c](https://github.com/miguelmatg/games-boards/commit/f82cd8cb518cdda5565ab45cf265385c92b6ab4e))
+* **clicker:** duración de 8 a 10 minutos con ajuste por tiempo ([b99145a](https://github.com/miguelmatg/games-boards/commit/b99145aef804d9e26e0b76c642b4935408480844))
+* **clicker:** duración de 8 a 10 minutos con ajuste por tiempo ([8d38c16](https://github.com/miguelmatg/games-boards/commit/8d38c1637085df589a83d7c95a2bbc3282d323bd))
+* **clicker:** Máster compartido y vida escalada por jugadores ([a395a63](https://github.com/miguelmatg/games-boards/commit/a395a63cfd3230bc37501ae0ad43dde85e4304f7))
+
 ## [1.7.0](https://github.com/miguelmatg/games-boards/compare/v1.6.0...v1.7.0) (2026-12-17)
 
 
