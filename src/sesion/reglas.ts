@@ -50,7 +50,7 @@ export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
     protagonista: [
       'Mantén ◀ o ▶ (abajo a la izquierda) para andar y pulsa Saltar (abajo a la derecha). Con un pulgar en cada lado, saltos en diagonal.',
       'La llave está alta: súbete encima de los demás para cogerla (en el nivel 1, por una escalera de todos). Solo María puede llevarla a la puerta.',
-      'Hay 5 niveles y cada uno se hace para los que sois: sin todos, no se pasa. En el último os espera el Máster.',
+      'Hay 5 niveles y cada uno se hace para los que sois: sin todos, no se pasa. En el último vais atados con una cuerda.',
     ],
     ayudantes: [
       'Cada uno mueve su muñeco (el primero, a Lucas) con los mismos botones que María.',
