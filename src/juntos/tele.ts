@@ -1,7 +1,7 @@
 import type { JuegoTele, JugadorTele, Sesion } from '../sesion/tele.ts';
 import { dibujar, precargar } from './dibujo.ts';
 import { Motor, type Entra } from './motor.ts';
-import { COLORES, NIVELES } from './niveles.ts';
+import { MAX_MUNECOS, NIVELES, OTROS } from './niveles.ts';
 import { REPITE_DIR_MS, type EstadoJuntos, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // «Juntos hasta la puerta» en la tele. La protagonista mueve a María, el primer ayudante a
@@ -18,9 +18,10 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
   let sel: 'maria' | 'lucas' = 'maria';
   /** Lo que mantiene pulsado cada jugador y hasta cuándo vale (si el móvil calla, se para). */
   const dirs = new Map<string, { d: -1 | 0 | 1; hasta: number }>();
-  /** Orden de llegada de los ayudantes: el primero que está lleva a Lucas. Y el color de cada ficha. */
+  /** Orden de llegada de los ayudantes: el primero que está lleva a Lucas. Y el aspecto de los demás. */
   const llegada: string[] = [];
-  const colores = new Map<string, number>();
+  const aspectos = new Map<string, number>();
+  let cambioDesde = 0;
   const ultimos = new Map<string, string>();
   precargar();
 
@@ -48,25 +49,37 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
   function claveDe(j: JugadorTele): string | undefined {
     if (j.rol === 'protagonista') return soloAhora() ? sel : 'maria';
     if (j.rol !== 'ayudante') return undefined;
-    return lucasDe() === j.id ? 'lucas' : j.id;
+    if (lucasDe() === j.id) return 'lucas';
+    return m.muneco(j.id) ? j.id : undefined;
   }
 
-  /** Quién juega: María, Lucas (siempre, aunque nadie lo lleve) y una ficha por ayudante de más. */
+  /**
+   * Quién juega: María, Lucas (siempre: si no hay ayudantes lo mueve la protagonista) y un muñeco
+   * por cada ayudante de más, hasta 6 en total. Los que pasen de 6 miran.
+   */
   function verMunecos() {
     for (const j of ayudantes()) if (!llegada.includes(j.id)) llegada.push(j.id);
     const lucas = lucasDe();
     const lista: Entra[] = [{ clave: 'maria', nombre: 'María', tipo: 'maria' }, { clave: 'lucas', nombre: 'Lucas', tipo: 'lucas' }];
-    for (const j of ayudantes()) {
-      if (j.id === lucas) continue;
-      let c = colores.get(j.id);
-      if (c === undefined) {
-        const usados = new Set(ayudantes().map((x) => colores.get(x.id)));
-        c = COLORES.findIndex((_, k) => !usados.has(k));
-        if (c < 0) c = colores.size % COLORES.length;
-        colores.set(j.id, c);
+    const hay = new Set(ayudantes().map((j) => j.id));
+    for (const id of llegada) {
+      const j = ayudantes().find((x) => x.id === id);
+      if (!j || id === lucas || lista.length >= MAX_MUNECOS) continue;
+      let c = aspectos.get(id);
+      if (c === undefined || [...aspectos].some(([otro, k]) => otro !== id && k === c && hay.has(otro) && llegada.indexOf(otro) < llegada.indexOf(id))) {
+        const usados = new Set([...aspectos].filter(([otro]) => otro !== id && hay.has(otro)).map(([, k]) => k));
+        c = OTROS.findIndex((_, k) => !usados.has(k));
+        aspectos.set(id, c);
       }
-      lista.push({ clave: j.id, nombre: j.nombre, tipo: 'ficha', color: c });
+      lista.push({ clave: id, nombre: j.nombre, tipo: 'otro', aspecto: c });
     }
+    // Si cambia cuántos son, el nivel empieza otra vez hecho para ellos, pero solo si el cambio
+    // dura unos segundos: un móvil que pierde la red un momento no lo reinicia.
+    if (Math.max(2, lista.length) !== m.hechoPara && m.fase === 'juego') {
+      cambioDesde ||= performance.now();
+      if (performance.now() - cambioDesde < 3000) return;
+    }
+    cambioDesde = 0;
     m.ponerMunecos(lista);
     // Si el que mueve la protagonista ya ha entrado por la puerta, pasa al otro.
     if (soloAhora() && m.muneco(sel)?.dentro) sel = sel === 'maria' ? 'lucas' : 'maria';
@@ -76,17 +89,18 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
     if (!soloAhora()) return;
     const otro = sel === 'maria' ? 'lucas' : 'maria';
     if (m.muneco(otro)?.dentro) return;
-    m.mover(sel, 0);
+    const antes = m.muneco(sel);
+    if (antes) antes.dir = 0;
     sel = otro;
   }
 
   function estado(j: JugadorTele): EstadoJuntos {
     const clave = claveDe(j), mu = clave ? m.muneco(clave) : undefined;
     const otro = sel === 'maria' ? 'lucas' : 'maria';
-    const color = !mu ? '#ffe66d' : mu.tipo === 'ficha' ? COLORES[mu.color]?.css ?? '#ffe66d' : mu.tipo === 'maria' ? '#ff8fc3' : '#7fd3ff';
+    const color = !mu ? '#ffe66d' : mu.tipo === 'otro' ? OTROS[mu.aspecto]?.ropa ?? '#ffe66d' : mu.tipo === 'maria' ? '#ff8fc3' : '#7fd3ff';
     return {
       nivel: m.n + 1, niveles: NIVELES.length, nombreNivel: m.nivel.nombre,
-      muneco: mu ? (mu.tipo === 'ficha' ? `la ficha ${COLORES[mu.color]?.nombre.toLowerCase() ?? ''}` : mu.nombre) : null,
+      muneco: mu ? (mu.tipo === 'otro' ? `tu muñeco ${OTROS[mu.aspecto]?.nombre.toLowerCase() ?? ''}` : mu.nombre) : null,
       color,
       cambiarA: j.rol === 'protagonista' && soloAhora() && !m.muneco(otro)?.dentro ? m.muneco(otro)?.nombre ?? null : null,
       pista: m.pista(),

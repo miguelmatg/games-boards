@@ -1,23 +1,23 @@
 // Niveles y reglas de «Juntos hasta la puerta» (batalla 3). Todo lo que se puede ajustar está aquí.
 //
-// El mundo mide 800 × 450 (32 × 18 casillas de 25) y la tele lo pinta estirado a 1920 × 1080.
-// En los mapas, cada letra es una casilla:
-//   #  suelo o pared           .  aire
-//   M  sale María              L  sale Lucas (los demás muñecos salen a su derecha)
-//   K  la llave                D  la puerta
-//   b  botón                   S  escalón que sale mientras alguien pisa el botón
-//   B  fardo de lana           G  reja que se abre al pisar los dos botones a la vez
-//   W  agua
+// Los niveles se construyen según cuántos muñecos juegan (de 2 a 6) para que hagan falta todos:
+// la báscula solo abre la reja con todos encima, el fardo solo se mueve si empujan todos, hay un
+// botón por muñeco y el ascensor solo sube con todos encima. La llave siempre está a la altura
+// de dos: María tiene que subirse encima de otro.
 //
-// Abajo a la derecha (las 4 últimas columnas y las 5 últimas filas) la tele pone el QR para
-// unirse: ahí no va nada importante.
+// El mundo mide 800 × 450 y la tele lo pinta estirado a 1920 × 1080. Abajo a la derecha
+// (x > 717, y > 340) la tele pone el QR para unirse: ahí no va nada importante.
 
-export const T = 25, COLS = 32, FILAS = 18, ANCHO = COLS * T, ALTO = FILAS * T;
+export const ANCHO = 800, ALTO = 450, T = 25;
+export const MIN_MUNECOS = 2, MAX_MUNECOS = 6;
+
+/** Todos los muñecos miden lo mismo. */
+export const MUNECO = { w: 22, h: 40 };
 
 export const fisica = {
   /** Gravedad (px/s²). */
   gravedad: 1800,
-  /** Velocidad al saltar (px/s). */
+  /** Velocidad al saltar (px/s): con esta gravedad se sube unos 75 px. */
   salto: 520,
   /** Velocidad andando (px/s). */
   paso: 170,
@@ -30,73 +30,106 @@ export const fisica = {
 /** Segundos entre dado y dado del Máster en el nivel 3 (más un poco al azar). */
 export const dadosMaster = { cada: 3.2, azar: 1.4, aviso: 1.1 };
 
+/**
+ * Altura de la repisa de la llave sobre el suelo: saltando sola María no llega (sube unos 75 px);
+ * subida encima de otro, sí (sobran unos 30 px).
+ */
+export const ALTURA_LLAVE = MUNECO.h + 45;
+
 export type Tema = 'parchis' | 'isla' | 'conquista';
+
+/**
+ * Piezas del mundo: suelo y paredes (macizos), reja (maciza hasta que se pisan todos los botones
+ * o la báscula) y agua (te devuelve al principio; el fardo flota en ella).
+ */
+export interface Bloque { x: number; y: number; w: number; h: number; k: 'suelo' | 'reja' | 'agua' }
 
 export interface Nivel {
   nombre: string;
   tema: Tema;
-  mapa: string[];
-  /** Ascensor del nivel 3: x, ancho, y abajo y arriba. */
+  bloques: Bloque[];
+  /** Dónde salen los muñecos, de izquierda a derecha, y la altura de sus pies. */
+  salidas: number[];
+  sueloSalida: number;
+  llave: { x: number; y: number };
+  /** Puerta: x de su borde izquierdo y altura del suelo donde está. */
+  puerta: { x: number; y: number };
+  /** Botones (abren la reja si se pisan todos a la vez): x de su borde izquierdo y altura del suelo. */
+  botones: { x: number; y: number }[];
+  /** Báscula: abre la reja cuando están todos encima (también subidos unos en otros). */
+  bascula?: { x: number; y: number; w: number };
+  fardo?: { x: number; y: number };
   ascensor?: { x: number; w: number; abajo: number; arriba: number };
 }
 
-const V = '................................', S = '################################';
+const salidas = (x0: number, n: number) => Array.from({ length: n }, (_, i) => x0 + i * 23);
 
-export const NIVELES: readonly Nivel[] = [
-  {
-    nombre: 'El tablero del Parchís', tema: 'parchis', mapa: [V, V, V, V, V, V, V, V, V, V, V,
-      '............K...................',
-      '............##..................',
-      '............##..................',
-      '...........S##..................',
-      '...M.L.....S##.......b...D......',
-      S, S],
-  },
-  {
-    nombre: 'La Isla de las Ovejas', tema: 'isla', mapa: [
-      '.........................G......',
-      '.........................G......',
-      '.........................G......',
-      '.........................G......',
-      '.........................G......',
-      '.........................G......',
-      '.........................G......',
-      '.........................G......',
-      '.........................G......',
-      '....................K....G......',
-      '...................###...G......',
-      '.........................G......',
-      '.....B...................G......',
-      '.M.L................b...bG.D....',
-      '#############......#############',
-      '#############......#############',
-      '#############WWWWWW#############',
-      '#############WWWWWW#############'],
-  },
-  {
-    nombre: 'La torre del Máster', tema: 'conquista', ascensor: { x: 350, w: 75, abajo: 400, arriba: 175 }, mapa: [V, V, V, V, V, V,
-      '.............................D..',
-      '.................###############',
-      V, V, V,
-      '.K..............................',
-      '####............................',
-      V, V,
-      '......M.L.......................',
-      '##############...###############',
-      S],
-  },
-];
+/** Nivel 1: María se sube encima de otro para coger la llave; la báscula abre la reja con todos encima. */
+function parchis(n: number): Nivel {
+  const suelo = 400, reja = 600;
+  const bloques: Bloque[] = [
+    { x: 0, y: suelo, w: ANCHO, h: ALTO - suelo, k: 'suelo' },
+    { x: 250, y: suelo - ALTURA_LLAVE, w: 75, h: 15, k: 'suelo' },
+    { x: reja, y: 0, w: 25, h: suelo, k: 'reja' },
+  ];
+  const w = n * 26 + 14;
+  return {
+    nombre: 'El tablero del Parchís', tema: 'parchis', bloques, salidas: salidas(20, n), sueloSalida: suelo,
+    llave: { x: 278, y: suelo - ALTURA_LLAVE - 14 }, puerta: { x: 650, y: suelo }, botones: [],
+    bascula: { x: Math.round(470 - w / 2), y: suelo, w },
+  };
+}
 
-/** Cuántos muñecos tienen que subirse al ascensor para que suba. */
-export const EN_ASCENSOR = 2;
+/** Nivel 2: empujar entre todos el fardo al agua, un botón por muñeco y María encima de otro para la llave. */
+function isla(n: number): Nivel {
+  const H = ALTURA_LLAVE, suelo = 350, hueco = { x: 325, w: 150 }, reja = 600;
+  const bloques: Bloque[] = [
+    { x: 0, y: suelo, w: hueco.x, h: ALTO - suelo, k: 'suelo' },
+    { x: hueco.x + hueco.w, y: suelo, w: ANCHO - hueco.x - hueco.w, h: ALTO - suelo, k: 'suelo' },
+    { x: hueco.x, y: 400, w: hueco.w, h: ALTO - 400, k: 'agua' },
+    // La repisa de la llave, pegada a la reja.
+    { x: 540, y: suelo - H, w: reja - 540, h: 15, k: 'suelo' },
+    { x: reja, y: 0, w: 25, h: suelo, k: 'reja' },
+  ];
+  // Los botones, repartidos por la orilla izquierda; los de la derecha quedan bajo el fardo.
+  const botones = Array.from({ length: n }, (_, i) => ({ x: Math.round(15 + (i * (hueco.x - 50)) / (n - 1)), y: suelo }));
+  return {
+    nombre: 'La Isla de las Ovejas', tema: 'isla', bloques, salidas: salidas(8, n), sueloSalida: suelo,
+    llave: { x: 562, y: suelo - H - 14 }, puerta: { x: 650, y: suelo }, botones, fardo: { x: 150, y: suelo - 50 },
+  };
+}
+
+/** Nivel 3: María encima de otro para la llave y un ascensor que solo sube con todos encima. El Máster tira dados. */
+function conquista(n: number): Nivel {
+  const H = ALTURA_LLAVE, suelo = 400, arriba = 175, ax = 350, aw = Math.max(75, n * 24 + 12);
+  const bloques: Bloque[] = [
+    { x: 0, y: suelo, w: ax, h: ALTO - suelo, k: 'suelo' },
+    { x: ax + aw, y: suelo, w: ANCHO - ax - aw, h: ALTO - suelo, k: 'suelo' },
+    { x: ax + aw, y: arriba, w: ANCHO - ax - aw, h: 25, k: 'suelo' },
+    { x: 0, y: suelo - H, w: 75, h: 25, k: 'suelo' },
+  ];
+  return {
+    nombre: 'La torre del Máster', tema: 'conquista', bloques, salidas: salidas(130, n), sueloSalida: suelo,
+    llave: { x: 25, y: suelo - H - 14 }, puerta: { x: ANCHO - 70, y: arriba }, botones: [],
+    ascensor: { x: ax, w: aw, abajo: suelo, arriba },
+  };
+}
+
+export const NIVELES = [parchis, isla, conquista] as const;
+export const crearNivel = (i: number, munecos: number) =>
+  NIVELES[i](Math.max(MIN_MUNECOS, Math.min(MAX_MUNECOS, munecos)));
 
 /**
- * Los muñecos de los ayudantes a partir del segundo: fichas de parchís de colores (el primer
- * ayudante lleva a Lucas).
+ * Aspecto de cada muñeco, todos en 2D de perfil y del mismo tamaño: María, Lucas (el primer
+ * ayudante) y los demás ayudantes, cada uno con su color y un detalle para distinguirlos. Se
+ * pintan con formas; se pueden cambiar por dibujos.
  */
-export const COLORES = [
-  { nombre: 'Roja', css: '#e4312b', img: 'assets/escape/ficha-roja.webp' },
-  { nombre: 'Azul', css: '#2b6cd8', img: 'assets/escape/ficha-azul.webp' },
-  { nombre: 'Verde', css: '#2fa84f', img: 'assets/escape/ficha-verde.webp' },
-  { nombre: 'Amarilla', css: '#ffcf1f', img: 'assets/escape/ficha-amarilla.webp' },
-] as const;
+export interface Aspecto { nombre: string; ropa: string; pelo: string; piel: string; detalle: 'melena' | 'flequillo' | 'gorra' | 'gafas' | 'lazo' | 'gorro' }
+export const MARIA: Aspecto = { nombre: 'María', ropa: '#ff6fae', pelo: '#6b3a1e', piel: '#f6d2b5', detalle: 'melena' };
+export const LUCAS: Aspecto = { nombre: 'Lucas', ropa: '#3d8bff', pelo: '#a8692e', piel: '#f8d9c0', detalle: 'flequillo' };
+export const OTROS: readonly Aspecto[] = [
+  { nombre: 'Rojo', ropa: '#e4312b', pelo: '#3b2414', piel: '#e9b98f', detalle: 'gorra' },
+  { nombre: 'Verde', ropa: '#2fa84f', pelo: '#e0b04a', piel: '#f6d2b5', detalle: 'gafas' },
+  { nombre: 'Morado', ropa: '#8a4fd8', pelo: '#1d1d1d', piel: '#c98d63', detalle: 'lazo' },
+  { nombre: 'Naranja', ropa: '#ff8a1f', pelo: '#8a3b12', piel: '#f3c9a6', detalle: 'gorro' },
+];

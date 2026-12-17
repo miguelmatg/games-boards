@@ -15,7 +15,7 @@ export function montarMandoJuntos(enviar: (m: MensajeMovil) => void) {
   function pintar(e: EstadoJuntos) {
     const quien = rol === 'protagonista' ? `${iconoRol('protagonista')} Protagonista` : `${iconoRol('ayudante')} Ayudante`;
     $('juntosRotulo').innerHTML = `${quien}<small>Nivel ${e.nivel} de ${e.niveles}: ${e.nombreNivel}</small>`;
-    $('juntosQuien').innerHTML = e.muneco ? `Mueves a <b style="color:${e.color}">${e.muneco}</b>` : '';
+    $('juntosQuien').innerHTML = e.muneco ? `Mueves a <b style="color:${e.color}">${e.muneco}</b>` : 'Ya sois 6 muñecos: mira la tele y anima';
     $('juntosPista').textContent = e.pista;
     document.body.style.setProperty('--sala', e.color);
     const cambiar = $('juntosCambiar');
