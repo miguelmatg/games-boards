@@ -60,4 +60,20 @@ export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
     sola: 'Si la protagonista juega sola, mueve también a Lucas: con un botón del móvil pasa de María a Lucas y al revés.',
     master: 'El máster mira la tele y puede terminar la batalla desde su móvil.',
   },
+  4: {
+    titulo: 'Contra el Máster',
+    protagonista: [
+      'Toca el sombrero 🎩 en tu móvil para golpear al Máster. Es un solo Máster para todos: el daño de cada uno se suma.',
+      'Hay 10 fases y el Máster aguanta más en cada una. Si nadie lo golpea, se cura.',
+      'Entre fases eliges 1 de 3 cartas solo tuyas: más daño, críticos, sangrado, velocidad… y se acumulan.',
+      'Con la carta del auto-ataque, golpeas solo; las cartas de velocidad y de daño lo hacen más fuerte.',
+    ],
+    ayudantes: [
+      'Jugáis igual que la protagonista: cada uno con sus cartas, todos contra el mismo Máster.',
+      'En la tele veis la vida del Máster, cuánto daño mete cada uno y sus cartas.',
+      'Cuando el Máster caiga en la fase 10, se acaba la batalla. Cuantos más seáis, más aguanta.',
+    ],
+    sola: 'Si la protagonista juega sola, el Máster aguanta menos: es todo para ella.',
+    master: 'El máster mira la tele y puede terminar la batalla desde su móvil.',
+  },
 };

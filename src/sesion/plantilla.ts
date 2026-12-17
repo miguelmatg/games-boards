@@ -181,5 +181,17 @@ export const plantilla = /* html */ `
     <button id="juntosCambiar" hidden></button>
     <button id="juntosReiniciar" class="enlace" hidden>↺ Empezar el nivel otra vez</button>
   </div>
+  <div id="mandoClicker" hidden>
+    <header><div id="clickRotulo">…</div><span id="clickEco"></span></header>
+    <div id="clickVida"><div id="clickVidaRelleno"></div><span id="clickVidaTexto"></span></div>
+    <div id="clickLucha">
+      <button id="clickMaster" aria-label="Golpear al Máster"><span>🎩</span><div id="clickNumeros"></div></button>
+      <p class="tenue">¡Toca al Máster todo lo rápido que puedas!</p>
+    </div>
+    <div id="clickOferta" hidden><h2 id="clickOfertaTitulo"></h2><div id="clickOfertaCartas"></div></div>
+    <div id="clickFin" hidden><div id="clickFinTexto"></div></div>
+    <div id="clickStats"></div>
+    <div id="clickCartasMias"></div>
+  </div>
 </div>
 `;

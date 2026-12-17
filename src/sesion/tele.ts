@@ -4,6 +4,7 @@ import { findBattle } from '../battles.ts';
 import { crearEscapeTele } from '../escape/tele.ts';
 import { crearLluviaTele } from '../lluvia/tele.ts';
 import { crearJuntosTele } from '../juntos/tele.ts';
+import { crearClickerTele } from '../clicker/tele.ts';
 import { montarPanelAjustes } from './ajustes.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { reglasJuego } from './reglas.ts';
@@ -68,6 +69,7 @@ export function iniciarTele(inicial: Escena) {
     1: crearEscapeTele(sesion),
     2: crearLluviaTele(sesion),
     3: crearJuntosTele(sesion),
+    4: crearClickerTele(sesion),
   };
   let escena: Escena = 0, fase: Fase = 'menu';
   // Si la tele se abre directamente en una batalla, no se repite el inicio del cómic.

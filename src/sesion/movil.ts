@@ -8,6 +8,8 @@ import { montarMandoLluvia } from '../lluvia/movil.ts';
 import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { montarMandoJuntos } from '../juntos/movil.ts';
 import type { MensajeTele as MsgJuntos } from '../juntos/tipos.ts';
+import { montarMandoClicker } from '../clicker/movil.ts';
+import type { MensajeTele as MsgClicker } from '../clicker/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
 import { iconoRol } from './iconos.ts';
 import { reglasJuego } from './reglas.ts';
@@ -34,6 +36,7 @@ export function iniciarMovil(quiere?: Escena) {
   const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }), () => enviar({ t: 'terminar' }));
   const lluvia = montarMandoLluvia((m) => enviar({ t: 'juego', m }));
   const juntos = montarMandoJuntos((m) => enviar({ t: 'juego', m }), () => conn?.peerConnection);
+  const clicker = montarMandoClicker((m) => enviar({ t: 'juego', m }), () => conn?.peerConnection);
   // ⚙️ Ajustes: la vibración de este móvil y, para la protagonista y el máster, el sonido de la tele.
   const panelAjustes = montarPanelAjustes($('ajustesMovil'), {
     sonido: false,
@@ -152,6 +155,7 @@ export function iniciarMovil(quiere?: Escena) {
       escape.rol(rol);
       lluvia.rol(rol);
       juntos.rol(rol);
+      clicker.rol(rol);
       // El sonido de la tele lo llevan la protagonista y el máster.
       panelAjustes.sonido(rol === 'protagonista' || rol === 'master');
     }
@@ -167,6 +171,7 @@ export function iniciarMovil(quiere?: Escena) {
     if (m.t === 'juego' && escena === 1 && fase === 'juego') escape.recibir(m.m as MsgEscape);
     if (m.t === 'juego' && escena === 2 && fase === 'juego') lluvia.recibir(m.m as MsgLluvia);
     if (m.t === 'juego' && escena === 3 && fase === 'juego') juntos.recibir(m.m as MsgJuntos);
+    if (m.t === 'juego' && escena === 4) clicker.recibir(m.m as MsgClicker);
   }
 
   /** Elegir rol si hace falta; si no, la pantalla de la escena. */
@@ -178,6 +183,7 @@ export function iniciarMovil(quiere?: Escena) {
       $('mandoEscape').hidden = true;
       $('mandoLluvia').hidden = true;
       $('mandoJuntos').hidden = true;
+      $('mandoClicker').hidden = true;
       $('espera').hidden = true;
       const ocupado = protagonista !== null && rol !== 'protagonista';
       const btn = $('btnProta') as HTMLButtonElement;
@@ -202,6 +208,7 @@ export function iniciarMovil(quiere?: Escena) {
     $('mandoEscape').hidden = true;
     $('mandoLluvia').hidden = true;
     $('mandoJuntos').hidden = true;
+    $('mandoClicker').hidden = true;
     $('espera').hidden = false;
     $('esperaRol').textContent = '⏳';
     $('esperaTexto').innerHTML = html;
@@ -214,10 +221,11 @@ export function iniciarMovil(quiere?: Escena) {
     document.body.style.setProperty('--sala', '#ffe66d');
     const master = rol === 'master';
     // El máster tiene su panel en el escape room; en las demás batallas, los botones de la tele.
-    const mando = f === 'juego' && (b === 1 || ((b === 2 || b === 3) && !master));
+    const mando = f === 'juego' && (b === 1 || ((b === 2 || b === 3 || b === 4) && !master));
     $('mandoEscape').hidden = !(mando && b === 1);
     $('mandoLluvia').hidden = !(mando && b === 2);
     $('mandoJuntos').hidden = !(mando && b === 3);
+    $('mandoClicker').hidden = !(mando && b === 4);
     $('espera').hidden = mando;
     if (mando) return;
     const soyProta = rol === 'protagonista' || master;
