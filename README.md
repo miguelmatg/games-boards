@@ -45,7 +45,10 @@ optimizadas de `public/assets/`. El `.gitignore` bloquea el resto.
 3. La protagonista pulsa «Empezar el cómic»: la tele pone la animación de inicio y pasa a
    «Abrid el cómic y empezad a leer».
 4. Al llegar a un QR, la protagonista lo escanea con el botón 📷 de la web (o con la cámara del
-   móvil). La tele pone la presentación de esa batalla, empieza el juego y, al terminarlo, la
+   móvil). La tele pone la presentación de esa batalla y, si ya tiene juego, la **pantalla de
+   reglas**: qué hace la protagonista, qué hacen los ayudantes y, abajo, quién es cada uno. El juego
+   empieza cuando todos pulsan «Jugar (n/n)» en su móvil (el máster puede empezar sin esperar, y
+   en la tele vale Intro). Los textos están en `src/sesion/reglas.ts`. Al terminar el juego, la
    animación de fin y «Seguid leyendo en la página N». Así con cada batalla. Si otro escanea el
    QR, la tele no se mueve.
 

@@ -41,9 +41,10 @@ export type Escena = 0 | 1 | 2 | 3 | 4;
 /**
  * En qué punto está la tele dentro de la escena:
  * menu → inicio (animación del cómic) → lectura → presentacion (animación de la batalla)
- * → juego → final (animación de fin) → lectura → presentacion de la siguiente…
+ * → reglas (solo si la batalla tiene juego) → juego → final (animación de fin) → lectura
+ * → presentacion de la siguiente…
  */
-export type Fase = 'menu' | 'inicio' | 'lectura' | 'presentacion' | 'juego' | 'final';
+export type Fase = 'menu' | 'inicio' | 'lectura' | 'presentacion' | 'reglas' | 'juego' | 'final';
 
 export type MsgMovil =
   /** Al entrar. `id` es fijo por móvil (localStorage) para reconocerlo si vuelve a entrar. */
@@ -58,6 +59,10 @@ export type MsgMovil =
   | { t: 'saltar' }
   /** Prueba: da por terminada una batalla que aún no tiene juego. */
   | { t: 'terminar' }
+  /** En la pantalla de reglas: este jugador pulsa «Jugar». */
+  | { t: 'listo' }
+  /** El máster empieza el juego sin esperar a que todos pulsen «Jugar». */
+  | { t: 'jugarYa' }
   /** Mensaje para el juego de la escena actual. */
   | { t: 'juego'; m: unknown }
   /** La protagonista o el máster cambian el sonido de la tele. */
@@ -76,6 +81,8 @@ export type MsgTele =
   | { t: 'escena'; b: Escena; f: Fase }
   /** Este móvil ha vuelto a entrar desde otra pestaña: la antigua se queda quieta. */
   | { t: 'fuera' }
+  /** Pantalla de reglas: cuántos han pulsado «Jugar» de cuántos, y si este móvil ya lo ha hecho. */
+  | { t: 'listos'; n: number; total: number; yo: boolean }
   /** Los ajustes de sonido de la tele, para enseñarlos en el móvil. */
   | { t: 'sonido'; a: AjustesSonido }
   | { t: 'juego'; m: unknown };

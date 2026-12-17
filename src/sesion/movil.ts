@@ -8,6 +8,7 @@ import { montarMandoLluvia } from '../lluvia/movil.ts';
 import type { MensajeTele as MsgLluvia } from '../lluvia/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
 import { iconoRol } from './iconos.ts';
+import { reglasJuego } from './reglas.ts';
 import { esRol, idTele, LATIDO_MS, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
@@ -24,6 +25,8 @@ export function iniciarMovil(quiere?: Escena) {
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   let conn: DataConnection | undefined, escena: Escena | undefined, fase: Fase = 'menu', fuera = false;
   /** undefined: aún no sabemos; null: tiene que elegir. */
+  /** Pantalla de reglas: cuántos han pulsado «Jugar», de cuántos, y si este móvil ya lo ha hecho. */
+  let listos = { n: 0, total: 0, yo: false };
   let rol: Rol | null | undefined, protagonista: string | null = null, master: string | null = null, eligiendo = false, miNombre = '';
   const enviar = (m: MsgMovil) => conn?.open && conn.send(m);
   const escape = montarMandoEscape((m) => enviar({ t: 'juego', m }), () => enviar({ t: 'terminar' }));
@@ -149,8 +152,12 @@ export function iniciarMovil(quiere?: Escena) {
       panelAjustes.sonido(rol === 'protagonista' || rol === 'master');
     }
     if (m.t === 'sonido') { panelAjustes.pintar(m.a); return; }
+    if (m.t === 'listos') { listos = { n: m.n, total: m.total, yo: m.yo }; pintarJugar(); return; }
     if (m.t === 'protagonista') { protagonista = m.n; master = m.master ?? null; }
-    if (m.t === 'escena') { if (escena !== m.b || fase !== m.f) vibrar(60); escena = m.b; fase = m.f; }
+    if (m.t === 'escena') {
+      if (escena !== m.b || fase !== m.f) { vibrar(60); listos = { n: 0, total: 0, yo: false }; }
+      escena = m.b; fase = m.f;
+    }
     if (m.t === 'rol' || m.t === 'escena') pintarMenuAjustes();
     if (m.t !== 'juego') pintarVista();
     if (m.t === 'juego' && escena === 1 && fase === 'juego') escape.recibir(m.m as MsgEscape);
@@ -193,6 +200,7 @@ export function iniciarMovil(quiere?: Escena) {
     $('esperaTexto').innerHTML = html;
     $('elegirBatalla').hidden = true;
     $('accionesProta').hidden = true;
+    $('misReglas').hidden = $('btnJugar').hidden = $('btnJugarYa').hidden = true;
   }
 
   function mostrar(b: Escena, f: Fase) {
@@ -218,18 +226,39 @@ export function iniciarMovil(quiere?: Escena) {
       final: '🎬 ¡Mirad la tele!',
       lectura: (pagina ? `📖 Seguid leyendo en la página ${pagina}.` : '📖 ¡Abrid el cómic y empezad a leer!') +
         (soyProta ? '<br>Cuando lleguéis a un QR, escanéalo con el botón.' : `<br>Cuando lleguéis a un QR, ${quien} lo escanea.`),
+      reglas: '📺 Mirad las reglas en la tele. Esto es lo que te toca:',
       juego: master ? `Batalla ${b} en marcha.` : `La batalla ${b} llega pronto.`,
     };
     $('esperaTexto').innerHTML = textos[f];
+    // Reglas: lo que hace este rol y el botón «Jugar», que tienen que pulsar todos.
+    const reglas = f === 'reglas' ? reglasJuego[b as 1 | 2 | 3 | 4] : undefined;
+    $('misReglas').hidden = !reglas;
+    if (reglas) {
+      const mias = master ? [reglas.master] : rol === 'protagonista' ? reglas.protagonista : reglas.ayudantes;
+      $('misReglas').innerHTML = mias.map((x) => `<li>${x}</li>`).join('');
+    }
+    $('btnJugar').hidden = f !== 'reglas';
+    $('btnJugarYa').hidden = !(f === 'reglas' && master);
+    pintarJugar();
     const animacion = f === 'inicio' || f === 'presentacion' || f === 'final';
-    $('accionesProta').hidden = !soyProta;
+    $('accionesProta').hidden = !soyProta || f === 'reglas';
     $('btnEmpezarComic').hidden = f !== 'menu';
     $('btnEscanear').hidden = !(f === 'menu' || f === 'lectura');
     $('btnSaltar').hidden = !animacion;
     $('btnTerminar').hidden = f !== 'juego';
     $('btnTerminar').textContent = master ? '✔ Terminar batalla' : '✔ Terminar batalla (prueba)';
-    $('elegirBatalla').hidden = !soyProta || animacion;
+    $('elegirBatalla').hidden = !soyProta || animacion || f === 'reglas';
   }
+
+  /** «Jugar (n/n)»: al pulsarlo se queda esperando al resto. */
+  function pintarJugar() {
+    const btn = $('btnJugar') as HTMLButtonElement;
+    const cuenta = listos.total ? ` (${listos.n}/${listos.total})` : '';
+    btn.disabled = listos.yo;
+    btn.textContent = listos.yo ? `✅ ¡Listo! Esperando al resto${cuenta}` : `▶ Jugar${cuenta}`;
+  }
+  $('btnJugar').onclick = () => { enviar({ t: 'listo' }); vibrar(40); };
+  $('btnJugarYa').onclick = () => enviar({ t: 'jugarYa' });
 
   $('btnEmpezarComic').onclick = () => enviar({ t: 'empezar' });
   $('btnSaltar').onclick = () => enviar({ t: 'saltar' });

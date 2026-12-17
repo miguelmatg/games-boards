@@ -1,0 +1,48 @@
+// Reglas de cada juego: se enseñan en la tele antes de empezar (y en cada móvil, las de su rol).
+// Solo las batallas que ya tienen juego; las demás pasan directamente a su cartel.
+
+export interface ReglasJuego {
+  titulo: string;
+  /** Lo que hace la protagonista, una frase por línea. */
+  protagonista: string[];
+  /** Lo que hacen los ayudantes. */
+  ayudantes: string[];
+  /** Qué cambia si la protagonista juega sola (sin ayudantes). */
+  sola: string;
+  /** Lo que hace el máster, si lo hay. */
+  master: string;
+}
+
+export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
+  1: {
+    titulo: 'El escape room de los 4 colores',
+    protagonista: [
+      'Mueve a María con el joystick del móvil por las cuatro habitaciones: roja, azul, verde y amarilla.',
+      'Toca el móvil para mirar lo que tiene delante y resolver los acertijos.',
+      'Cada habitación da su ficha de color, que abre la puerta de la siguiente.',
+      'Con las 4 fichas, colócalas en su casa del tablero de la habitación amarilla para escapar.',
+    ],
+    ayudantes: [
+      'Mirad la tele y ayudad a María hablando: ¡cuatro ojos ven más que dos!',
+      'Cuando María toca algo escondido, a uno de vosotros le llega al móvil una pista que nadie más tiene.',
+      '¡Contádsela! Sin vuestras pistas no se pueden resolver los acertijos.',
+    ],
+    sola: 'Si la protagonista juega sola, las pistas escondidas le llegan a su propio móvil.',
+    master: 'El máster ve las soluciones y manda pistas cuando hace falta.',
+  },
+  2: {
+    titulo: 'Lluvia de recursos',
+    protagonista: [
+      'Mantén pulsada la mitad izquierda o derecha del móvil para mover el carro.',
+      'Recoge las cartas de recursos que caen para completar los pedidos y ganar puntos.',
+      '¡Esquiva a los ladrones! Si uno cae en el carro, se levanta y se lleva tus cartas en una bolsa.',
+    ],
+    ayudantes: [
+      'Cada ayudante tiene un color. En vuestro móvil veréis la lluvia de cartas encima de lo que hace María.',
+      'Tocad las cartas de vuestro color para destruirlas antes de que lleguen al suelo.',
+      'Si una cae al suelo, se convierte en un ladrón que roba todas las cartas del carro.',
+    ],
+    sola: 'Si la protagonista juega sola no hay cartas de colores: solo tiene que esquivar a los ladrones.',
+    master: 'El máster mira la tele y puede terminar la batalla desde su móvil.',
+  },
+};
