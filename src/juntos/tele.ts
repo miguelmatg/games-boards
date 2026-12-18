@@ -73,7 +73,8 @@ export function crearJuntosTele(sesion: Sesion): JuegoTele {
         c = OTROS.findIndex((_, k) => !usados.has(k));
         aspectos.set(id, c);
       }
-      lista.push({ clave: id, nombre: j.nombre, tipo: 'otro', aspecto: c });
+      // Los ayudantes se llaman por número (el de su color), escrito encima en ese color.
+      lista.push({ clave: id, nombre: `Ayudante ${c + 1}`, tipo: 'otro', aspecto: c });
     }
     // Si cambia cuántos son, el nivel empieza otra vez hecho para ellos, pero solo si el cambio
     // dura unos segundos: un móvil que pierde la red un momento no lo reinicia.
