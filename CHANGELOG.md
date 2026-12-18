@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/miguelmatg/games-boards/compare/v1.10.1...v1.11.0) (2026-12-18)
+
+
+### Features
+
+* **juntos:** los muñecos son los dibujos a mano y se balancean al andar ([0db5f91](https://github.com/miguelmatg/games-boards/commit/0db5f91fd91033900a95f3bc0d6c4d077a26fcf9))
+* **juntos:** los ayudantes se llaman Ayudante 1 a 4, con el nombre en su color ([1ddd108](https://github.com/miguelmatg/games-boards/commit/1ddd10821ecdc68f94a3c6e446d1a629b5a9f7c3))
+
 ## [1.10.1](https://github.com/miguelmatg/games-boards/compare/v1.10.0...v1.10.1) (2026-12-18)
 
 
