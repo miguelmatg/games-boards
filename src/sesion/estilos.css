@@ -468,6 +468,7 @@ body:has(#mandoClicker:not([hidden])) #movil { background: #2a0e5c var(--clicker
 #clickVida::after { content: ''; position: absolute; inset: 0; background: var(--clicker-barra) center / 100% 100% no-repeat; pointer-events: none; }
 #clickVidaHueco { position: absolute; background: rgba(0,0,0,.6); overflow: hidden; }
 #clickVidaRelleno { height: 100%; background: #5ff0a0; transition: width .1s linear, background .3s; }
+#clickVida.media #clickVidaRelleno { background: #ffe66d; }
 #clickVida.baja #clickVidaRelleno { background: #ff6b6b; }
 #clickDinero { display: flex; align-items: center; gap: 4px; font: 400 28px Bangers, Impact, sans-serif; color: #ffe66d; letter-spacing: .03em; text-shadow: 0 2px 0 #000; }
 #clickDinero img { height: 38px; }

@@ -113,6 +113,7 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     const f = Math.max(0, mundo.barra);
     ($('clickVidaRelleno') as HTMLElement).style.width = `${f * 100}%`;
     barra.classList.toggle('baja', f < 0.25);
+    barra.classList.toggle('media', f >= 0.25 && f < 0.6);
     $('clickDinero').innerHTML = `${ico(rutaArte(ARTE.monedas))}${num(Math.floor(p.dinero))}`;
     // Lo que vale cada golpe (a mano y automático), cada cuánto golpeas a mano y, si hay, lo del auto-ataque.
     const chips = [`${ico(iconoMejora('fuerza'))} ${num(p.golpe)}`, `⏱ ${num(1 / p.recargaMano)}/s`,
