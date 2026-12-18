@@ -212,7 +212,7 @@ quién mueven las flechas cuando no hay ayudantes; R empieza el nivel otra vez.
 
 ## Batalla 4 · Contra el Máster
 
-Clicker en equipo contra un Máster único, con una sola barra de vida en la tele. Cada golpe tiene recarga y da dinero 💰 con el que cada jugador compra mejoras en su tienda 🛒 (fuerza, rapidez, auto-ataque, más manos, crítico, ganancia). Se abren según avanza la batalla, y de vez en cuando salen cartas de premio que multiplican el daño, la velocidad o el dinero. Dura unos 8-10 minutos (la vida de cada fase se adapta al daño por segundo del equipo). Reglas, escalado y cartas: [`src/clicker/DISENO.md`](src/clicker/DISENO.md); números en `src/clicker/reglas.ts`.
+Clicker en equipo contra un Máster único, con una sola barra de vida en la tele. Cada golpe tiene recarga y da dinero 💰 con el que cada jugador compra mejoras en su tienda 🛒 (fuerza, rapidez, auto-ataque, más manos, crítico, ganancia). Se abren según avanza la batalla, y de vez en cuando salen cartas de premio que multiplican el daño, la velocidad o el dinero. Dura unos 8-10 minutos con una vida fija del Máster. Reglas, escalado y cartas: [`src/clicker/DISENO.md`](src/clicker/DISENO.md); números en `src/clicker/reglas.ts`.
 
 ## Desarrollo
 

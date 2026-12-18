@@ -7,39 +7,22 @@ export const FASES = 10;
 // ---------- El Máster: una sola barra de vida para toda la batalla ----------
 
 /**
- * La vida de cada fase se calcula sobre la marcha a partir de lo rápido que se hace daño: al acabar
- * una fase, la siguiente vale lo que el equipo ha hecho por segundo en los últimos segundos × el
- * tiempo que debe durar × `FACTOR_DPS` (que cuenta con que se mejora durante la fase). Así cada fase
- * dura más o menos lo mismo (`OBJETIVO_FASE`), pero cada jugador o equipo la cruza en un punto muy
- * distinto de la barra, según lo fuerte que sea. La primera fase parte de `HP_INICIAL` (por jugador:
- * el daño cuenta dividido entre los jugadores, así con más gente el Máster aguanta más).
+ * El Máster tiene una vida fija (`VIDA_MASTER`, para un jugador) y la barra es simplemente lo que
+ * queda: 1 - daño/vida. El daño de cada jugador se divide entre los que son, así que con más gente
+ * el Máster aguanta más y dura lo mismo.
+ *
+ * Las fases ocultas (premios y mejoras) caen en puntos fijos de esa vida (`HITOS`, fracción del daño
+ * total). La primera acaba tras `DANO_FASE_1` de daño y cada una multiplica la anterior por lo mismo hasta llegar a la vida entera: al principio el jugador hace poco daño por segundo y
+ * al final mucho, así que las primeras fases son un trozo pequeño de la barra y las últimas, casi
+ * toda, y aun así tardan más o menos lo mismo.
  */
-export const HP_INICIAL = 30, FACTOR_DPS = 2.4, VENTANA_FASE = 10;
-/** Lo que debe durar luchar cada fase (s). Con unos 6 s de cartas entre fases, 10 fases ≈ 9 minutos. */
-export const OBJETIVO_FASE = [28, 40, 48, 50, 50, 50, 50, 50, 50, 50];
-/** Para dibujar la barra se supone que las fases que quedan crecen así cada vez, hasta que se midan. */
-export const PROYECCION = 2.2;
-/** Lo que puede variar la vida de una fase respecto a la anterior (mínimo y máximo). */
-export const HP_MIN_X = 0.5, HP_MAX_X = 150;
-/** Vida de la fase siguiente, dado el daño por segundo medido (ya dividido entre los jugadores). */
-export const hpSiguiente = (fase: number, dps: number, anterior: number) =>
-  Math.min(anterior * HP_MAX_X, Math.max(anterior * HP_MIN_X, dps * OBJETIVO_FASE[fase - 1] * FACTOR_DPS));
-/** La vida de todas las fases: las ya medidas y, detrás, la proyección. `fase` es la actual (desde 1). */
-export const proyectar = (hp: number[], fase: number) => {
-  const r = hp.slice(0, fase);
-  while (r.length < FASES) r.push(r[r.length - 1] * PROYECCION);
-  return r;
-};
-
-/**
- * La barra que ven todos (1 = llena, 0 = vacía) es una sola para todo el combate: `hecho` es el
- * daño acumulado (ya dividido entre los jugadores) y `total`, la vida de todas las fases juntas.
- * Baja con el daño de verdad, así que al principio apenas se nota y acelera según se hace más daño por
- * segundo. Como las últimas fases pesan casi toda la barra, se curva (`BARRA_CURVA` < 1) para que
- * el principio también se vea moverse; con 1 sería la proporción exacta.
- */
-export const BARRA_CURVA = 0.35;
-export const barraTotal = (hecho: number, total: number) => Math.max(0, 1 - Math.min(1, Math.max(0, hecho) / total) ** BARRA_CURVA);
+export const VIDA_MASTER = 1200000, DANO_FASE_1 = 60;
+/** Fracción acumulada de vida (0 a 1) a la que acaba cada fase. La última es 1. */
+export const HITOS = Array.from({ length: FASES }, (_, k) => (DANO_FASE_1 * (VIDA_MASTER / DANO_FASE_1) ** (k / (FASES - 1))) / VIDA_MASTER);
+/** Daño acumulado (por jugador) con el que acaba la fase `fase` (desde 1). */
+export const finDeFase = (fase: number) => VIDA_MASTER * HITOS[Math.min(FASES, fase) - 1];
+/** Barra que ven todos: 1 llena, 0 vacía. Proporción exacta de la vida que queda. */
+export const barraTotal = (hecho: number) => Math.max(0, Math.min(1, 1 - hecho / VIDA_MASTER));
 /** Segundos que se espera, como mucho, a que todos elijan carta entre fases. */
 export const ESPERA_CARTAS = 30;
 
