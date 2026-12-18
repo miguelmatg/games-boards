@@ -10,7 +10,24 @@ const TINTA = '#161616';
 const FUENTE = 'Bangers, Impact, system-ui, sans-serif';
 const PAL = ['#e4312b', '#ffcf1f', '#2fa84f', '#2b6cd8'];
 
+// ---------- Los muñecos: los dibujos a mano (public/assets/juntos/) ----------
+
+/** Los ayudantes son el elfo, cada uno con la ropa de su color (en el orden de OTROS). */
+const COLORES_ELFO = ['rojo', 'verde', 'morado', 'naranja'];
+const dibujos = new Map<string, HTMLImageElement>();
+function dibujoDe(nombre: string) {
+  let img = dibujos.get(nombre);
+  if (!img) {
+    img = new Image(); img.decoding = 'async';
+    img.src = `${import.meta.env.BASE_URL}assets/juntos/${nombre}.webp`;
+    dibujos.set(nombre, img);
+  }
+  return img.complete && img.naturalWidth ? img : undefined;
+}
+const nombreDibujo = (p: Muneco) => p.tipo === 'maria' ? 'maria' : p.tipo === 'lucas' ? 'lucas' : `elfo-${COLORES_ELFO[p.aspecto] ?? 'rojo'}`;
+
 export function precargar() {
+  for (const n of ['maria', 'lucas', ...COLORES_ELFO.map((c) => `elfo-${c}`)]) dibujoDe(n);
   const f = new FontFace('Bangers', `url(${import.meta.env.BASE_URL}assets/fuentes/bangers.woff2)`);
   f.load().then((cargada) => { document.fonts.add(cargada); textos.clear(); }).catch(() => { /* sin fuente: Impact */ });
 }
@@ -372,20 +389,52 @@ function postura(a: Aspecto, mira: 1 | -1, fase: number, aire: boolean) {
   return c;
 }
 
+/** Alto del dibujo en el mundo (la caja del muñeco mide 40: la cabeza sobresale un poco). */
+const ALTO_DIBUJO = 46;
+
+/** Si está empujando el fardo: andando, en el suelo y pegado a él por el lado al que mira. */
+function empuja(p: Muneco, m: Motor) {
+  const B = m.fardo;
+  if (!B || !p.anda || p.aire > 0 || p.y >= B.y + B.h || p.y + p.h <= B.y + 2) return false;
+  return Math.abs(p.mira > 0 ? p.x + p.w - B.x : B.x + B.w - p.x) < 3;
+}
+
 /**
- * Un muñeco en 2D de perfil, mirando hacia donde anda: cabeza grande, cuerpo del color de su
- * ropa y piernas que se mueven al andar. Todos del mismo tamaño; los distingue el color y el detalle.
+ * Un muñeco: su dibujo entero, que se balancea como un muñeco de papel. Al andar se apoya en un
+ * pie y luego en el otro; al saltar se estira, al empujar se inclina hacia delante y mareado se
+ * tambalea. Para ir hacia el otro lado, el dibujo se voltea.
  */
-function muneco(ctx: CanvasRenderingContext2D, p: Muneco, t: number) {
+function muneco(ctx: CanvasRenderingContext2D, p: Muneco, t: number, m: Motor) {
   if (p.dentro) return;
   if (p.inv > 0 && p.mareo <= 0 && Math.floor(t * 10) % 2) ctx.globalAlpha = 0.45;
   const cx = p.x + p.w / 2, pie = p.y + p.h, aire = p.aire > 0;
-  const fase = p.anda && !aire ? Math.floor((t * 16) / (Math.PI * 2) * FASES) % FASES : -1;
-  ctx.drawImage(postura(aspectoDe(p), p.mira, fase, aire), cx - CAJA.w / 2, pie - CAJA.pie, CAJA.w, CAJA.h);
+  const img = dibujoDe(nombreDibujo(p));
+  if (!img) {
+    // Mientras llega el dibujo, el muñeco de formas.
+    const fase = p.anda && !aire ? Math.floor((t * 16) / (Math.PI * 2) * FASES) % FASES : -1;
+    ctx.drawImage(postura(aspectoDe(p), p.mira, fase, aire), cx - CAJA.w / 2, pie - CAJA.pie, CAJA.w, CAJA.h);
+  } else {
+    const h = ALTO_DIBUJO, w = h * img.naturalWidth / img.naturalHeight;
+    // Cada uno con su propio paso, para que no anden todos a la vez.
+    const desfase = [...p.clave].reduce((a, c) => a + c.charCodeAt(0), 0) % 7;
+    const s = Math.sin(t * 9 + desfase);
+    let ang = 0, px = 0, sube = 0, ex = 1, ey = 1;
+    if (p.mareo > 0) ang = Math.sin(t * 7) * 0.17;
+    else if (aire) { const arriba = p.vy < 0; ang = 0.08; ex = arriba ? 0.95 : 1.02; ey = arriba ? 1.07 : 0.97; }
+    else if (empuja(p, m)) { px = w * 0.25; ang = 0.2 + s * 0.04; sube = Math.abs(s) * 0.8; }
+    else if (p.anda) { px = (s > 0 ? -0.2 : 0.2) * w; ang = -s * 0.14; sube = Math.abs(s) * 1.2; ey = 1 - 0.03 * (1 - Math.abs(s)); }
+    else ey = 1 + 0.015 * Math.sin(t * 3 + desfase);
+    ctx.save();
+    ctx.translate(cx, pie - sube); ctx.scale(p.mira, 1);
+    ctx.translate(px, 0); ctx.rotate(ang); ctx.translate(-px, 0);
+    ctx.scale(ex, ey);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    ctx.restore();
+  }
   ctx.globalAlpha = 1;
   if (p.mareo > 0) {
     ctx.fillStyle = '#ffcf1f'; ctx.strokeStyle = TINTA; ctx.lineWidth = 1.5;
-    for (let k = 0; k < 3; k++) { const an = t * 6 + k * 2.1; estrella(ctx, cx + Math.cos(an) * 14, p.y - 8 + Math.sin(an) * 4, 5); }
+    for (let k = 0; k < 3; k++) { const an = t * 6 + k * 2.1; estrella(ctx, cx + Math.cos(an) * 14, p.y - 12 + Math.sin(an) * 4, 5); }
   }
 }
 
@@ -395,7 +444,7 @@ function nombre(ctx: CanvasRenderingContext2D, p: Muneco, m: Motor, tuyo: boolea
   // Si tiene otro muñeco muy cerca a la misma altura, uno de los dos nombres va más arriba.
   const i = m.munecos.indexOf(p);
   const pegado = m.munecos.some((q, k) => k < i && !q.dentro && Math.abs(q.x - p.x) < 40 && Math.abs(q.y - p.y) < 10 && k % 2 === 0);
-  const cx = p.x + p.w / 2, y = p.y - (m.llave.lleva === p ? 30 : 10) - (pegado && i % 2 ? 13 : 0);
+  const cx = p.x + p.w / 2, y = p.y - (m.llave.lleva === p ? 30 : 14) - (pegado && i % 2 ? 13 : 0);
   const color = aspectoDe(p).ropa;
   if (tuyo) {
     ctx.fillStyle = '#ffcf1f'; ctx.strokeStyle = TINTA; ctx.lineWidth = 2.5;
@@ -458,7 +507,7 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, solo: string | null
   if (m.nivel.master) master(ctx, m.mx, m.my + Math.sin(t * 2) * 4, Math.sin(t * 1.3) * 0.05);
   partes(ctx, m);
   if (m.nivel.cuerda) cuerda(ctx, m);
-  for (const p of m.munecos) muneco(ctx, p, t);
+  for (const p of m.munecos) muneco(ctx, p, t, m);
   for (const p of m.munecos) nombre(ctx, p, m, p.clave === solo);
   for (const f of m.efectos) efecto(ctx, f);
   cartel(ctx, m.pista());
