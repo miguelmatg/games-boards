@@ -503,7 +503,8 @@ body:has(#mandoClicker:not([hidden])) #movil { background: #2a0e5c var(--clicker
 #clickOfertaCartas b img { width: 78%; display: block; }
 #clickOfertaCartas span { position: absolute; left: 10%; right: 10%; top: 68%; bottom: 10%; display: flex; flex-direction: column;
   align-items: center; justify-content: center; font-size: 13px; font-weight: 700; line-height: 1.1; }
-#clickOfertaCartas strong { font: 400 26px Bangers, Impact, sans-serif; }
+#clickOfertaDesc { margin: 0; min-height: 2.4em; text-align: center; font-size: 15px; font-weight: 700; color: #fff; }
+#clickOfertaCartas strong { font: 400 30px Bangers, Impact, sans-serif; }
 #clickOfertaCartas button:disabled { opacity: 1; }
 #clickOfertaCartas button.tapada { background-image: var(--clicker-reverso); }
 #clickOfertaCartas button.tapada > * { visibility: hidden; }
