@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/miguelmatg/games-boards/compare/v1.10.0...v1.10.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* baja la música al terminar una batalla y la barra del móvil usa los colores de la tele ([f63eece](https://github.com/miguelmatg/games-boards/commit/f63eece421bec467a92709c6714a597cfb2bd7e8))
+
 ## [1.10.0](https://github.com/miguelmatg/games-boards/compare/v1.9.0...v1.10.0) (2026-12-17)
 
 
