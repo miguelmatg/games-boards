@@ -146,9 +146,9 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
       // Cada carta: el icono en el círculo y en la caja de abajo lo que multiplica. Las raras llevan
       // el marco brillante. Mientras están bloqueadas se ven del revés.
       caja.innerHTML = p.oferta.map((id) => {
-        const c = carta(id)!, [x, , que] = textoCarta(c).split(' ');
+        const c = carta(id)!, x = textoCarta(c).split(' ')[0];
         return `<button data-id="${id}" class="${id.endsWith('+') ? 'rara' : ''}" aria-label="${c.nombre}: ${textoCarta(c)}">`
-          + `<b>${ico(iconoCarta(c.tipo), '')}</b><span><strong>${x}</strong>${que}</span></button>`;
+          + `<b>${ico(iconoCarta(c.tipo), '')}</b><span><strong>${x}</strong></span></button>`;
       }).join('');
     }
     for (const btn of caja.querySelectorAll<HTMLButtonElement>('button')) {
@@ -156,6 +156,11 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
       btn.classList.toggle('tapada', espera);
       btn.classList.toggle('elegida', btn.dataset.id === elegida);
     }
+    // La descripción solo sale al elegir una carta, para no llenar las cartas de texto.
+    let desc = document.getElementById('clickOfertaDesc');
+    if (!desc) { desc = document.createElement('p'); desc.id = 'clickOfertaDesc'; caja.after(desc); }
+    const sel = elegida && !espera ? carta(elegida) : undefined;
+    desc.textContent = sel ? `${sel.nombre}: ${textoCarta(sel)}, a la mano y al auto-ataque` : '';
     const ok = $('clickConfirmar') as HTMLButtonElement;
     ok.hidden = !mesa;
     ok.disabled = espera || !elegida;
