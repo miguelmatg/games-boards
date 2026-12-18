@@ -55,10 +55,18 @@ export const siCambiaLeyendo = (f: () => void) => { alCambiarLeyendo = f; };
 /** Volumen de las animaciones (vídeos) y los pitidos. */
 export const volumenEfectos = () => (ajustes.silencio ? 0 : ajustes.efectos);
 
+/** Al acabar una batalla la música baja para que se oigan bien los sonidos de victoria. */
+const VOLUMEN_BAJO = 0.2;
+let musicaBaja = false;
+export function bajarMusica(baja: boolean) {
+  if (musicaBaja === baja) return;
+  musicaBaja = baja; aplicarVolumen();
+}
+
 function aplicarVolumen() {
   if (!ac || !salidaMusica || !salidaEfectos) return;
   const t = ac.currentTime;
-  salidaMusica.gain.setTargetAtTime(ajustes.silencio ? 0 : ajustes.musica, t, 0.05);
+  salidaMusica.gain.setTargetAtTime(ajustes.silencio ? 0 : ajustes.musica * (musicaBaja ? VOLUMEN_BAJO : 1), t, musicaBaja ? 0.3 : 0.05);
   salidaEfectos.gain.setTargetAtTime(volumenEfectos(), t, 0.05);
 }
 

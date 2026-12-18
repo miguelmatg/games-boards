@@ -10,7 +10,7 @@ import { batallas, videoInicio } from './batallas.ts';
 import { reglasJuego } from './reglas.ts';
 import { Reproductor } from './reproductor.ts';
 import {
-  activarSonido, ajustesSonido, cambiarAjustes, limpiarAjustes, musica, pitido, precargarMusica, siCambiaLeyendo, siguienteCancion,
+  activarSonido, ajustesSonido, bajarMusica, cambiarAjustes, limpiarAjustes, musica, pitido, precargarMusica, siCambiaLeyendo, siguienteCancion,
   siCambianAjustes, volumenEfectos, type Pista,
 } from './sonidos.ts';
 import { esEscena, esRol, idTele, SIN_LATIDO_MS, limpiarCodigo, nuevoCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
@@ -325,6 +325,7 @@ export function iniciarTele(inicial: Escena) {
     const pista: Pista = (fase === 'juego' || fase === 'reglas' || fase === 'victoria') && escena ? `b${escena}`
       : fase === 'menu' || (fase === 'lectura' && ajustesSonido().leyendo) ? 'menu' : '';
     musica(pista);
+    bajarMusica(fase === 'victoria');
   }
 
   function pintarLectura() {
