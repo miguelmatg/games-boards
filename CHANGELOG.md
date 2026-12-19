@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/miguelmatg/games-boards/compare/v1.11.0...v1.12.0) (2026-12-19)
+
+
+### Features
+
+* **juntos:** el Máster dibujado a mano da vueltas por arriba levitando en todos los niveles ([cabad1d](https://github.com/miguelmatg/games-boards/commit/cabad1d9f5a361e0480509dcb9f7e08c9d81287e))
+
 ## [1.11.0](https://github.com/miguelmatg/games-boards/compare/v1.10.1...v1.11.0) (2026-12-18)
 
 
