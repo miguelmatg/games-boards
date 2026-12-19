@@ -77,8 +77,6 @@ export interface Nivel {
    * altura y). Solo se mueve con todos encima y vuelve cuando se queda vacío y alguien espera.
    */
   ascensor?: { eje: 'x' | 'y'; x: number; y: number; w: number; abajo: number; arriba: number };
-  /** El Máster mira desde arriba (no tira nada). */
-  master?: boolean;
   /** Todos atados con una cuerda de este largo, cada uno al siguiente. */
   cuerda?: number;
 }
@@ -176,7 +174,7 @@ function conquista(n: number): Nivel {
   return {
     nombre: 'La torre del Máster', tema: 'conquista', bloques, salidas: salidas(90, n), sueloSalida: suelo,
     llave: { x: 25, y: suelo - H - 14 }, puerta: { x: ANCHO - 70, y: suelo - pared }, botones: [],
-    master: true, cuerda: CUERDA,
+    cuerda: CUERDA,
   };
 }
 

@@ -11,3 +11,10 @@ dibujo); el juego lo pinta con 46 de alto en el mundo y el ancho que salga.
 | `maria.webp` | María |
 | `lucas.webp` | Lucas |
 | `elfo-rojo.webp`, `elfo-verde.webp`, `elfo-morado.webp`, `elfo-naranja.webp` | Los ayudantes: el mismo elfo con la ropa de su color |
+
+## El Máster
+
+`master.webp` es el robot dibujado a mano, **tal cual**: el PNG original con transparencia,
+recortado justo al dibujo y guardado en WebP sin pérdida (cada píxel igual que el original). El
+juego lo reduce una vez a su tamaño (74 de alto en el mundo) y lo hace dar vueltas por arriba en
+todos los niveles, levitando.

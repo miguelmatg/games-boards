@@ -333,10 +333,15 @@ export class Motor {
     }
   }
 
-  /** El Máster flota arriba en el último nivel, de un lado a otro, mirando. No tira nada. */
+  /**
+   * El Máster (el robot dibujado a mano) da vueltas por arriba en todos los niveles: recorre de un
+   * lado a otro una vuelta ovalada y ancha por encima de todos. Solo mira; no tira nada. Se mueve
+   * con el reloj del juego, que sigue entre niveles, para que no salte al empezar uno.
+   */
   private moverMaster() {
-    if (!this.nivel.master) return;
-    this.mx = 400 + Math.sin(this.t * 0.7) * 200;
+    const a = this.reloj * 0.45;
+    this.mx = 400 + Math.sin(a) * 300;
+    this.my = 96 + Math.cos(a) * 14;
   }
 
   /**
@@ -381,6 +386,8 @@ export class Motor {
     this.msgT = Math.max(0, this.msgT - dt); this.pesa = Math.max(0, this.pesa - dt);
     for (const f of this.efectos) f.t += dt;
     this.efectos = this.efectos.filter((f) => f.t < 0.9);
+    // El Máster sigue dando vueltas también mientras se celebra un nivel.
+    this.moverMaster();
     if (this.fase === 'superado') {
       // Un momento de celebración y al siguiente nivel.
       if (this.t > 2.8) this.cargar(this.n + 1);
@@ -393,7 +400,6 @@ export class Motor {
     [...this.munecos].sort((a, b) => b.y + b.h - (a.y + a.h)).forEach((p) => this.moverMuneco(p, dt));
     this.cuerda();
     this.moverLlave(dt);
-    this.moverMaster();
     for (const b of [...this.botones, ...this.azules]) {
       const antes = b.pisado;
       b.pisado = this.munecos.some((p) => !p.dentro && p.x < b.x + b.w && p.x + p.w > b.x && p.y + p.h >= b.y - 1 && p.y + p.h <= b.y + b.h + 1);

@@ -27,7 +27,7 @@ function dibujoDe(nombre: string) {
 const nombreDibujo = (p: Muneco) => p.tipo === 'maria' ? 'maria' : p.tipo === 'lucas' ? 'lucas' : `elfo-${COLORES_ELFO[p.aspecto] ?? 'rojo'}`;
 
 export function precargar() {
-  for (const n of ['maria', 'lucas', ...COLORES_ELFO.map((c) => `elfo-${c}`)]) dibujoDe(n);
+  for (const n of ['maria', 'lucas', 'master', ...COLORES_ELFO.map((c) => `elfo-${c}`)]) dibujoDe(n);
   const f = new FontFace('Bangers', `url(${import.meta.env.BASE_URL}assets/fuentes/bangers.woff2)`);
   f.load().then((cargada) => { document.fonts.add(cargada); textos.clear(); }).catch(() => { /* sin fuente: Impact */ });
 }
@@ -317,15 +317,33 @@ function puerta(ctx: CanvasRenderingContext2D, m: Motor) {
   }
 }
 
-/** El Máster del Juego, flotando arriba en el último nivel y tirando dados. */
-function master(ctx: CanvasRenderingContext2D, x: number, y: number, tiembla: number) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(tiembla);
-  ctx.strokeStyle = TINTA; ctx.lineWidth = 3;
-  ctx.fillStyle = '#3b1f6e'; ctx.beginPath(); ctx.moveTo(-26, 30); ctx.quadraticCurveTo(-30, -6, 0, -14); ctx.quadraticCurveTo(30, -6, 26, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f3d1b5'; ctx.beginPath(); ctx.arc(0, -18, 13, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffcf1f'; ctx.beginPath(); ctx.moveTo(-12, -28); ctx.lineTo(-12, -40); ctx.lineTo(-6, -33); ctx.lineTo(0, -42); ctx.lineTo(6, -33); ctx.lineTo(12, -40); ctx.lineTo(12, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = TINTA; ctx.beginPath(); ctx.arc(-5, -19, 2, 0, 7); ctx.arc(5, -19, 2, 0, 7); ctx.fill();
-  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, -25); ctx.lineTo(-2, -23); ctx.moveTo(9, -25); ctx.lineTo(2, -23); ctx.stroke();
+/** Alto del Máster en el mundo (los muñecos miden 46). */
+const ALTO_MASTER = 74;
+let masterHecho: HTMLCanvasElement | undefined;
+
+/**
+ * El Máster: el robot dibujado a mano (public/assets/juntos/master.webp, el dibujo tal cual, sin
+ * retocar). Se reduce una sola vez a su tamaño en la tele y luego solo se copia. Levita: sube y
+ * baja despacio y se inclina un poco hacia donde va.
+ */
+function master(ctx: CanvasRenderingContext2D, m: Motor) {
+  const img = dibujoDe('master');
+  if (!img) return;
+  const h = ALTO_MASTER, w = h * img.naturalWidth / img.naturalHeight;
+  if (!masterHecho) {
+    masterHecho = document.createElement('canvas');
+    masterHecho.width = Math.ceil(w * K * 2); masterHecho.height = Math.ceil(h * K * 2);
+    const g = masterHecho.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, masterHecho.width, masterHecho.height);
+  }
+  const t = m.reloj, flota = Math.sin(t * 2.2), x = m.mx, y = m.my + flota * 6;
+  // Hacia dónde va (la derivada de su vuelta), para inclinarse un poco.
+  const va = Math.cos(t * 0.45);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(va * 0.09 + Math.sin(t * 1.3) * 0.03);
+  ctx.drawImage(masterHecho, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
 
@@ -504,7 +522,7 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, solo: string | null
   ctx.drawImage(capaFija(m), 0, 0);
   ctx.setTransform(K, 0, 0, K, 0, 0);
   const t = m.reloj;
-  if (m.nivel.master) master(ctx, m.mx, m.my + Math.sin(t * 2) * 4, Math.sin(t * 1.3) * 0.05);
+  master(ctx, m);
   partes(ctx, m);
   if (m.nivel.cuerda) cuerda(ctx, m);
   for (const p of m.munecos) muneco(ctx, p, t, m);
