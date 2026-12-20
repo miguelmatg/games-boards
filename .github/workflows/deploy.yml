@@ -70,6 +70,12 @@ jobs:
       - run: npm ci
       - run: npm run qr:check
       - run: npm run build
+        env:
+          # Servidor TURN propio (opcional) para que entren los móviles con datos. Sin estos
+          # secretos se usan solo los servidores gratuitos.
+          VITE_TURN_URLS: ${{ secrets.TURN_URLS }}
+          VITE_TURN_USER: ${{ secrets.TURN_USER }}
+          VITE_TURN_PASS: ${{ secrets.TURN_PASS }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

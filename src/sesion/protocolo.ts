@@ -77,6 +77,8 @@ export type MsgMovil =
 
 /** Cada cuánto manda el móvil su latido, y cuánto espera la tele sin oírlo antes de echarlo. */
 export const LATIDO_MS = 3000, SIN_LATIDO_MS = 12000;
+/** Lo que espera el móvil a que se abra la conexión con la tele antes de volver a probar. */
+export const ESPERA_CONEXION_MS = 15000;
 
 export type MsgTele =
   /** El rol de este móvil; null si aún no ha elegido. */
@@ -95,11 +97,36 @@ export type MsgTele =
 export const esEscena = (v: unknown): v is Escena => [0, 1, 2, 3, 4].includes(v as number);
 
 /**
+ * Servidores para atravesar el router (ICE). Si la tele y el móvil están en redes distintas (wifi
+ * y datos móviles), la conexión directa suele fallar: los operadores ponen a muchos móviles detrás
+ * de la misma IP (CGNAT) y solo se pueden hablar a través de un servidor TURN que pase los datos.
+ * - STUN (Google): averigua la dirección pública; basta en la mayoría de wifis.
+ * - TURN propio (opcional): VITE_TURN_URLS (separadas por comas), VITE_TURN_USER y VITE_TURN_PASS
+ *   al compilar. Es el que hace que funcione con datos móviles de forma fiable.
+ * - TURN público de PeerJS: gratis pero a menudo saturado; se deja como último recurso, también
+ *   por TCP (algunas redes móviles cortan el UDP).
+ */
+export function servidoresIce(): RTCIceServer[] {
+  const env = import.meta.env;
+  const propio = String(env.VITE_TURN_URLS ?? '').split(',').map((u) => u.trim()).filter(Boolean);
+  return [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    ...(propio.length ? [{ urls: propio, username: String(env.VITE_TURN_USER ?? ''), credential: String(env.VITE_TURN_PASS ?? '') }] : []),
+    {
+      urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp'],
+      username: 'peerjs',
+      credential: 'peerjsp',
+    },
+  ];
+}
+
+/**
  * Servidor de señalización de PeerJS. Por defecto el público (0.peerjs.com). Para probar sin
  * internet se puede levantar uno local y construir con VITE_PEER_HOST y VITE_PEER_PORT.
  */
 export function opcionesPeer(): PeerOptions {
+  const config: RTCConfiguration = { iceServers: servidoresIce() };
   const host = import.meta.env.VITE_PEER_HOST as string | undefined;
-  if (!host) return {};
-  return { host, port: Number(import.meta.env.VITE_PEER_PORT ?? 9000), path: '/', secure: false };
+  if (!host) return { config };
+  return { host, port: Number(import.meta.env.VITE_PEER_PORT ?? 9000), path: '/', secure: false, config };
 }

@@ -14,7 +14,7 @@ import type { MensajeTele as MsgClicker } from '../clicker/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
 import { iconoRol } from './iconos.ts';
 import { reglasJuego } from './reglas.ts';
-import { esRol, idTele, LATIDO_MS, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { ESPERA_CONEXION_MS, esRol, idTele, LATIDO_MS, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
@@ -116,11 +116,38 @@ export function iniciarMovil(quiere?: Escena) {
       clearTimeout(reintento);
       reintento = setTimeout(conectar, 3000);
     };
+    // Intentos seguidos sin llegar a abrir: si la tele existe pero no hay manera de unir las dos
+    // redes (pasa con datos móviles), se le dice al jugador qué hacer en vez de esperar sin más.
+    let fallos = 0;
+    /** Olvida el intento en curso sin contarlo como fallo (la tele no existe: ya lo dice sinTele). */
+    let olvidarIntento = () => {};
+    const sinCamino = () => fallos >= 2
+      ? 'No consigo llegar a la tele desde esta red. Suele pasar con los <b>datos móviles</b>: ' +
+        'conecta el móvil a la <b>misma wifi que la tele</b> y entrará enseguida. Sigo intentándolo…'
+      : 'Conectando con la tele… (está tardando, sigo intentándolo)';
     const conectar = () => {
       if (peer.destroyed) return;
       if (peer.disconnected) peer.reconnect();
       const c = peer.connect(idTele(sala), { reliable: true });
+      // Si la conexión no se abre a tiempo (o falla), se cierra y se vuelve a probar. Antes se
+      // quedaba esperando para siempre en «Conectando con la tele…».
+      let abierta = false;
+      const fallo = () => {
+        if (abierta || peer.destroyed) return;
+        abierta = true; // que no cuente dos veces el mismo intento
+        clearTimeout(limite);
+        c.close();
+        fallos++;
+        reintentar(sinCamino());
+      };
+      const limite = setTimeout(fallo, ESPERA_CONEXION_MS);
+      olvidarIntento = () => { if (!abierta) { abierta = true; clearTimeout(limite); c.close(); } };
+      c.on('error', fallo);
+      c.on('close', fallo);
       c.on('open', () => {
+        abierta = true;
+        clearTimeout(limite);
+        fallos = 0;
         conn = c;
         const r = leer('rol');
         enviar({ t: 'hola', id, n, quiere, r: esRol(r) ? r : undefined });
@@ -139,6 +166,7 @@ export function iniciarMovil(quiere?: Escena) {
     };
     peer.on('open', conectar);
     peer.on('error', (e) => {
+      olvidarIntento();
       if (e.type === 'peer-unavailable') return reintentar(sinTele());
       reintentar('Sin conexión. Reintentando…');
     });
