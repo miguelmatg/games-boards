@@ -40,7 +40,7 @@ function decorado(nombre: string | undefined) {
   return dibujoDe(nombre);
 }
 /** Los objetos pintados del nivel (los que aún no tienen imagen se pintan con formas). */
-const OBJETOS = ['boton-rojo', 'boton-rojo-pisado', 'bascula', 'fardo', 'reja', 'llave', 'puerta-cerrada', 'puerta-abierta'];
+const OBJETOS = ['boton-rojo', 'boton-rojo-pisado', 'bascula', 'fardo', 'reja', 'llave', 'puerta-cerrada', 'puerta-abierta', 'puente', 'balsa', 'ascensor', 'ascensor-cuerdas'];
 const nombreDibujo = (p: Muneco) => p.tipo === 'maria' ? 'maria' : p.tipo === 'lucas' ? 'lucas' : `elfo-${COLORES_ELFO[p.aspecto] ?? 'rojo'}`;
 
 export function precargar() {
@@ -298,7 +298,24 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
     if (m.pesa > 0) texto(ctx, `¡Pesa mucho! Empujan ${m.empujan} de ${m.empujanFalta()}`, B.x + B.w / 2, B.y - 22, 16, '#fff3c2');
   }
   const A = m.ascensor;
-  if (A?.eje === 'x') {
+  const imgA = A && dibujoDe(A.eje === 'x' ? 'balsa' : 'ascensor'), cuerdas = dibujoDe('ascensor-cuerdas');
+  if (A && imgA && (A.eje === 'x' || cuerdas)) {
+    const todos = m.fuera().length, n = Math.min(A.n, todos);
+    if (A.eje === 'x') {
+      // La balsa: los troncos (el 45 % de abajo del dibujo) a la altura de los pies, algo más gruesos
+      // que en el dibujo para que se vean flotando; la vela asoma arriba.
+      const w = A.w + 6, h = 1.4 * w * imgA.naturalHeight / imgA.naturalWidth;
+      ctx.drawImage(imgA, A.x - 3, A.y - h * 0.55, w, h);
+      texto(ctx, `BALSA ${n}/${todos}`, A.x + A.w / 2, A.y + 32, 18, n >= todos ? '#5ff0a0' : '#fff');
+    } else {
+      // El ascensor: la plataforma y, encima, sus cuerdas repetidas hasta arriba del todo.
+      const w = A.w, h = w * imgA.naturalHeight / imgA.naturalWidth, y = A.y - h * 0.08;
+      const hc = w * cuerdas!.naturalHeight / cuerdas!.naturalWidth;
+      for (let yc = y - hc + 2; yc > -hc; yc -= hc - 1) ctx.drawImage(cuerdas!, A.x, yc, w, hc);
+      ctx.drawImage(imgA, A.x, y, w, h);
+      texto(ctx, `${n}/${todos}`, A.x + A.w / 2, A.y + 32, 20, n >= todos ? '#5ff0a0' : '#fff');
+    }
+  } else if (A?.eje === 'x') {
     // La balsa: troncos atados.
     ctx.strokeStyle = TINTA; ctx.lineWidth = 2.5;
     for (let x = A.x; x < A.x + A.w - 2; x += 13) {
@@ -325,6 +342,15 @@ function puente(ctx: CanvasRenderingContext2D, b: Bloque, puesto: boolean) {
   if (!puesto) {
     ctx.setLineDash([5, 5]); ctx.strokeStyle = '#2b6cd8'; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); ctx.setLineDash([]);
     texto(ctx, 'PUENTE', b.x + b.w / 2, b.y - 12, 14, '#9cc4ff');
+    return;
+  }
+  const img = dibujoDe('puente');
+  if (img) {
+    // El tablero (el 55 % de abajo del dibujo) ocupa el bloque; la barandilla queda por encima.
+    const h = b.h / 0.55, w = h * img.naturalWidth / img.naturalHeight, y = b.y - h * 0.45;
+    ctx.save(); ctx.beginPath(); ctx.rect(b.x, y, b.w, h); ctx.clip();
+    for (let x = b.x; x < b.x + b.w; x += w - 1) ctx.drawImage(img, x, y, w, h);
+    ctx.restore();
     return;
   }
   for (let x = b.x; x < b.x + b.w; x += 16) {
