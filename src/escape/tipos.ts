@@ -152,6 +152,11 @@ export interface Cuerpo {
 // ---- Mensajes del escape room entre la tele y los móviles (van dentro de la sesión) ----
 
 export const DIRECCIONES: Direccion[] = ['arriba', 'abajo', 'izquierda', 'derecha'];
+/**
+ * Mientras se arrastra el joystick, el móvil repite la dirección cada tanto; si la tele deja de
+ * oírla (se ha perdido el «suelta» o la red va a tirones), María se para sola.
+ */
+export const REPITE_MOVER_MS = 150, SIN_MOVER_MS = 500;
 
 export type MensajeMovil =
   | { t: 'mover'; x: number; y: number }

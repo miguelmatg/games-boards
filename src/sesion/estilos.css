@@ -545,3 +545,15 @@ body:has(#mandoClicker:not([hidden])) #movil { background: #2a0e5c var(--clicker
 #clickFinTexto { font: 400 36px Bangers, Impact, sans-serif; color: #ffe66d; text-shadow: 0 2px 0 #000; }
 #clickFinTexto img.trofeo { display: block; width: min(55vw, 30vh); margin: 0 auto 6px; }
 #clickFinTexto small { display: block; font: 600 16px system-ui, sans-serif; color: #fff; opacity: .8; margin-top: 8px; }
+
+/* Aviso en el móvil cuando entra por el relevo de internet (datos móviles). */
+#avisoRed {
+  position: fixed; left: 8px; right: 56px; top: 8px; z-index: 30;
+  display: flex; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: 10px;
+  background: #fff4c2; color: #4a3b00; font-size: 0.85rem; line-height: 1.25;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+#avisoRed[hidden] { display: none; }
+#avisoRed button { flex: none; background: none; border: 0; padding: 4px 6px; color: inherit; font-size: 1rem; min-height: 0; width: auto; }
+#consejoWifi { display: block; margin-top: 4px; }

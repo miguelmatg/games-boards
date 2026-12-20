@@ -292,59 +292,68 @@ export function escucharRelevo(codigoInicial: string, alCanal: (c: Canal) => voi
 }
 
 // ---------------------------------------------------------------------------------------------
-// El móvil: prueba los brokers uno tras otro hasta que la tele contesta.
+// El móvil: llama a la tele por todos los brokers a la vez y se queda con el que antes contesta
+// (el más rápido desde su red); cierra los demás.
 
-const ESPERA_BROKER_MS = 6000, PING_MS = 4000, SIN_PING_MS = 15000;
+const ESPERA_RELEVO_MS = 10000, PING_MS = 4000, SIN_PING_MS = 15000;
 
 export function abrirRelevo(codigo: string): Canal & { broker(): string } {
   const id = Math.random().toString(36).slice(2, 14);
-  let m: Mqtt | undefined, usado = '';
+  let elegido: Mqtt | undefined, usado = '';
   let ping: ReturnType<typeof setInterval> | undefined, ultimo = 0;
-  const lista = brokers();
-  const mandar = async (x: Sobre) => {
-    const s = await sala(codigo);
-    const b = await cifrar(s.clave, x);
-    m?.publicar(s.base + '/tele', b);
+  const intentos = new Set<Mqtt>();
+  const llamadas: ReturnType<typeof setInterval>[] = [];
+  const pararIntentos = () => {
+    llamadas.forEach(clearInterval);
+    clearTimeout(limite);
+    for (const x of intentos) if (x !== elegido) x.cerrar();
+    intentos.clear();
   };
-  const canal = new CanalRelevo(mandar, id, () => { clearInterval(ping); m?.cerrar(); });
+  const mandar = async (x: Sobre, por = elegido) => {
+    const s = await sala(codigo);
+    por?.publicar(s.base + '/tele', await cifrar(s.clave, x));
+  };
+  const canal = new CanalRelevo(mandar, id, () => { clearInterval(ping); pararIntentos(); elegido?.cerrar(); });
+  const rendirse = () => { if (!canal.open && !canal.cerrado) { canal.emitir('error', new Error('relevo')); canal.terminar(false); } };
+  const limite = setTimeout(rendirse, ESPERA_RELEVO_MS);
 
-  const probar = (i: number) => {
-    if (canal.cerrado) return;
-    if (i >= lista.length) { canal.emitir('error', new Error('relevo')); canal.terminar(false); return; }
-    let llamar: ReturnType<typeof setInterval> | undefined;
-    const siguiente = setTimeout(() => { clearInterval(llamar); const v = m; m = undefined; v?.cerrar(); probar(i + 1); }, ESPERA_BROKER_MS);
-    const este = new Mqtt(lista[i], async () => {
+  for (const url of brokers()) {
+    const este = new Mqtt(url, async () => {
       const s = await sala(codigo);
       este.suscribir(`${s.base}/m/${id}`);
       // Llama a la puerta hasta que la tele conteste (QoS 0: un mensaje se puede perder).
-      const abrir = () => canal.sobre({ k: 'abrir', c: id });
+      const abrir = () => { if (!elegido) void mandar({ k: 'abrir', c: id }, este); };
       abrir();
-      llamar = setInterval(abrir, 1500);
+      llamadas.push(setInterval(abrir, 1500));
     });
-    m = este;
+    intentos.add(este);
     este.alMensaje = async (tema, datos) => {
       const s = await sala(codigo);
       if (tema !== `${s.base}/m/${id}`) return;
       const sob = await descifrar(s.clave, datos);
       if (!sob) return;
-      ultimo = Date.now();
-      if (sob.k === 'ok' && !canal.open) {
-        clearTimeout(siguiente); clearInterval(llamar);
-        usado = lista[i];
+      if (sob.k === 'ok' && !elegido && !canal.cerrado) {
+        elegido = este;
+        usado = url;
+        pararIntentos();
+        ultimo = Date.now();
         canal.abrir();
         ping = setInterval(() => {
           if (Date.now() - ultimo > SIN_PING_MS) canal.terminar(false);
           else canal.sobre({ k: 'p', c: id });
         }, PING_MS);
-      } else if (sob.k === 'd' && canal.open) canal.emitir('data', sob.d);
+        return;
+      }
+      if (este !== elegido) return;
+      ultimo = Date.now();
+      if (sob.k === 'd' && canal.open) canal.emitir('data', sob.d);
       else if (sob.k === 'fin') canal.terminar(false);
     };
     este.alCerrar = () => {
-      if (m !== este) return;
-      if (canal.open) canal.terminar(false);
-      else { clearTimeout(siguiente); clearInterval(llamar); m = undefined; probar(i + 1); }
+      intentos.delete(este);
+      if (este === elegido) canal.terminar(false);
+      else if (!elegido && !intentos.size) rendirse();
     };
-  };
-  probar(0);
+  }
   return Object.assign(canal, { broker: () => usado });
 }
