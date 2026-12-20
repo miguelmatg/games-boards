@@ -25,6 +25,6 @@ Si un nivel no tiene imagen, se pinta con formas como antes.
 
 | Archivo | Qué es | Proporción |
 | --- | --- | --- |
-| `fondo-parchis.webp`, `fondo-isla.webp`, `fondo-oca.webp` | Fondos de los niveles 1, 2 y 3 (la mitad de abajo queda tapada por el suelo) | 16:9 |
+| `fondo-parchis.webp`, `fondo-isla.webp`, `fondo-oca.webp`, `fondo-colonos.webp`, `fondo-torre.webp` | Fondos de los niveles 1 a 5 (la mitad de abajo queda tapada por el suelo) | 16:9 |
 | `bloque-colonos.webp` | Casilla del suelo del nivel 4: entera en la fila de arriba; en las de abajo solo la tierra (el 65 % de abajo) | 1:1 |
 | `agua.webp` | Agua de los ríos: se repite en horizontal y se mueve despacio; la ola va arriba del todo | 3:1 |

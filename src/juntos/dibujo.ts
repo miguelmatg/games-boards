@@ -25,7 +25,7 @@ function dibujoDe(nombre: string) {
   return img.complete && img.naturalWidth ? img : undefined;
 }
 /** Fondos, suelos y agua pintados (los que aún no tienen imagen se pintan con formas). */
-const FONDOS: Partial<Record<string, string>> = { parchis: 'fondo-parchis', isla: 'fondo-isla', oca: 'fondo-oca' };
+const FONDOS: Partial<Record<string, string>> = { parchis: 'fondo-parchis', isla: 'fondo-isla', oca: 'fondo-oca', colonos: 'fondo-colonos', conquista: 'fondo-torre' };
 const BLOQUES: Partial<Record<string, string>> = { colonos: 'bloque-colonos' };
 /** Como dibujoDe, pero al llegar la imagen se vuelve a pintar la capa fija (fondo y suelo). */
 function decorado(nombre: string | undefined) {
