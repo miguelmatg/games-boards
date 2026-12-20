@@ -84,6 +84,8 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
       if (tiendaAbierta) delete btn.dataset.nueva;
       else if (btn.dataset.nueva) nuevas++;
       btn.classList.toggle('maxima', tope);
+      const img = btn.querySelector('b img') as HTMLImageElement, src = iconoMejora(m.id, n);
+      if (img.getAttribute('src') !== src) img.src = src;
       btn.querySelector('small')!.textContent = tope ? 'Al máximo' : `Nv. ${n} → ${m.desc(n + 1)}`;
       btn.querySelector('em')!.innerHTML = tope ? '✔' : `${ico(rutaArte(ARTE.moneda))} ${num(p.precio(m.id))}`;
       btn.disabled = !p.puede(m.id, mundo.fase);
@@ -117,9 +119,9 @@ export function montarMandoClicker(enviar: (m: MensajeMovil) => void, conexion: 
     $('clickDinero').innerHTML = `${ico(rutaArte(ARTE.monedas))}${num(Math.floor(p.dinero))}`;
     // Lo que vale cada golpe (a mano y automático), cada cuánto golpeas a mano y, si hay, lo del auto-ataque.
     const chips = [`${ico(iconoMejora('fuerza'))} ${num(p.golpe)}`, `⏱ ${num(1 / p.recargaMano)}/s`,
-      p.auto ? `${ico(iconoMejora('auto'))} ${num(p.autoPorSeg)}/s` : '',
+      p.auto ? `${ico(iconoMejora('auto', p.nivel('auto')))} ${num(p.autoPorSeg)}/s` : '',
       p.critico ? `${ico(iconoMejora('crit'))} ${Math.round(p.critico * 100)} % ×${CRIT_X}` : '',
-      p.ganancia > 1 ? `${ico(rutaArte(ARTE.moneda))} ×${num(p.ganancia)}` : ''].filter(Boolean);
+      p.ganancia > 1 ? `${ico(iconoMejora('ganancia'))} ×${num(p.ganancia)}` : ''].filter(Boolean);
     $('clickStats').innerHTML = chips.map((c) => `<span>${c}</span>`).join('');
     $('clickCartasMias').innerHTML = p.cartas.map((id) => {
       const c = carta(id);
