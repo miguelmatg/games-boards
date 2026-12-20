@@ -1,5 +1,6 @@
 import type { PeerOptions } from 'peerjs';
 import type { AjustesSonido } from './sonidos.ts';
+import type { Via } from './relevo.ts';
 
 // Sesión común de la tele y los móviles para todo el cómic.
 //
@@ -49,7 +50,8 @@ export type Fase = 'menu' | 'inicio' | 'lectura' | 'presentacion' | 'reglas' | '
 
 export type MsgMovil =
   /** Al entrar. `id` es fijo por móvil (localStorage) para reconocerlo si vuelve a entrar. */
-  | { t: 'hola'; id: string; n: string; r?: Rol; quiere?: Escena }
+  /** Al entrar; via, ms y fallos son las métricas de cómo ha llegado (para la tele). */
+  | { t: 'hola'; id: string; n: string; r?: Rol; quiere?: Escena; via?: Via; ms?: number; fallos?: number }
   /** Cada jugador elige su rol. */
   | { t: 'elegir'; r: Rol }
   /** La protagonista pide ir a una escena (al escanear un QR o a mano). */
@@ -79,6 +81,8 @@ export type MsgMovil =
 export const LATIDO_MS = 3000, SIN_LATIDO_MS = 12000;
 /** Lo que espera el móvil a que se abra la conexión con la tele antes de volver a probar. */
 export const ESPERA_CONEXION_MS = 15000;
+/** Si en este tiempo no ha entrado por el camino directo, el móvil prueba también el relevo por internet. */
+export const PLAN_B_MS = 6000;
 
 export type MsgTele =
   /** El rol de este móvil; null si aún no ha elegido. */
