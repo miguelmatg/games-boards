@@ -21,6 +21,7 @@ export const plantilla = /* html */ `
       <div id="qrGrande" class="qr">Preparando…</div>
       <div class="texto">
         <p class="paso"><b>1.</b> Escanead este QR con el móvil para uniros y elegid quién es la protagonista.</p>
+        <p class="paso tenue">📶 Mejor con todos los móviles en la misma wifi que la tele: con datos móviles puede ir con retraso.</p>
         <p class="paso"><b>2.</b> ⭐ Protagonista: cuando el cómic lo diga, escanea su QR y la tele irá sola a la batalla.</p>
         <p id="avisoHost" class="tenue" hidden>Esta pantalla hace de tele: déjala encendida y con esta página delante.</p>
         <div id="checks">
@@ -73,6 +74,7 @@ export const plantilla = /* html */ `
 <div id="movil" hidden>
   <button id="btnAjustesMovil" class="btn-ajustes" title="Ajustes">⚙️</button>
   <div id="ajustesMovil" class="panel-ajustes" hidden></div>
+  <div id="avisoRed" hidden><span>🌐 Vas por <b>datos móviles</b>: puede ir con retraso. Para jugar bien, conectaos todos a la <b>misma wifi que la tele</b>.</span><button id="avisoRedCerrar" aria-label="Cerrar aviso">✕</button></div>
   <div id="entrar" hidden>
     <div class="grande">🎲</div>
     <b>¡Únete al tablero de María!</b>
@@ -84,6 +86,7 @@ export const plantilla = /* html */ `
     </div>
     <button id="btnEscanearTele" class="secundario">📷 Escanear el QR de la tele</button>
     <small id="codigoAyuda" class="tenue">El código sale en la tele, debajo del QR.</small>
+    <small id="consejoWifi" class="tenue">📶 Mejor conectado a la misma wifi que la tele: con datos móviles puede ir con retraso.</small>
     <button id="btnUnirme">Unirme</button>
     <a id="soyTele" href="?tele">📺 ¿Esta pantalla es la tele? Ábrela aquí</a>
   </div>

@@ -5,7 +5,7 @@ import { dibujar } from './dibujo.ts';
 import { htmlPanel } from './paneles.ts';
 import { Motor } from './motor.ts';
 import { seguimientoLucas } from './personajes.ts';
-import { COLORES, DIRECCIONES, type AccionMaster, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { COLORES, DIRECCIONES, SIN_MOVER_MS, type AccionMaster, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 type Ocultos = NonNullable<EstadoMovil['ocultos']>;
 
@@ -16,7 +16,7 @@ const $ = (id: string) => document.getElementById(id)!;
 export function crearEscapeTele(sesion: Sesion): JuegoTele {
   const lienzo = $('lienzo') as HTMLCanvasElement;
   let m = new Motor();
-  let activo = false, avisado = false, pintura = 0, depurar = false, envio = 0, usaTeclado = false, ultimaTele = '';
+  let activo = false, avisado = false, pintura = 0, depurar = false, envio = 0, usaTeclado = false, ultimaTele = '', moverHasta = 0;
   const ultimos = new Map<string, string>();
   /** Pistas que el máster ha mandado al móvil de cada jugador (la más nueva primero). */
   const pistasDe = new Map<string, string[]>();
@@ -152,7 +152,7 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       if (j.rol === 'master' && msg.t === 'master' && msg.a && typeof msg.a === 'object') { accionMaster(msg.a); mandarEstados(); return; }
       // Solo la protagonista mueve a María y toca.
       if (j.rol !== 'protagonista') return;
-      if (msg.t === 'mover') m.entrada = { x: limitar(msg.x), y: limitar(msg.y) };
+      if (msg.t === 'mover') { m.entrada = { x: limitar(msg.x), y: limitar(msg.y) }; moverHasta = performance.now() + SIN_MOVER_MS; }
       if (msg.t === 'usar') m.usar();
       if (msg.t === 'paso' && DIRECCIONES.includes(msg.d)) m.paso(msg.d);
       if (msg.t === 'resolver') m.resolver();
@@ -163,6 +163,8 @@ export function crearEscapeTele(sesion: Sesion): JuegoTele {
       const tk = ejeTeclado();
       if (tk.x || tk.y) { m.entrada = tk; usaTeclado = true; }
       else if (usaTeclado) { m.entrada = { x: 0, y: 0 }; usaTeclado = false; }
+      // El móvil calla: se ha perdido el «suelta» o llega tarde. María se para.
+      else if (moverHasta && performance.now() > moverHasta) { m.entrada = { x: 0, y: 0 }; moverHasta = 0; }
       m.actualizar(dt);
       // Se simula en cada fotograma pero se pinta como mucho a 30 por segundo: en una tele
       // lenta se nota más pintar de más que ir a 30.

@@ -238,7 +238,11 @@ export function iniciarMovil(quiere?: Escena) {
     p.textContent = metricas
       ? `${TEXTO_VIA[metricas.via]} · conectó en ${(metricas.ms / 1000).toFixed(1)} s` + (metricas.fallos ? ` · ${metricas.fallos} intento(s) fallido(s)` : '')
       : 'Sin conexión con la tele';
+    // Por el relevo va con retraso: se avisa (una vez por conexión; se puede cerrar).
+    $('avisoRed').hidden = metricas?.via !== 'relevo' || avisoCerrado;
   }
+  let avisoCerrado = false;
+  $('avisoRedCerrar').addEventListener('click', () => { avisoCerrado = true; $('avisoRed').hidden = true; });
 
   function recibir(m: MsgTele) {
     if (m.t === 'fuera') {

@@ -3,7 +3,7 @@ import { icono, iconoRol } from '../sesion/iconos.ts';
 import { vibrar } from '../sesion/vibrar.ts';
 import type { AccionPanel } from './acertijos.ts';
 import { htmlOculta, htmlPanel } from './paneles.ts';
-import { COLORES, type AccionMaster, type Color, type Direccion, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
+import { COLORES, REPITE_MOVER_MS, type AccionMaster, type Color, type Direccion, type EstadoAdmin, type EstadoMovil, type MensajeMovil, type MensajeTele } from './tipos.ts';
 
 // El mando del escape room en el móvil, en vertical.
 // - Protagonista: arrastra en cualquier sitio para mover a María y toca para usar lo que tenga delante.
@@ -219,9 +219,14 @@ function montarJoystick(alMover: (x: number, y: number) => void, alTocar: () => 
   const zona = $('joystick'), base = $('mandoBase'), bola = $('mandoBola');
   const RADIO = 60, ARRASTRE = 12;
   let origen: { x: number; y: number } | undefined, arrastrando = false, ultimo = 0;
+  // Lo último que se mandó: se repite mientras el dedo siga en el joystick, aunque no se mueva.
+  let actual = { x: 0, y: 0 }, repetir: ReturnType<typeof setInterval> | undefined;
   const mandar = (x: number, y: number, ya = false) => {
+    actual = { x, y };
     const ahora = performance.now();
     if (ya || ahora - ultimo > 50) { ultimo = ahora; alMover(x, y); }
+    clearInterval(repetir);
+    repetir = x || y ? setInterval(() => alMover(actual.x, actual.y), REPITE_MOVER_MS) : undefined;
   };
   zona.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -254,6 +259,11 @@ function montarJoystick(alMover: (x: number, y: number) => void, alTocar: () => 
   };
   zona.addEventListener('pointerup', soltar);
   zona.addEventListener('pointercancel', soltar);
+  zona.addEventListener('lostpointercapture', soltar);
+  // Si se cambia de app o se apaga la pantalla con el dedo puesto, se suelta.
+  const todo = () => { clearInterval(repetir); if (actual.x || actual.y) mandar(0, 0, true); origen = undefined; arrastrando = false; bola.style.transform = ''; base.classList.remove('activo'); };
+  addEventListener('blur', todo);
+  document.addEventListener('visibilitychange', todo);
 }
 
 /** Cruceta del agua: cada toque es un paso. */
