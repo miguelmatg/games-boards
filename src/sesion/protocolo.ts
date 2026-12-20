@@ -82,7 +82,7 @@ export const LATIDO_MS = 3000, SIN_LATIDO_MS = 12000;
 /** Lo que espera el móvil a que se abra la conexión con la tele antes de volver a probar. */
 export const ESPERA_CONEXION_MS = 15000;
 /** Si en este tiempo no ha entrado por el camino directo, el móvil prueba también el relevo por internet. */
-export const PLAN_B_MS = 6000;
+export const PLAN_B_MS = 8000;
 
 export type MsgTele =
   /** El rol de este móvil; null si aún no ha elegido. */
@@ -105,31 +105,50 @@ export const esEscena = (v: unknown): v is Escena => [0, 1, 2, 3, 4].includes(v 
  * y datos móviles), la conexión directa suele fallar: los operadores ponen a muchos móviles detrás
  * de la misma IP (CGNAT) y solo se pueden hablar a través de un servidor TURN que pase los datos.
  * - STUN (Google): averigua la dirección pública; basta en la mayoría de wifis.
- * - TURN propio (opcional): VITE_TURN_URLS (separadas por comas), VITE_TURN_USER y VITE_TURN_PASS
- *   al compilar. Es el que hace que funcione con datos móviles de forma fiable.
- * - TURN público de PeerJS: gratis pero a menudo saturado; se deja como último recurso, también
- *   por TCP (algunas redes móviles cortan el UDP).
+ * - TURN propio (opcional): VITE_TURN_URLS (separadas por comas), VITE_TURN_USER y VITE_TURN_PASS.
+ * - Open Relay (Metered): TURN público y gratuito sin cuenta, con la clave compartida que publican
+ *   para «static auth». Las credenciales se calculan aquí (usuario = caducidad, contraseña =
+ *   HMAC-SHA1 de la clave) y se añaden en cuanto están listas.
+ * Pocas direcciones a propósito: con cinco o más el navegador tarda más en encontrar el camino.
+ * (El TURN público de PeerJS se ha quitado: va saturado y no aportaba.)
  */
-export function servidoresIce(): RTCIceServer[] {
+const ICE: RTCIceServer[] = (() => {
   const env = import.meta.env;
   const propio = String(env.VITE_TURN_URLS ?? '').split(',').map((u) => u.trim()).filter(Boolean);
   return [
-    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'stun:stun.l.google.com:19302' },
     ...(propio.length ? [{ urls: propio, username: String(env.VITE_TURN_USER ?? ''), credential: String(env.VITE_TURN_PASS ?? '') }] : []),
-    {
-      urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp'],
-      username: 'peerjs',
-      credential: 'peerjsp',
-    },
   ];
+})();
+
+const OPEN_RELAY = 'staticauth.openrelay.metered.ca', OPEN_RELAY_CLAVE = 'openrelayprojectsecret';
+const OPEN_RELAY_URLS = [
+  `turn:${OPEN_RELAY}:80`, `turn:${OPEN_RELAY}:80?transport=tcp`, `turns:${OPEN_RELAY}:443?transport=tcp`,
+];
+
+/** Pone (o renueva) las credenciales de Open Relay en la lista ICE compartida. Valen 24 h; se renuevan cada 12 h. */
+async function credencialesOpenRelay() {
+  if (!globalThis.crypto?.subtle) return; // sin https no hay WebCrypto: se queda sin Open Relay
+  try {
+    const usuario = String(Math.floor(Date.now() / 1000) + 24 * 3600);
+    const clave = await crypto.subtle.importKey('raw', new TextEncoder().encode(OPEN_RELAY_CLAVE), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const firma = new Uint8Array(await crypto.subtle.sign('HMAC', clave, new TextEncoder().encode(usuario)));
+    const entrada: RTCIceServer = { urls: OPEN_RELAY_URLS, username: usuario, credential: btoa(String.fromCharCode(...firma)) };
+    const i = ICE.findIndex((x) => x.urls === OPEN_RELAY_URLS);
+    if (i >= 0) ICE[i] = entrada; else ICE.push(entrada);
+  } catch { /* sin Open Relay: siguen los demás */ }
 }
+void credencialesOpenRelay();
+setInterval(credencialesOpenRelay, 12 * 3600 * 1000);
 
 /**
  * Servidor de señalización de PeerJS. Por defecto el público (0.peerjs.com). Para probar sin
  * internet se puede levantar uno local y construir con VITE_PEER_HOST y VITE_PEER_PORT.
+ * PeerJS guarda esta misma configuración y la lee al abrir cada conexión: así le llegan las
+ * credenciales de Open Relay aunque se calculen después.
  */
 export function opcionesPeer(): PeerOptions {
-  const config: RTCConfiguration = { iceServers: servidoresIce() };
+  const config: RTCConfiguration = { iceServers: ICE };
   const host = import.meta.env.VITE_PEER_HOST as string | undefined;
   if (!host) return { config };
   return { host, port: Number(import.meta.env.VITE_PEER_PORT ?? 9000), path: '/', secure: false, config };
