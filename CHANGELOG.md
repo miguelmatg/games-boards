@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/miguelmatg/games-boards/compare/v1.13.0...v1.14.0) (2026-12-20)
+
+
+### Features
+
+* **clicker:** iconos de «Más manos» y «Ganancia» en la tienda ([456ec6e](https://github.com/miguelmatg/games-boards/commit/456ec6e5e42e54903b65e6403a73a13e59d2dd6a))
+
 ## [1.13.0](https://github.com/miguelmatg/games-boards/compare/v1.12.0...v1.13.0) (2026-12-20)
 
 
