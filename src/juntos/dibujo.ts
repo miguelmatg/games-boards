@@ -24,10 +24,20 @@ function dibujoDe(nombre: string) {
   }
   return img.complete && img.naturalWidth ? img : undefined;
 }
+/** Fondos, suelos y agua pintados (los que aún no tienen imagen se pintan con formas). */
+const FONDOS: Partial<Record<string, string>> = { parchis: 'fondo-parchis', isla: 'fondo-isla', oca: 'fondo-oca' };
+const BLOQUES: Partial<Record<string, string>> = { colonos: 'bloque-colonos' };
+/** Como dibujoDe, pero al llegar la imagen se vuelve a pintar la capa fija (fondo y suelo). */
+function decorado(nombre: string | undefined) {
+  if (!nombre) return undefined;
+  if (!dibujos.has(nombre)) { const img = dibujoDe(nombre); if (!img) dibujos.get(nombre)!.addEventListener('load', () => { fijo = undefined; }); }
+  return dibujoDe(nombre);
+}
 const nombreDibujo = (p: Muneco) => p.tipo === 'maria' ? 'maria' : p.tipo === 'lucas' ? 'lucas' : `elfo-${COLORES_ELFO[p.aspecto] ?? 'rojo'}`;
 
 export function precargar() {
-  for (const n of ['maria', 'lucas', 'master', ...COLORES_ELFO.map((c) => `elfo-${c}`)]) dibujoDe(n);
+  for (const n of ['maria', 'lucas', 'master', ...COLORES_ELFO.map((c) => `elfo-${c}`), 'agua']) dibujoDe(n);
+  for (const n of [...Object.values(FONDOS), ...Object.values(BLOQUES)]) decorado(n);
   const f = new FontFace('Bangers', `url(${import.meta.env.BASE_URL}assets/fuentes/bangers.woff2)`);
   f.load().then((cargada) => { document.fonts.add(cargada); textos.clear(); }).catch(() => { /* sin fuente: Impact */ });
 }
@@ -84,8 +94,9 @@ function cartel(ctx: CanvasRenderingContext2D, t: string) {
 let fijo: { nivel: object; c: HTMLCanvasElement } | undefined;
 
 function pintarFondo(g: CanvasRenderingContext2D, m: Motor) {
-  const tema = m.nivel.tema;
-  if (tema === 'parchis') {
+  const tema = m.nivel.tema, imagen = decorado(FONDOS[tema]);
+  if (imagen) g.drawImage(imagen, 0, 0, ANCHO, ALTO);
+  else if (tema === 'parchis') {
     g.fillStyle = '#fff6dc'; g.fillRect(0, 0, ANCHO, ALTO);
     g.globalAlpha = 0.16;
     ([[0, 0, 0], [620, 0, 1], [620, 220, 2], [0, 220, 3]] as const).forEach(([x, y, i]) => { g.fillStyle = PAL[i]; g.fillRect(x, y, 180, 180); });
@@ -148,7 +159,7 @@ function pintarFondo(g: CanvasRenderingContext2D, m: Motor) {
   }
   // El suelo y las paredes, casilla a casilla.
   for (const b of m.nivel.bloques) {
-    if (b.k === 'agua') { g.fillStyle = '#2f7fd6'; g.fillRect(b.x, b.y, b.w, b.h); continue; }
+    if (b.k === 'agua') { if (!dibujoDe('agua')) { g.fillStyle = '#2f7fd6'; g.fillRect(b.x, b.y, b.w, b.h); } continue; }
     if (b.k !== 'suelo') continue;
     g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip();
     for (let y = b.y; y < b.y + b.h; y += T) for (let x = b.x; x < b.x + b.w; x += T) casilla(g, tema, x, y, y === b.y, Math.round(x / T), Math.round(y / T));
@@ -159,7 +170,13 @@ function pintarFondo(g: CanvasRenderingContext2D, m: Motor) {
 
 function casilla(g: CanvasRenderingContext2D, tema: string, x: number, y: number, arriba: boolean, c: number, r: number) {
   g.lineWidth = 2; g.strokeStyle = TINTA;
-  if (tema === 'parchis') {
+  const img = decorado(BLOQUES[tema]);
+  if (img) {
+    // Arriba, la casilla entera (con su franja de superficie); debajo, solo la parte de tierra.
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (arriba) g.drawImage(img, x, y, T, T);
+    else g.drawImage(img, 0, H * 0.35, W, H * 0.65, x, y, T, T);
+  } else if (tema === 'parchis') {
     g.fillStyle = arriba ? PAL[(c + r) % 4] : '#f4e6c4'; g.fillRect(x, y, T, T); g.strokeRect(x + 1, y + 1, T - 2, T - 2);
     if (arriba) { g.fillStyle = '#ffffff88'; g.beginPath(); g.arc(x + 12.5, y + 12.5, 5, 0, 7); g.fill(); }
   } else if (tema === 'isla') {
@@ -212,7 +229,14 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
   const t = m.reloj;
   for (const b of m.nivel.bloques) {
     if (b.k === 'reja' && !m.reja) reja(ctx, b);
-    else if (b.k === 'agua') {
+    else if (b.k === 'agua' && dibujoDe('agua')) {
+      // El agua pintada, que se mueve despacio hacia un lado y sube y baja un poco.
+      const img = dibujoDe('agua')!, h = b.h + 6, w = h * img.naturalWidth / img.naturalHeight;
+      const y = b.y - 6 + Math.sin(t * 2) * 1.5, x0 = b.x - ((t * 12) % w);
+      ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y - 8, b.w, b.h + 8); ctx.clip();
+      for (let x = x0; x < b.x + b.w; x += w - 0.5) ctx.drawImage(img, x, y, w, h);
+      ctx.restore();
+    } else if (b.k === 'agua') {
       ctx.strokeStyle = '#bfe3ff'; ctx.lineWidth = 3; ctx.beginPath();
       for (let i = 0; i <= b.w; i += 5) ctx.lineTo(b.x + i, b.y + 3 + Math.sin(t * 4 + (b.x + i) * 0.15) * 2.5);
       ctx.stroke();
