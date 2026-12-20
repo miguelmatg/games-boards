@@ -40,7 +40,7 @@ function decorado(nombre: string | undefined) {
   return dibujoDe(nombre);
 }
 /** Los objetos pintados del nivel (los que aún no tienen imagen se pintan con formas). */
-const OBJETOS = ['boton-rojo', 'boton-rojo-pisado', 'bascula', 'fardo', 'reja', 'llave', 'puerta-cerrada', 'puerta-abierta', 'puente', 'balsa', 'ascensor', 'ascensor-cuerdas'];
+const OBJETOS = ['boton-rojo', 'boton-rojo-pisado', 'bascula', 'fardo', 'reja', 'llave', 'puerta-cerrada', 'puerta-abierta', 'puente', 'balsa', 'ascensor', 'ascensor-cuerdas', 'wifi-lento'];
 const nombreDibujo = (p: Muneco) => p.tipo === 'maria' ? 'maria' : p.tipo === 'lucas' ? 'lucas' : `elfo-${COLORES_ELFO[p.aspecto] ?? 'rojo'}`;
 
 export function precargar() {
@@ -572,10 +572,14 @@ function red(ctx: CanvasRenderingContext2D, lineas: string[]) {
   const x = 204, y = 62;
   ctx.fillStyle = 'rgba(20,10,45,.82)';
   ctx.beginPath(); ctx.roundRect(x - 190, y - 14, 190, 30 + lineas.length * 18, 10); ctx.fill();
-  ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-  for (const r of [4, 9, 14]) { ctx.beginPath(); ctx.arc(x - 172, y + 6, r, -Math.PI * 0.75, -Math.PI * 0.25); ctx.stroke(); }
-  ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(x - 172, y + 6, 2, 0, 7); ctx.fill();
-  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 182, y - 6); ctx.lineTo(x - 162, y + 10); ctx.stroke();
+  const img = dibujoDe('wifi-lento');
+  if (img) ctx.drawImage(img, x - 186, y - 9, 28, 28 * img.naturalHeight / img.naturalWidth);
+  else {
+    ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    for (const r of [4, 9, 14]) { ctx.beginPath(); ctx.arc(x - 172, y + 6, r, -Math.PI * 0.75, -Math.PI * 0.25); ctx.stroke(); }
+    ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(x - 172, y + 6, 2, 0, 7); ctx.fill();
+    ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 182, y - 6); ctx.lineTo(x - 162, y + 10); ctx.stroke();
+  }
   ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd0d0';
   ctx.fillText('Conexión lenta', x - 155, y + 1);
   lineas.forEach((l, i) => ctx.fillText(l, x - 182, y + 22 + i * 18, 176));

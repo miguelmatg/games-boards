@@ -44,3 +44,4 @@ Si un objeto no tiene imagen, se pinta con formas como antes (el botón azul, po
 | `puente.webp` | Puente de tablones con barandilla; se repite a lo ancho del río | 9:1 |
 | `balsa.webp` | Balsa de troncos con su vela | 4:1 |
 | `ascensor.webp`, `ascensor-cuerdas.webp` | Plataforma del ascensor y el trozo de cuerdas que se repite hasta arriba (ningún nivel lo usa aún) | 5:1 y 3:1 |
+| `wifi-lento.webp` | Icono del aviso de conexión lenta, arriba a la izquierda | 9:8 |
