@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/miguelmatg/games-boards/compare/v1.15.0...v1.15.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* María ya no sigue andando si se pierde el «suelta» y aviso de datos móviles ([80feea7](https://github.com/miguelmatg/games-boards/commit/80feea74372c304b3c1d331877cd603dc5559ea2))
+
 ## [1.15.0](https://github.com/miguelmatg/games-boards/compare/v1.14.0...v1.15.0) (2026-12-20)
 
 
