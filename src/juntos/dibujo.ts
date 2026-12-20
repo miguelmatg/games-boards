@@ -39,10 +39,12 @@ function decorado(nombre: string | undefined) {
   if (!dibujos.has(nombre)) { const img = dibujoDe(nombre); if (!img) dibujos.get(nombre)!.addEventListener('load', () => { fijo = undefined; }); }
   return dibujoDe(nombre);
 }
+/** Los objetos pintados del nivel (los que aún no tienen imagen se pintan con formas). */
+const OBJETOS = ['boton-rojo', 'boton-rojo-pisado', 'bascula', 'fardo', 'reja', 'llave', 'puerta-cerrada', 'puerta-abierta'];
 const nombreDibujo = (p: Muneco) => p.tipo === 'maria' ? 'maria' : p.tipo === 'lucas' ? 'lucas' : `elfo-${COLORES_ELFO[p.aspecto] ?? 'rojo'}`;
 
 export function precargar() {
-  for (const n of ['maria', 'lucas', 'master', ...COLORES_ELFO.map((c) => `elfo-${c}`), 'agua']) dibujoDe(n);
+  for (const n of ['maria', 'lucas', 'master', ...COLORES_ELFO.map((c) => `elfo-${c}`), 'agua', ...OBJETOS]) dibujoDe(n);
   for (const n of [...Object.values(FONDOS), ...Object.values(BLOQUES)]) decorado(n);
   const f = new FontFace('Bangers', `url(${import.meta.env.BASE_URL}assets/fuentes/bangers.woff2)`);
   f.load().then((cargada) => { document.fonts.add(cargada); textos.clear(); }).catch(() => { /* sin fuente: Impact */ });
@@ -251,12 +253,26 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
   for (const b of m.nivel.bloques) if (b.k === 'puente') puente(ctx, b, m.pasarela);
   for (const b of [...m.botones, ...m.azules]) {
     const azul = m.azules.includes(b);
+    const img = azul ? undefined : dibujoDe(b.pisado ? 'boton-rojo-pisado' : 'boton-rojo');
+    if (img) {
+      // Apoyado en el suelo, un poco más ancho que la caja con la que se pisa.
+      const w = b.w + 6, h = w * img.naturalHeight / img.naturalWidth;
+      ctx.drawImage(img, b.x - 3, b.y + b.h - h + 1, w, h);
+      continue;
+    }
     ctx.fillStyle = '#9aa4b2'; ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.fillRect(b.x - 2, b.y + b.h - 3, b.w + 4, 3);
     ctx.fillStyle = azul ? (b.pisado ? '#9cc4ff' : '#2b6cd8') : b.pisado ? '#ff8a80' : '#e4312b';
     ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h - 3, b.w / 2 - 1, b.pisado ? 2.5 : 7, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
   }
   const S = m.bascula;
-  if (S) {
+  const imgS = dibujoDe('bascula');
+  if (S && imgS) {
+    // Medio hundida en el suelo: la tabla de arriba queda a la altura de los pies.
+    const h = S.w * imgS.naturalHeight / imgS.naturalWidth;
+    ctx.drawImage(imgS, S.x, S.y - 4, S.w, h);
+    const todos = m.fuera().length;
+    if (!m.reja) texto(ctx, `BÁSCULA ${Math.min(S.n, todos)}/${todos}`, S.x + S.w / 2, S.y + 24, 16, S.n ? '#ffcf1f' : '#fff');
+  } else if (S) {
     ctx.fillStyle = '#9aa4b2'; ctx.strokeStyle = TINTA; ctx.lineWidth = 2;
     ctx.fillStyle = m.reja ? '#5ff0a0' : '#ffcf1f'; ctx.fillRect(S.x, S.y - 3, S.w, 5); ctx.strokeRect(S.x, S.y - 3, S.w, 5);
     const todos = m.fuera().length;
@@ -268,7 +284,11 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
     texto(ctx, `BOTONES ${n}/${m.botones.length}`, (Math.min(...xs) + Math.max(...xs)) / 2, m.botones[0].y + 30, 16, n ? '#ff8a80' : '#fff');
   }
   const B = m.fardo;
-  if (B) {
+  const imgB = dibujoDe('fardo');
+  if (B && imgB) {
+    ctx.drawImage(imgB, B.x - 4, B.y - 2, B.w + 8, B.h + 4);
+    if (m.pesa > 0) texto(ctx, `¡Pesa mucho! Empujan ${m.empujan} de ${m.empujanFalta()}`, B.x + B.w / 2, B.y - 22, 16, '#fff3c2');
+  } else if (B) {
     ctx.fillStyle = '#fbf7ee'; ctx.strokeStyle = TINTA; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.roundRect(B.x + 1, B.y + 1, B.w - 2, B.h - 2, 12); ctx.fill(); ctx.stroke();
     ctx.lineWidth = 2; ctx.strokeStyle = '#c9bfa8';
@@ -313,12 +333,23 @@ function puente(ctx: CanvasRenderingContext2D, b: Bloque, puesto: boolean) {
 }
 
 function reja(ctx: CanvasRenderingContext2D, b: Bloque) {
+  const img = dibujoDe('reja');
+  if (img) {
+    // Trozos de reja apilados desde el suelo hacia arriba.
+    const h = b.w * img.naturalHeight / img.naturalWidth;
+    ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip();
+    for (let y = b.y + b.h - h; y > b.y - h; y -= h - 1) ctx.drawImage(img, b.x, y, b.w, h);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = '#4a5568'; ctx.fillRect(b.x + 3, b.y, b.w - 6, b.h);
   ctx.fillStyle = '#718096'; ctx.fillRect(b.x + 7, b.y, 4, b.h); ctx.fillRect(b.x + 15, b.y, 4, b.h);
   ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.strokeRect(b.x + 3, b.y, b.w - 6, b.h);
 }
 
 function llave(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  const img = dibujoDe('llave');
+  if (img) { const w = 22; ctx.drawImage(img, x - 1, y, w, w * img.naturalHeight / img.naturalWidth); return; }
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#ffcf1f'; ctx.strokeStyle = TINTA; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.arc(5, 7, 5.5, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillRect(10, 5, 10, 4); ctx.strokeRect(10, 5, 10, 4); ctx.fillRect(15, 9, 3, 4); ctx.strokeRect(15, 9, 3, 4);
@@ -328,6 +359,15 @@ function llave(ctx: CanvasRenderingContext2D, x: number, y: number) {
 
 function puerta(ctx: CanvasRenderingContext2D, m: Motor) {
   const D = m.puerta;
+  const img = dibujoDe(m.abierta ? 'puerta-abierta' : 'puerta-cerrada');
+  if (img) {
+    // El dibujo trae el arco de piedra, así que es algo mayor que el hueco por el que se entra.
+    const h = D.h + 16, w = h * img.naturalWidth / img.naturalHeight;
+    ctx.drawImage(img, D.x + D.w / 2 - w / 2, D.y + D.h - h, w, h);
+    const n = m.munecos.filter((p) => p.dentro).length;
+    if (m.abierta && n) texto(ctx, `dentro: ${n}/${m.munecos.length}`, D.x + 20, D.y - 30, 15);
+    return;
+  }
   ctx.fillStyle = '#5a3218'; ctx.strokeStyle = TINTA; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(D.x - 4, D.y - 4, D.w + 8, D.h + 4, [14, 14, 0, 0]); ctx.fill(); ctx.stroke();
   if (m.abierta) {
