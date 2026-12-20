@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.13.0](https://github.com/miguelmatg/games-boards/compare/v1.12.0...v1.13.0) (2026-12-20)
+
+
+### Features
+
+* **juntos:** fondos de los niveles 1 a 3, suelo de los Colonos y agua pintados ([2b3d99d](https://github.com/miguelmatg/games-boards/commit/2b3d99da50531bdb1d612c69024d3203d0105114))
+* **juntos:** fondos de los niveles 4 (Colonos) y 5 (torre del Máster) ([0991db7](https://github.com/miguelmatg/games-boards/commit/0991db7501f2f82b993b6344a0fe41756048e83f))
+* **juntos:** suelos de los niveles 1, 2, 3 y 5 ([dc44bd7](https://github.com/miguelmatg/games-boards/commit/dc44bd7e1d71318e1e99a5baf0c4a108d6b41782))
+* **juntos:** botón rojo, báscula, fardo, reja, llave y puerta dibujados ([596e6f6](https://github.com/miguelmatg/games-boards/commit/596e6f697fdadcaa3b204acc3d5bfec3a21d1c76))
+* **juntos:** puente, balsa y ascensor dibujados ([a1e3d51](https://github.com/miguelmatg/games-boards/commit/a1e3d5132c72f6b7836acca50c82cd558f97620b))
+* **juntos:** icono dibujado en el aviso de conexión lenta ([bf135d5](https://github.com/miguelmatg/games-boards/commit/bf135d51281b09c27ea9b0055181f4c7812abbe5))
+* **juntos:** botón azul dibujado ([b0b7409](https://github.com/miguelmatg/games-boards/commit/b0b74093ea56f16c01d8448969c16e043a62280a))
+
 ## [1.12.0](https://github.com/miguelmatg/games-boards/compare/v1.11.0...v1.12.0) (2026-12-19)
 
 
