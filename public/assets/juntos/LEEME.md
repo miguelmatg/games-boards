@@ -31,11 +31,11 @@ Si un nivel no tiene imagen, se pinta con formas como antes.
 
 ## Objetos
 
-Si un objeto no tiene imagen, se pinta con formas como antes (el botón azul, por ahora).
+Si un objeto no tiene imagen, se pinta con formas como antes.
 
 | Archivo | Qué es | Proporción |
 | --- | --- | --- |
-| `boton-rojo.webp`, `boton-rojo-pisado.webp` | Botón rojo suelto y pisado, apoyado en el suelo | 3:1 y 5:1 |
+| `boton-rojo.webp`, `boton-rojo-pisado.webp`, `boton-azul.webp`, `boton-azul-pisado.webp` | Botones rojo y azul, sueltos y pisados, apoyado en el suelo | 3:1 y 5:1 |
 | `bascula.webp` | Báscula, medio hundida en el suelo (la tabla de arriba a la altura de los pies) | 6:1 |
 | `fardo.webp` | Fardo de lana que se empuja | 3:1 |
 | `reja.webp` | Trozo de reja; se apila desde el suelo hasta arriba | 1:4 |

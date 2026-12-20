@@ -40,7 +40,7 @@ function decorado(nombre: string | undefined) {
   return dibujoDe(nombre);
 }
 /** Los objetos pintados del nivel (los que aún no tienen imagen se pintan con formas). */
-const OBJETOS = ['boton-rojo', 'boton-rojo-pisado', 'bascula', 'fardo', 'reja', 'llave', 'puerta-cerrada', 'puerta-abierta', 'puente', 'balsa', 'ascensor', 'ascensor-cuerdas', 'wifi-lento'];
+const OBJETOS = ['boton-rojo', 'boton-rojo-pisado', 'boton-azul', 'boton-azul-pisado', 'bascula', 'fardo', 'reja', 'llave', 'puerta-cerrada', 'puerta-abierta', 'puente', 'balsa', 'ascensor', 'ascensor-cuerdas', 'wifi-lento'];
 const nombreDibujo = (p: Muneco) => p.tipo === 'maria' ? 'maria' : p.tipo === 'lucas' ? 'lucas' : `elfo-${COLORES_ELFO[p.aspecto] ?? 'rojo'}`;
 
 export function precargar() {
@@ -253,7 +253,7 @@ function partes(ctx: CanvasRenderingContext2D, m: Motor) {
   for (const b of m.nivel.bloques) if (b.k === 'puente') puente(ctx, b, m.pasarela);
   for (const b of [...m.botones, ...m.azules]) {
     const azul = m.azules.includes(b);
-    const img = azul ? undefined : dibujoDe(b.pisado ? 'boton-rojo-pisado' : 'boton-rojo');
+    const img = dibujoDe(`boton-${azul ? 'azul' : 'rojo'}${b.pisado ? '-pisado' : ''}`);
     if (img) {
       // Apoyado en el suelo, un poco más ancho que la caja con la que se pisa.
       const w = b.w + 6, h = w * img.naturalHeight / img.naturalWidth;
