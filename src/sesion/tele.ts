@@ -1,4 +1,4 @@
-import { Peer, type DataConnection } from 'peerjs';
+import { Peer } from 'peerjs';
 import QRCode from 'qrcode';
 import { findBattle } from '../battles.ts';
 import { crearEscapeTele } from '../escape/tele.ts';
@@ -6,6 +6,7 @@ import { crearLluviaTele } from '../lluvia/tele.ts';
 import { crearJuntosTele } from '../juntos/tele.ts';
 import { crearClickerTele } from '../clicker/tele.ts';
 import { montarPanelAjustes } from './ajustes.ts';
+import { escucharRelevo, TEXTO_VIA, type Canal, type Via } from './relevo.ts';
 import { batallas, videoInicio } from './batallas.ts';
 import { reglasJuego } from './reglas.ts';
 import { Reproductor } from './reproductor.ts';
@@ -20,8 +21,12 @@ import { esEscena, esRol, idTele, SIN_LATIDO_MS, limpiarCodigo, nuevoCodigo, opc
 
 export interface JugadorTele {
   id: string;
-  conn: DataConnection;
+  conn: Canal;
   nombre: string;
+  /** Métricas de cómo ha llegado: camino, segundos que tardó e intentos fallidos antes. */
+  via?: Via;
+  ms?: number;
+  fallos?: number;
   rol: Rol | null;
   /** Batalla del QR que escaneó antes de elegir rol: se va allí si elige protagonista. */
   quiere?: Escena;
@@ -80,9 +85,11 @@ export function iniciarTele(inicial: Escena) {
 
   // ---- Código de sala: se guarda para que, si la tele se recarga, los móviles vuelvan solos ----
   let codigo = limpiarCodigo(leer('salaTele')) || nuevoCodigo();
+  let relevo: ReturnType<typeof escucharRelevo> | undefined;
   // ---- QR para unirse: la dirección principal con ?jugar y el código de esta tele ----
   const pintarQR = () => {
     guardar('salaTele', codigo);
+    void relevo?.cambiarCodigo(codigo);
     const url = `${location.origin}${import.meta.env.BASE_URL}?jugar&sala=${codigo}`;
     QRCode.toDataURL(url, { margin: 2, scale: 10 }).then((src) => {
       $('qrGrande').innerHTML = `<img alt="QR para unirse" src="${src}"><span class="codigo"><small>Código de la tele</small>${codigo}</span><small class="version-qr">v ${__VERSION__}</small>`;
@@ -112,13 +119,16 @@ export function iniciarTele(inicial: Escena) {
         if (++ocupada >= 4) { ocupada = 0; codigo = nuevoCodigo(); pintarQR(); }
         $('estado').textContent = `La sala ${codigo} está ocupada (¿otra pestaña con la tele?). Reintentando…`;
         setTimeout(crearSala, 4000);
-      } else $('estado').textContent = 'Error de conexión: ' + e.type;
+      } else $('estado').textContent = 'Error de conexión: ' + e.type +
+        (relevo?.conectados() ? ' (los móviles aún pueden entrar por internet)' : '');
     });
     peer.on('connection', atender);
   };
   crearSala();
+  // Plan B para los móviles que no llegan directos (datos móviles): el relevo por internet.
+  relevo = escucharRelevo(codigo, atender);
 
-  function atender(conn: DataConnection) {
+  function atender(conn: Canal) {
     let jugador: JugadorTele | undefined;
     conn.on('data', (d) => {
       const m = d as MsgMovil;
@@ -135,7 +145,7 @@ export function iniciarTele(inicial: Escena) {
     conn.on('error', cerrar);
   }
 
-  function hola(conn: DataConnection, m: Extract<MsgMovil, { t: 'hola' }>) {
+  function hola(conn: Canal, m: Extract<MsgMovil, { t: 'hola' }>) {
     const id = String(m.id).slice(0, 40);
     const nombre = String(m.n || 'Anónimo').slice(0, 14);
     let j = jugadores.get(id);
@@ -156,6 +166,12 @@ export function iniciarTele(inicial: Escena) {
       if (r && libre(r)) j.rol = r;
     }
     j.visto = Date.now();
+    if (m.via === 'directa' || m.via === 'turn' || m.via === 'relevo') {
+      j.via = m.via;
+      j.ms = Math.max(0, Math.round(Number(m.ms) || 0));
+      j.fallos = Math.max(0, Math.round(Number(m.fallos) || 0));
+      apuntarMetrica(j);
+    }
     if (esEscena(m.quiere) && m.quiere !== 0) j.quiere = m.quiere;
     enviarTele(j, { t: 'rol', r: j.rol });
     enviarTele(j, { t: 'protagonista', n: protagonista()?.nombre ?? null, master: elMaster()?.nombre ?? null });
@@ -374,12 +390,36 @@ export function iniciarTele(inicial: Escena) {
   function pintarJugadores() {
     const lista = [...jugadores.values()];
     $('jugadores').innerHTML =
-      lista.map((j) => `<li>${j.rol === 'protagonista' ? '⭐' : j.rol === 'master' ? '🎩' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}</li>`).join('') ||
+      lista.map((j) => `<li title="${j.via ? escapar(textoMetrica(j)) : ''}">${j.rol === 'protagonista' ? '⭐' : j.rol === 'master' ? '🎩' : j.rol ? '🤝' : '…'} ${escapar(j.nombre)}` +
+        `${j.via ? ` <small class="via">${TEXTO_VIA[j.via].split(' ')[0]}</small>` : ''}</li>`).join('') ||
       '<li class="tenue">Nadie conectado aún</li>';
     $('cuantos').textContent = lista.length === 1 ? '1 jugador' : `${lista.length} jugadores`;
     marcar('chkAccion', !!protagonista());
     pintarReglas();
   }
+
+  // ---- Métricas de conexión: cómo ha entrado cada móvil (se guardan las últimas en la tele) ----
+  type Metrica = { t: number; via: Via; ms: number; fallos: number };
+  const textoMetrica = (j: { via?: Via; ms?: number; fallos?: number }) =>
+    `${TEXTO_VIA[j.via!]} · ${((j.ms ?? 0) / 1000).toFixed(1)} s` + (j.fallos ? ` · ${j.fallos} fallo(s) antes` : '');
+  const leerMetricas = (): Metrica[] => { try { return JSON.parse(leer('metricasConexion') || '[]') as Metrica[]; } catch { return []; } };
+  function apuntarMetrica(j: JugadorTele) {
+    const lista = [...leerMetricas(), { t: Date.now(), via: j.via!, ms: j.ms!, fallos: j.fallos! }].slice(-100);
+    guardar('metricasConexion', JSON.stringify(lista));
+    console.info(`[conexión] ${j.nombre}: ${textoMetrica(j)}`);
+    pintarMetricas();
+  }
+  function pintarMetricas() {
+    const lista = leerMetricas();
+    if (!lista.length) { $('metricas').textContent = ''; return; }
+    const cuenta = (v: Via) => lista.filter((x) => x.via === v).length;
+    const media = lista.reduce((a, x) => a + x.ms, 0) / lista.length / 1000;
+    const conFallos = lista.filter((x) => x.fallos > 0).length;
+    $('metricas').textContent = `Últimas ${lista.length} entradas: ${cuenta('directa')} directas, ${cuenta('turn')} por TURN, ` +
+      `${cuenta('relevo')} por internet · tardan ${media.toFixed(1)} s de media · ${conFallos} con algún fallo antes` +
+      ` · relevo: ${relevo?.conectados() ?? 0} servidor(es) listos`;
+  }
+  setTimeout(pintarMetricas, 3000);
 
   // ---- Checks antes de empezar: cámaras, luces, sonido y acción ----
   let sonidoListo = false;

@@ -14,7 +14,8 @@ import type { MensajeTele as MsgClicker } from '../clicker/tipos.ts';
 import { abrirEscaner } from './escaner.ts';
 import { iconoRol } from './iconos.ts';
 import { reglasJuego } from './reglas.ts';
-import { esRol, idTele, LATIDO_MS, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
+import { abrirRelevo, hayRelevo, viaDirecta, TEXTO_VIA, type Canal, type Via } from './relevo.ts';
+import { ESPERA_CONEXION_MS, esRol, idTele, LATIDO_MS, PLAN_B_MS, limpiarCodigo, opcionesPeer, type Escena, type Fase, type MsgMovil, type MsgTele, type Rol } from './protocolo.ts';
 
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
@@ -28,7 +29,7 @@ export function iniciarMovil(quiere?: Escena) {
   // Sin zoom: Safari de iPhone no hace caso a user-scalable=no. El doble toque lo quita
   // touch-action: manipulation (en el CSS) sin frenar los toques rápidos; aquí, el pellizco.
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
-  let conn: DataConnection | undefined, escena: Escena | undefined, fase: Fase = 'menu', fuera = false;
+  let conn: Canal | undefined, metricas: { via: Via; ms: number; fallos: number } | undefined, escena: Escena | undefined, fase: Fase = 'menu', fuera = false;
   /** undefined: aún no sabemos; null: tiene que elegir. */
   /** Pantalla de reglas: cuántos han pulsado «Jugar», de cuántos, y si este móvil ya lo ha hecho. */
   let listos = { n: 0, total: 0, yo: false };
@@ -109,28 +110,105 @@ export function iniciarMovil(quiere?: Escena) {
     $('entrar').hidden = true;
     esperar('Conectando con la tele…');
     const peer = new Peer(opcionesPeer());
-    // Si la tele aún no está abierta, o se recarga, el móvil vuelve a entrar solo.
-    let reintento: ReturnType<typeof setTimeout> | undefined;
+    // Hay dos caminos a la tele: el directo (WebRTC, el más rápido) y, si en unos segundos no
+    // llega (datos móviles), el relevo por internet. Gana el primero que abra.
+    let reintento: ReturnType<typeof setTimeout> | undefined, planB: ReturnType<typeof setTimeout> | undefined;
+    let directa: DataConnection | undefined, relevo: Canal | undefined;
+    /** Para las métricas: desde cuándo se intenta y cuántos intentos han fallado. */
+    let inicio = performance.now(), fallos = 0;
     const reintentar = (texto: string) => {
       esperar(texto);
       clearTimeout(reintento);
       reintento = setTimeout(conectar, 3000);
     };
+    const sinCamino = () => fallos >= 2 && !hayRelevo()
+      ? 'No consigo llegar a la tele desde esta red. Suele pasar con los <b>datos móviles</b>: ' +
+        'conecta el móvil a la <b>misma wifi que la tele</b> y entrará enseguida. Sigo intentándolo…'
+      : fallos >= 2 ? 'Conectando con la tele… La red está difícil; sigo probando caminos.'
+      : 'Conectando con la tele… (está tardando, sigo intentándolo)';
+
     const conectar = () => {
-      if (peer.destroyed) return;
+      if (peer.destroyed || fuera || conn?.open) return;
+      clearTimeout(planB);
       if (peer.disconnected) peer.reconnect();
-      const c = peer.connect(idTele(sala), { reliable: true });
-      c.on('open', () => {
-        conn = c;
-        const r = leer('rol');
-        enviar({ t: 'hola', id, n, quiere, r: esRol(r) ? r : undefined });
-        quiere = undefined; // la petición de ir a la batalla solo se hace una vez
-      });
-      const latido = setInterval(() => (conn === c && c.open ? c.send({ t: 'latido' }) : undefined), LATIDO_MS);
-      c.on('close', () => clearInterval(latido));
-      c.on('data', (d) => recibir(d as MsgTele));
-      c.on('close', () => { if (conn === c && !fuera) reintentar('Se ha perdido la conexión con la tele. Reconectando…'); });
+      if (peer.open) probarDirecta();
+      // Si en unos segundos no ha entrado por el camino directo, se prueba también el relevo.
+      planB = setTimeout(probarRelevo, PLAN_B_MS);
     };
+
+    const probarDirecta = () => {
+      if (directa) return;
+      const c = peer.connect(idTele(sala), { reliable: true });
+      directa = c;
+      // Si la conexión no se abre a tiempo (o falla), se cierra. Antes se quedaba esperando
+      // para siempre en «Conectando con la tele…».
+      let hecho = false;
+      const fallo = () => {
+        if (hecho) return;
+        hecho = true;
+        clearTimeout(limite);
+        if (directa === c) directa = undefined;
+        c.close();
+        if (conn?.open || peer.destroyed) return;
+        fallos++;
+        probarRelevo();
+        if (!relevo) reintentar(sinCamino());
+        else esperar(sinCamino());
+      };
+      const limite = setTimeout(fallo, ESPERA_CONEXION_MS);
+      olvidarIntento = () => { if (!hecho) { hecho = true; clearTimeout(limite); if (directa === c) directa = undefined; c.close(); } };
+      c.on('error', fallo);
+      c.on('close', fallo);
+      c.on('open', async () => {
+        hecho = true;
+        clearTimeout(limite);
+        usar(c, await viaDirecta(c.peerConnection));
+      });
+    };
+
+    const probarRelevo = () => {
+      if (!hayRelevo() || relevo || conn?.open || fuera) return;
+      const r = abrirRelevo(sala);
+      relevo = r;
+      r.on('open', () => usar(r, 'relevo'));
+      r.on('close', () => {
+        if (relevo === r) relevo = undefined;
+        if (conn === r || conn?.open || peer.destroyed) return;
+        fallos++;
+        if (!directa) reintentar(sinCamino());
+      });
+    };
+    /** Olvida el intento directo en curso sin contarlo como fallo (la tele no existe: ya lo dice sinTele). */
+    let olvidarIntento = () => {};
+
+    /** Un camino ha abierto: se usa y se cierra el otro. */
+    const usar = (c: Canal, via: Via) => {
+      if (conn?.open && conn !== c) return c.close();
+      conn = c;
+      clearTimeout(planB);
+      clearTimeout(reintento);
+      if (c !== directa) directa?.close();
+      if (c !== relevo) relevo?.close();
+      directa = relevo = undefined;
+      metricas = { via, ms: Math.round(performance.now() - inicio), fallos };
+      console.info('[conexión]', metricas);
+      fallos = 0;
+      pintarConexion();
+      const r = leer('rol');
+      enviar({ t: 'hola', id, n, quiere, r: esRol(r) ? r : undefined, via, ms: metricas.ms, fallos: metricas.fallos });
+      quiere = undefined; // la petición de ir a la batalla solo se hace una vez
+      const latido = setInterval(() => (conn === c && c.open ? c.send({ t: 'latido' }) : undefined), LATIDO_MS);
+      c.on('data', (d) => { if (conn === c) recibir(d as MsgTele); });
+      c.on('close', () => {
+        clearInterval(latido);
+        if (conn !== c || fuera) return;
+        metricas = undefined;
+        pintarConexion();
+        inicio = performance.now();
+        reintentar('Se ha perdido la conexión con la tele. Reconectando…');
+      });
+    };
+
     const sinTele = () => {
       const b = quiere ? findBattle(quiere) : undefined;
       return `No encuentro la tele con el código <b>${sala}</b>. Abre ${location.host}${import.meta.env.BASE_URL} en la tele ` +
@@ -139,9 +217,27 @@ export function iniciarMovil(quiere?: Escena) {
     };
     peer.on('open', conectar);
     peer.on('error', (e) => {
+      olvidarIntento();
       if (e.type === 'peer-unavailable') return reintentar(sinTele());
-      reintentar('Sin conexión. Reintentando…');
+      // Sin servidor de PeerJS (red rara o caído): el relevo puede seguir llegando.
+      probarRelevo();
+      if (!relevo) reintentar('Sin conexión. Reintentando…');
     });
+    conectar();
+  }
+
+  /** Cómo está conectado este móvil, en ⚙️ Ajustes. */
+  function pintarConexion() {
+    let p = document.getElementById('infoConexion');
+    if (!p) {
+      p = document.createElement('p');
+      p.id = 'infoConexion';
+      p.className = 'tenue';
+      $('ajustesMovil').querySelector('.aj-version')?.before(p);
+    }
+    p.textContent = metricas
+      ? `${TEXTO_VIA[metricas.via]} · conectó en ${(metricas.ms / 1000).toFixed(1)} s` + (metricas.fallos ? ` · ${metricas.fallos} intento(s) fallido(s)` : '')
+      : 'Sin conexión con la tele';
   }
 
   function recibir(m: MsgTele) {

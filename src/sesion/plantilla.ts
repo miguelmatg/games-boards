@@ -34,6 +34,7 @@ export const plantilla = /* html */ `
           <p id="todoListo" hidden>✅ ¡Todo listo! La protagonista ya puede empezar el cómic.</p>
         </div>
         <ul id="jugadores"></ul>
+        <p id="metricas" class="tenue"></p>
         <p id="url" class="tenue"></p>
         <p id="estado" class="tenue">Conectando…</p>
         <p id="aviso"></p>
