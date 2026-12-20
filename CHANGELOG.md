@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.15.0](https://github.com/miguelmatg/games-boards/compare/v1.14.0...v1.15.0) (2026-12-20)
+
+
+### Features
+
+* **sesion:** plan B sin cuentas para entrar con datos móviles y métricas de conexión ([27f3f7f](https://github.com/miguelmatg/games-boards/commit/27f3f7f8935cfa8c2fa05c0266120edb1598f771))
+
+### Bug Fixes
+
+* **sesion:** el móvil con datos móviles ya no se queda colgado al conectar con la tele ([61acbc6](https://github.com/miguelmatg/games-boards/commit/61acbc6b7a23a6f4adab6b4911cec36167cb465e))
+
 ## [1.14.0](https://github.com/miguelmatg/games-boards/compare/v1.13.0...v1.14.0) (2026-12-20)
 
 
