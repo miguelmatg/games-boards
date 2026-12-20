@@ -15,8 +15,8 @@ export const ARTE = {
 export const rutaArte = (nombre: string) => `${import.meta.env.BASE_URL}assets/clicker/${nombre}.webp`;
 /** Icono de cada tipo de carta y de cada mejora de la tienda. */
 export const iconoCarta = (tipo: Tipo) => rutaArte(`carta-${tipo}-icono`);
-/** «Ganancia» usa la moneda mientras no tenga dibujo propio. */
-export const iconoMejora = (id: string) => rutaArte(({ ganancia: 'moneda' } as Record<string, string>)[id] ?? `mejora-${id}`);
+/** El auto-ataque, una vez comprado, enseña «Más manos»: cada nivel siguiente añade una mano. */
+export const iconoMejora = (id: string, nivel = 0) => rutaArte(id === 'auto' && nivel >= 1 ? 'mejora-manos' : `mejora-${id}`);
 
 /**
  * Hueco de la barra de vida dentro de su marco (barra.webp), en fracciones del dibujo: el

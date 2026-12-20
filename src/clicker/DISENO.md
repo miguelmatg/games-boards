@@ -66,4 +66,4 @@ Por jugador: el dinero en grande, el daño por segundo (últimos 4 s) y el % del
 
 - **Mejoras nuevas**: una entrada en `MEJORAS` (con su fase de apertura) y leer su nivel en `Partida`. **Cartas**: una entrada en `CARTAS`.
 - **Recalibrar** si se tocan números: ajustar `VIDA_MASTER` (y `DANO_FASE_1`) hasta que la simulación dé unos 8-10 min.
-- **Pendiente de arte**: icono de la tienda (`tienda.webp`) y de «Más manos»/«Ganancia»; mientras, se usan un emoji y los de auto y moneda.
+- **Iconos de la tienda**: el auto-ataque enseña `mejora-auto.webp` hasta comprarlo y luego `mejora-manos.webp` («Más manos»); «Ganancia» tiene `mejora-ganancia.webp`.
