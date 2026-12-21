@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.2](https://github.com/miguelmatg/games-boards/compare/v1.17.1...v1.17.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* la pantalla encendida se vuelve a pedir al soltarla y también al levantar el dedo ([2e11071](https://github.com/miguelmatg/games-boards/commit/2e11071bce00afddde28cc0cb9971518aeeb60d8))
+
 ## [1.17.1](https://github.com/miguelmatg/games-boards/compare/v1.17.0...v1.17.1) (2026-12-21)
 
 
