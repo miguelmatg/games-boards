@@ -131,7 +131,7 @@ export function dibujar(lienzo: HTMLCanvasElement, m: Motor, ayudantes: Ayudante
   if (fondo) ctx.drawImage(fondo, 0, 0, 1920, 1080);
   else { ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, 1920, 1080); }
 
-  // Cartas cayendo. Las de color llevan un marco grueso del color de su ayudante, que late.
+  // Cartas cayendo. Los ladrones con color llevan un marco grueso del color de su ayudante, que late.
   for (const c of m.cartas) {
     const s = SPRITES[c.k];
     if (c.color !== undefined) marcoColor(ctx, c.x, c.y, c.giro, COLORES[c.color].css, m.reloj);
@@ -212,7 +212,7 @@ function ladron(ctx: CanvasRenderingContext2D, a: Asalto, reloj: number, carroX:
   if (a.estado === 'huye' && a.bolsa.length) texto(ctx, `+${a.bolsa.length}`, a.x, SUELO_Y - 250, 56, '#ff6a5a');
 }
 
-/** Una carta de color destruida: estrella de su color que se abre y se desvanece. */
+/** Un ladrón destruido por su ayudante: estrella de su color que se abre y se desvanece. */
 function estallido(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, t: number) {
   const p = t / 0.6, r = 60 + p * 120;
   ctx.save();

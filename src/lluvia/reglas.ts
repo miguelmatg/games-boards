@@ -24,6 +24,11 @@ export const reglas = {
   /** Probabilidad de que caiga un ladrón, al principio y al final de la partida. Si cae en el carro, se lo lleva todo. */
   ladron: [0.08, 0.16] as [number, number],
   /**
+   * Con ayudantes caen más ladrones, y cada uno lleva el color de un ayudante, que lo destruye
+   * desde el móvil. Si llega al suelo, corre al carro y se lo lleva todo.
+   */
+  ladronConAyudantes: [0.22, 0.35] as [number, number],
+  /**
    * Margen (px) a cada lado del carro para coger una carta. El ladrón tiene menos: tiene que caer
    * bien dentro para colarse, así que es más fácil esquivarlo.
    */
@@ -34,11 +39,6 @@ export const reglas = {
    * que pegada a un borde esté a salvo.
    */
   bordeSinLadron: 330,
-  /**
-   * Probabilidad de que una carta caiga con el color de un ayudante, al principio y al final.
-   * Solo si hay ayudantes: cada uno destruye las de su color desde el móvil.
-   */
-  deColor: [0.3, 0.45] as [number, number],
   /** Segundos entre carta y carta, al principio y al final. */
   cadencia: [0.75, 0.45] as [number, number],
   /** Velocidad de caída (px/s en el lienzo de 1920 × 1080), al principio y al final. */
@@ -50,8 +50,8 @@ export const reglas = {
 };
 
 /**
- * El color de cada ayudante (se reparte al entrar, el que menos gente tenga). Las cartas de su
- * color las tiene que destruir él antes de que lleguen al suelo.
+ * El color de cada ayudante (se reparte al entrar, el que menos gente tenga). Los ladrones de su
+ * color los tiene que destruir él antes de que lleguen al suelo o al carro.
  */
 export const COLORES = [
   { nombre: 'Rojo', css: '#ff4d4d', emoji: '🟥' },

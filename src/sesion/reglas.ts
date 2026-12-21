@@ -39,10 +39,10 @@ export const reglasJuego: Partial<Record<1 | 2 | 3 | 4, ReglasJuego>> = {
     ],
     ayudantes: [
       'Cada ayudante tiene un color. En vuestro móvil veréis la lluvia de cartas encima de lo que hace María.',
-      'Tocad las cartas de vuestro color para destruirlas antes de que lleguen al suelo.',
-      'Si una cae al suelo, se convierte en un ladrón que roba todas las cartas del carro.',
+      'Los ladrones que caen llevan vuestro color: tocad los vuestros para destruirlos.',
+      'Si uno llega al carro o al suelo, roba todas las cartas del carro.',
     ],
-    sola: 'Si la protagonista juega sola no hay cartas de colores: solo tiene que esquivar a los ladrones.',
+    sola: 'Si la protagonista juega sola, los ladrones no tienen color: solo tiene que esquivarlos.',
     master: 'El máster mira la tele y puede terminar la batalla desde su móvil.',
   },
   3: {
