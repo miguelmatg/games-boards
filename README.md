@@ -106,7 +106,8 @@ suena, que ya llevan la suya.
 
 ⚙️ **Ajustes**: en la tele (abajo a la izquierda; la tecla M silencia) y en el móvil (abajo a la
 derecha). Volumen de la música y de las animaciones y efectos, silenciar, música mientras se lee y,
-en cada móvil, la vibración. El sonido de la tele lo pueden tocar la protagonista y el máster desde
+en cada móvil, la vibración y que no se bloquee (activado de serie: la pantalla se queda
+encendida mientras la web está abierta; necesita Android con Chrome o iPhone con iOS 16.4 o más). El sonido de la tele lo pueden tocar la protagonista y el máster desde
 su móvil; la tele lo recuerda.
 
 Fuera de la pantalla de inicio, los ajustes de la tele y los del móvil de la protagonista y del máster

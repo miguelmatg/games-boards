@@ -8,6 +8,8 @@ export interface OpcionesPanel {
   sonido: boolean;
   /** Enseña el ajuste de vibración (solo en el móvil). */
   vibracion?: { activa: boolean; cambiar: (v: boolean) => void };
+  /** Enseña el ajuste de pantalla siempre encendida (solo en el móvil). */
+  pantalla?: { activa: boolean; cambiar: (v: boolean) => void };
   /** Enseña el ajuste de los sonidos del juego en este móvil (solo en el móvil). */
   sonidosMovil?: { activa: boolean; cambiar: (v: boolean) => void };
   cambiar: (c: Partial<AjustesSonido>) => void;
@@ -33,6 +35,7 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
       <label class="aj-si"><input type="checkbox" data-k="leyendo"> 📖 Música mientras leéis el cómic</label>
     </div>
     <label class="aj-si aj-vibracion"><input type="checkbox" data-k="vibracion"> 📳 Vibración en este móvil</label>
+    <label class="aj-si aj-pantalla"><input type="checkbox" data-k="pantalla"> 🔆 Que no se bloquee este móvil</label>
     <label class="aj-si aj-sonidosmovil"><input type="checkbox" data-k="sonidosMovil"> 🔔 Sonidos del juego en este móvil</label>
     <button class="aj-menu" hidden>🏠 Salir al menú principal</button>
     <button class="aj-cerrar">Cerrar</button>
@@ -40,6 +43,7 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
   (caja.querySelector('.aj-sonido') as HTMLElement).hidden = !op.sonido;
   (caja.querySelector('.aj-vibracion') as HTMLElement).hidden = !op.vibracion;
   (caja.querySelector('.aj-sonidosmovil') as HTMLElement).hidden = !op.sonidosMovil;
+  (caja.querySelector('.aj-pantalla') as HTMLElement).hidden = !op.pantalla;
   const campo = (k: string) => caja.querySelector<HTMLInputElement>(`input[data-k="${k}"]`)!;
   for (const k of ['musica', 'efectos'] as const) {
     campo(k).addEventListener('input', () => {
@@ -52,6 +56,11 @@ export function montarPanelAjustes(caja: HTMLElement, op: OpcionesPanel) {
     const v = op.vibracion;
     campo('vibracion').checked = v.activa;
     campo('vibracion').addEventListener('change', () => v.cambiar(campo('vibracion').checked));
+  }
+  if (op.pantalla) {
+    const v = op.pantalla;
+    campo('pantalla').checked = v.activa;
+    campo('pantalla').addEventListener('change', () => v.cambiar(campo('pantalla').checked));
   }
   caja.querySelector('.aj-siguiente')!.addEventListener('click', () => op.siguiente?.());
   if (op.sonidosMovil) {
