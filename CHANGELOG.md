@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.1](https://github.com/miguelmatg/games-boards/compare/v1.17.0...v1.17.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* el móvil se reconecta solo con la tele al desbloquearlo o volver a la web ([1b86b0a](https://github.com/miguelmatg/games-boards/commit/1b86b0aad8fe5406bda6f1b9e3fafd92881334b0))
+
 ## [1.17.0](https://github.com/miguelmatg/games-boards/compare/v1.16.0...v1.17.0) (2026-12-21)
 
 
