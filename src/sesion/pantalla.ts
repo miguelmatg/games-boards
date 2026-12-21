@@ -10,19 +10,27 @@ export const pantallaEncendidaActiva = () => { try { return localStorage.getItem
 export const puedeMantenerPantalla = () => 'wakeLock' in navigator;
 
 let bloqueo: WakeLockSentinel | undefined;
-let montado = false;
+let pidiendo = false, montado = false;
 
 async function pedir() {
   if (!pantallaEncendidaActiva() || !puedeMantenerPantalla() || document.visibilityState !== 'visible') return;
-  if (bloqueo && !bloqueo.released) return;
+  if (bloqueo || pidiendo) return;
+  pidiendo = true;
   try {
-    bloqueo = await navigator.wakeLock.request('screen');
-  } catch { /* sin permiso (ahorro de batería…): la pantalla se apagará como siempre */ }
+    const b = await navigator.wakeLock.request('screen');
+    bloqueo = b;
+    // El sistema lo suelta solo (al cambiar de app, apagar la pantalla…): se vuelve a pedir en
+    // cuanto se pueda. No se fía de `released`, que algunos Safari no tienen.
+    b.addEventListener('release', () => { if (bloqueo === b) bloqueo = undefined; });
+    if (!pantallaEncendidaActiva()) soltar();
+  } catch { /* sin permiso (ahorro de batería…): se reintenta en el siguiente toque */ }
+  pidiendo = false;
 }
 
 function soltar() {
-  bloqueo?.release().catch(() => {});
+  const b = bloqueo;
   bloqueo = undefined;
+  b?.release().catch(() => {});
 }
 
 /** Empieza a mantener la pantalla encendida (si está activado) y lo vuelve a pedir al volver a la web. */
@@ -31,8 +39,10 @@ export function mantenerPantalla() {
   montado = true;
   void pedir();
   document.addEventListener('visibilitychange', () => { void pedir(); });
-  // Algunos navegadores solo lo dan después de tocar la pantalla: se reintenta en cada toque.
-  addEventListener('pointerdown', () => { void pedir(); }, { passive: true });
+  // Algunos navegadores solo lo dan después de tocar la pantalla (Safari, al levantar el dedo):
+  // se reintenta en cada toque. En captura, para que nada del juego lo pueda frenar.
+  for (const ev of ['pointerdown', 'pointerup', 'click'])
+    addEventListener(ev, () => { void pedir(); }, { capture: true, passive: true });
 }
 
 export function ponerPantallaEncendida(si: boolean) {
