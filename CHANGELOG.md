@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.16.0](https://github.com/miguelmatg/games-boards/compare/v1.15.1...v1.16.0) (2026-12-21)
+
+
+### Features
+
+* **escape:** la alfombra roja pasa a ser un parchís de ordenar fichas y el cuadro rascado se puede volver a mirar ([595c151](https://github.com/miguelmatg/games-boards/commit/595c15197bd05a750db0453b7701a85fb1c3b0ed))
+* **lluvia:** a los ayudantes les caen los ladrones de su color ([856e567](https://github.com/miguelmatg/games-boards/commit/856e567e9d7d4a78927bf89d971ae5c185ad24d9))
+
+### Bug Fixes
+
+* la batalla 4 ya no empieza ampliada después de la 3 ([09958a6](https://github.com/miguelmatg/games-boards/commit/09958a668c6e03ff52aacfdcaf7db348d74257ea))
+
 ## [1.15.1](https://github.com/miguelmatg/games-boards/compare/v1.15.0...v1.15.1) (2026-12-20)
 
 
