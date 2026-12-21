@@ -89,6 +89,9 @@ export function crearClickerTele(sesion: Sesion): JuegoTele {
   function dibujar() {
     if (lienzo.width !== ANCHO || lienzo.height !== ALTO) { lienzo.width = ANCHO; lienzo.height = ALTO; }
     const g = lienzo.getContext('2d', { alpha: false })!;
+    // Sin zoom ni transparencias de lo que se pintó antes en el lienzo.
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
     const fondo = arte(ARTE.fondo);
     if (fondo) g.drawImage(fondo, 0, 0, ANCHO, ALTO);
     else { g.fillStyle = '#2a0e5c'; g.fillRect(0, 0, ANCHO, ALTO); }

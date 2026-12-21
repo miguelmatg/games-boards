@@ -280,7 +280,13 @@ export function iniciarTele(inicial: Escena) {
     // Precarga la cinemática de la siguiente batalla mientras se lee.
     if (f === 'menu') cine.precargar(videoInicio);
     if (f === 'lectura' && escena < 4) cine.precargar(batallas[(escena + 1) as 1 | 2 | 3 | 4].presentacion);
-    if (entra) juego?.entrar();
+    if (entra) {
+      // Cada juego pinta en el mismo lienzo: se deja limpio (tamaño, zoom y transparencias) para
+      // que no herede lo que dejó el anterior, como el zoom de la batalla 3 en la 4.
+      const lienzo = $('lienzo') as HTMLCanvasElement;
+      lienzo.width = lienzo.width;
+      juego?.entrar();
+    }
     ponerMusica();
     if (f === 'presentacion' && b) precargarMusica(`b${b}`);
     for (const j of jugadores.values()) {
