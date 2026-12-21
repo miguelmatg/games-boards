@@ -9,7 +9,7 @@ export const ANCHO = 1920;
 export interface Carta {
   id: number;
   k: Recurso | 'ladron';
-  /** El color del ayudante que tiene que destruirla (índice de COLORES), si tiene. */
+  /** El color del ayudante que tiene que destruir este ladrón (índice de COLORES), si hay ayudantes. */
   color?: number;
   x: number;
   y: number;
@@ -20,7 +20,7 @@ export interface Carta {
 export type Fase = 'juego' | 'otraVez' | 'victoria';
 
 /**
- * Un ladrón en el suelo. Sale de una carta de color que llega al suelo (aparece y corre hasta el
+ * Un ladrón en el suelo. Sale de un ladrón de color que llega al suelo (aparece y corre hasta el
  * carro) o de un ladrón que cae en el carro (se levanta). En los dos casos se lleva todas las
  * cartas del carro y huye con la bolsa.
  */
@@ -35,7 +35,7 @@ export interface Asalto {
   bolsa: Recurso[];
 }
 
-/** Una carta de color destruida por su ayudante: un estallido de su color. */
+/** Un ladrón destruido por su ayudante: un estallido de su color. */
 export interface Estallido { x: number; y: number; color: number; t: number }
 
 /** Lo que tarda en aparecer un ladrón (nube) y en levantarse del carro. */
@@ -59,7 +59,7 @@ export class Motor {
   cartas: Carta[] = [];
   asaltos: Asalto[] = [];
   estallidos: Estallido[] = [];
-  /** Los colores de los ayudantes que están jugando. Sin ayudantes, no caen cartas de color. */
+  /** Los colores de los ayudantes que están jugando. Sin ayudantes, los ladrones no tienen color. */
   colores: number[] = [];
   /** Posición del carro y a dónde va. */
   x = ANCHO / 2;
@@ -97,7 +97,7 @@ export class Motor {
     return SPRITES.carro.ancho;
   }
 
-  /** Cambian los ayudantes: las cartas de un color que ya no está se quedan sin color. */
+  /** Cambian los ayudantes: los ladrones de un color que ya no está se quedan sin color. */
   ponerColores(colores: number[]) {
     this.colores = colores;
     for (const c of this.cartas) if (c.color !== undefined && !colores.includes(c.color)) c.color = undefined;
@@ -141,7 +141,7 @@ export class Motor {
     this.destino = Math.max(m, Math.min(ANCHO - m, this.destino));
   }
 
-  /** Un ayudante destruye una carta de su color. Devuelve si lo ha conseguido. */
+  /** Un ayudante destruye un ladrón de su color. Devuelve si lo ha conseguido. */
   romper(id: number, color: number): boolean {
     if (this.fase !== 'juego') return false;
     const c = this.cartas.find((x) => x.id === id);
@@ -191,9 +191,10 @@ export class Motor {
     this.siguiente -= dt;
     if (this.siguiente <= 0) {
       this.siguiente = entre(reglas.cadencia);
-      const ladron = Math.random() < entre(reglas.ladron);
-      const color = !ladron && this.colores.length && Math.random() < entre(reglas.deColor)
-        ? this.colores[Math.floor(Math.random() * this.colores.length)] : undefined;
+      // Con ayudantes, cada ladrón lleva el color de uno de ellos, que es quien lo destruye.
+      const ayudantes = this.colores.length > 0;
+      const ladron = Math.random() < entre(ayudantes ? reglas.ladronConAyudantes : reglas.ladron);
+      const color = ladron && ayudantes ? this.colores[Math.floor(Math.random() * this.colores.length)] : undefined;
       this.cartas.push({
         id: ++this.ids,
         color,
@@ -214,10 +215,10 @@ export class Motor {
         this.coger(c);
         continue;
       }
-      // Una carta de color que llega al suelo se convierte en un ladrón que va a por el carro.
+      // Un ladrón de color que llega al suelo corre a por el carro.
       if (c.color !== undefined && abajo >= SUELO_Y) {
         this.asaltos.push({ x: c.x, estado: 'aparece', t: 0, dir: Math.sign(this.x - c.x) || 1, bolsa: [] });
-        this.avisar('¡La carta se ha convertido en un ladrón!', 1.6);
+        this.avisar('¡Un ladrón ha llegado al suelo!', 1.6);
         continue;
       }
       if (c.y - mitadCarta < 1080) quedan.push(c);

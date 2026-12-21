@@ -7,7 +7,7 @@ import { REPITE_DIR_MS, type Campo, type EstadoLluvia, type MensajeMovil, type M
 
 // El mando de Lluvia de recursos. La protagonista mantiene pulsada la mitad izquierda o derecha
 // del móvil para mover el carro y esquivar a los ladrones. Cada ayudante ve en su móvil lo que cae
-// y toca las cartas de su color para destruirlas antes de que lleguen al suelo.
+// y toca los ladrones de su color para destruirlos antes de que lleguen al suelo o al carro.
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -23,7 +23,7 @@ export function montarMandoLluvia(enviar: (m: MensajeMovil) => void) {
     if (rol === 'ayudante' && e.color !== undefined) {
       const c = COLORES[e.color];
       $('ayudaColor').innerHTML = `Tu color: <b style="color:${c.css}">${c.emoji} ${c.nombre}</b>` +
-        '<small>Toca tus cartas antes de que lleguen al suelo, o se convierten en un ladrón que vacía el carro.</small>';
+        '<small>Toca los ladrones de tu color antes de que lleguen al carro o al suelo: si no, vacían el carro.</small>';
       campo.color(e.color);
     }
   }
@@ -43,8 +43,8 @@ export function montarMandoLluvia(enviar: (m: MensajeMovil) => void) {
 }
 
 /**
- * Lo que cae, en el móvil del ayudante: el campo de la tele estirado a la pantalla, con las
- * cartas de su color resaltadas y las demás apagadas. Entre mensaje y mensaje de la tele, las
+ * Lo que cae, en el móvil del ayudante: el campo de la tele estirado a la pantalla, con los
+ * ladrones de su color resaltados y lo demás apagado. Entre mensaje y mensaje de la tele, las
  * cartas siguen cayendo solas para que se vean suaves.
  */
 function montarCampo(alRomper: (id: number) => void) {
@@ -85,7 +85,7 @@ function montarCampo(alRomper: (id: number) => void) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const color = COLORES[miColor]?.css ?? '#fff';
-    // El suelo, del color del ayudante: ahí no puede llegar ninguna de sus cartas.
+    // El suelo, del color del ayudante: ahí no puede llegar ninguno de sus ladrones.
     ctx.fillStyle = color;
     ctx.globalAlpha = 0.3;
     ctx.fillRect(0, h - SUELO, w, SUELO);
@@ -117,7 +117,7 @@ function montarCampo(alRomper: (id: number) => void) {
     ctx.globalAlpha = 1;
   }
 
-  // Un toque destruye la carta de su color más cercana al dedo (con margen, que caen deprisa).
+  // Un toque destruye el ladrón de su color más cercano al dedo (con margen, que caen deprisa).
   lienzo.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const r = lienzo.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;

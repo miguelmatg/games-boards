@@ -5,7 +5,8 @@ import type { Color } from './tipos.ts';
 //
 // Hay dos clases:
 // - De panel: la protagonista los abre al usarlos y se juegan en su móvil; la tele los enseña.
-// - De suelo: las casillas de la alfombra se pisan con María; el agua verde se cruza con la cruceta.
+// - De suelo: el agua verde se cruza con la cruceta.
+// Debajo de la alfombra roja hay un parchís pequeño que se juega como panel: ordenar sus fichas.
 //
 // Los paneles y los indicios (cuadros, dados…) se enseñan con imágenes, sin explicar la
 // solución: la gracia es descubrirla. Las pistas las da el máster cuando quiere.
@@ -51,8 +52,6 @@ export interface Partida {
   tachado: Color;
   /** Roja (reloj de la mesilla): horario, los cuadros se leen de izquierda a derecha; antihorario, al revés. */
   relojRoja: Sentido;
-  /** Roja: casillas bajo la alfombra (2 × 2): [delante-izq, delante-der, fondo-izq, fondo-der]. */
-  casillas: Color[];
   /** Roja: los 3 dados de la habitación, de izquierda a derecha (escritorio, estante, suelo). */
   dados: number[];
   /** Roja (papelera): el candado usa la cara de abajo de cada dado (7 − la de arriba). */
@@ -146,7 +145,6 @@ export function nuevaPartida(azar: () => number = Math.random): Partida {
     cuadros: barajar(ORDEN_PARCHIS, azar),
     tachado: color(),
     relojRoja: sentido(),
-    casillas: barajar(ORDEN_PARCHIS, azar),
     dados: [entre(1, 6), entre(1, 6), entre(1, 6)],
     volcado: azar() < 0.5,
     espejo: azar() < 0.5,
@@ -162,7 +160,7 @@ export function nuevaPartida(azar: () => number = Math.random): Partida {
   };
 }
 
-/** Roja: las casillas que se pisan, en orden. */
+/** Roja: las fichas del parchís de debajo de la alfombra, en orden (la del cuadro tachado sobra). */
 export function ordenAlfombra(p: Partida): Color[] {
   const cuadros = p.relojRoja === 1 ? p.cuadros : [...p.cuadros].reverse();
   return cuadros.filter((c) => c !== p.tachado);
@@ -258,7 +256,7 @@ const nombres = (cs: Color[]) => cs.map((c) => NOMBRE_COLOR[c]).join(', ');
 export function pistasDe(id: string, p: Partida): string[] {
   const esq = esquinasPuzle(p);
   const pistas: Record<string, string[]> = {
-    'roja-alfombra': ['¿Habéis mirado debajo de la alfombra?', 'Tocad todo lo de la habitación: hay cosas que les llegan a los ayudantes.', 'Los cuadros dicen qué casillas pisar; el reloj, en qué sentido, y el cojín, cuál no cuenta.', `Pisar: ${nombres(ordenAlfombra(p))}.`],
+    'roja-alfombra': ['¿Habéis mirado debajo de la alfombra?', 'Tocad todo lo de la habitación: hay cosas que les llegan a los ayudantes.', 'Los cuadros dicen en qué orden van las fichas; el reloj, en qué sentido se leen, y el cojín, cuál sobra.', `Fichas: ${nombres(ordenAlfombra(p))}.`],
     'roja-cofre': ['Hay tres dados en la habitación.', 'Una rueda por dado, de izquierda a derecha.', p.volcado ? 'La papelera: se usa la cara de abajo (suma 7 con la de arriba).' : 'La papelera: se usa la cara de arriba, tal cual.', `Código: ${codigoCofre(p).join(' ')}.`],
     'azul-estanteria': ['Los libros tienen un dado en el lomo.', 'Hay que ordenarlos por el dado, pero ¿hacia dónde?', p.espejo ? 'El espejo: del 6 al 1.' : 'El espejo: del 1 al 6.'],
     'azul-cuadro': ['La palabra de los libros dice dónde mirar.', 'Al girar un dado, gira también el de su derecha: empezad por la izquierda.', `La maceta dice el símbolo: ${SIMBOLOS[p.simbolo]}.`],
@@ -285,7 +283,7 @@ const caminoTxt = (p: Partida) => {
 export function solucion(id: string, p: Partida): string {
   const esq = esquinasPuzle(p).map((c) => NOMBRE_COLOR[c]);
   return ({
-    'roja-alfombra': `Pisar: ${nombres(ordenAlfombra(p))}`,
+    'roja-alfombra': `Fichas: ${nombres(ordenAlfombra(p))}`,
     'roja-cofre': `${codigoCofre(p).join(' ')} (dados ${p.dados.join(' ')}${p.volcado ? ', cara de abajo' : ''})`,
     'azul-estanteria': p.espejo ? 'Libros del 6 al 1' : 'Libros del 1 al 6',
     'azul-cuadro': `Todos en ${SIMBOLOS[p.simbolo]}, de izquierda a derecha`,
@@ -326,6 +324,8 @@ export type Panel =
   | { tipo: 'secuencia'; entrada: number[] }
   /** Solo mirar (cuadros, dados…): imágenes sin explicación. */
   | { tipo: 'ver'; piezas: Pieza[]; marco?: boolean; dado?: boolean }
+  /** Parchís de debajo de la alfombra: las fichas puestas en cada casilla del camino y la elegida. */
+  | { tipo: 'huecos'; huecos: (Color | null)[]; sel?: Color }
   /** Tablero final: qué ficha hay en cada casa y cuál está elegida. */
   | { tipo: 'tablero'; casas: (Color | null)[]; sel?: Color };
 
@@ -341,6 +341,8 @@ const dadoTxt = (n: number) => CARA_DADO[n - 1];
 /** Estado inicial del panel de cada acertijo (desordenado, pero siempre igual). */
 export function panelInicial(id: string, partida: Partida): Panel | undefined {
   switch (id) {
+    case 'roja-alfombra':
+      return { tipo: 'huecos', huecos: [null, null, null] };
     case 'roja-cofre':
       return { tipo: 'candado', ruedas: [1, 1, 1] };
     case 'azul-estanteria': {
@@ -436,6 +438,18 @@ export function aplicar(id: string, p: Panel, ac: AccionPanel, fichas: Color[], 
     const codigo = codigoCaja(partida);
     if (codigo[p.entrada.length - 1] !== n) { p.entrada = []; return false; }
     return p.entrada.length === codigo.length;
+  }
+  if (p.tipo === 'huecos') {
+    // Se toca una ficha y luego una casilla. Una casilla con ficha, sin ficha elegida, la devuelve.
+    if (ac.a === 'ficha' && ORDEN_PARCHIS.includes(ac.c)) { p.sel = p.sel === ac.c ? undefined : ac.c; return false; }
+    if (ac.a !== 'tocar') return false;
+    const i = ac.i | 0;
+    if (i < 0 || i >= p.huecos.length) return false;
+    if (!p.sel) { p.huecos[i] = null; return false; }
+    for (let j = 0; j < p.huecos.length; j++) if (p.huecos[j] === p.sel) p.huecos[j] = null;
+    p.huecos[i] = p.sel;
+    p.sel = undefined;
+    return p.huecos.join() === ordenAlfombra(partida).join();
   }
   if (p.tipo === 'tablero') {
     if (ac.a === 'ficha' && fichas.includes(ac.c)) { p.sel = ac.c; return false; }

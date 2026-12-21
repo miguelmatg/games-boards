@@ -21,7 +21,7 @@ export function crearLluviaTele(sesion: Sesion): JuegoTele {
   const ultimos = new Map<string, string>();
   precargar();
 
-  // Teclado para probar sin móvil: las flechas mueven el carro; 1–4 destruyen la carta de ese
+  // Teclado para probar sin móvil: las flechas mueven el carro; 1–4 destruyen el ladrón de ese
   // color que esté más abajo.
   const teclas = new Set<string>();
   addEventListener('keydown', (e) => {

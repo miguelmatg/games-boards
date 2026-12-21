@@ -38,13 +38,23 @@ export function htmlPanel(p: Panel, op: { resuelto: boolean; fichas: Color[]; se
       // Un parchís con la esquina de abajo a la derecha tapada de negro. En el móvil la tapa es un
       // lienzo que se rasca con el dedo. Rejilla por filas: ↖ ↗ / ↙ (↘ tapada), en el orden del parchís.
       return `<div class="rascar"><i style="--c:${COLOR_HEX[ORDEN_PARCHIS[0]]}"></i><i style="--c:${COLOR_HEX[ORDEN_PARCHIS[1]]}"></i>` +
-        `<i style="--c:${COLOR_HEX[ORDEN_PARCHIS[3]]}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' · ')}</span>` +
+        `<i style="--c:${COLOR_HEX[ORDEN_PARCHIS[3]]}"></i><i class="esquina"><span>${(op.secuencia ?? []).join(' ')}</span>` +
         `${p.rascado ? '' : '<span class="tapa"></span>'}</i></div>`;
     case 'secuencia':
       return `<div class="entrada">${p.entrada.map((n) => CARAS[n - 1]).join(' ') || '·'}</div>` +
         `<div class="dados seis">${[1, 2, 3, 4, 5, 6].map((n) => `<button class="dado" ${ac({ a: 'numero', n })}>${CARAS[n - 1]}</button>`).join('')}</div>`;
     case 'ver':
       return `<div class="ver${p.marco ? ' marcos' : ''}${p.dado ? ' grande' : ''}">${p.piezas.map((x) => `<span>${x.txt}</span>`).join('')}</div>`;
+    case 'huecos': {
+      // Un trozo del camino del parchís: casillas en fila, hacia la flecha. Debajo, las cuatro fichas
+      // (una sobra). Se toca una ficha y luego su casilla.
+      const puestas = new Set(p.huecos.filter(Boolean));
+      return `<div class="huecos">${p.huecos.map((f, i) =>
+          `<button class="hueco" ${ac({ a: 'tocar', i })}><small>${i + 1}</small>${f ? `<span class="ficha">${ficha(f)}</span>` : ''}</button>`).join('')}` +
+        `<b class="flecha">➜</b></div>` +
+        `<div class="fichasMano">${ORDEN_PARCHIS.filter((c) => !puestas.has(c)).map((c) =>
+          `<button class="ficha${p.sel === c ? ' sel' : ''}" ${ac({ a: 'ficha', c })}>${ficha(c)}</button>`).join('')}</div>`;
+    }
     case 'tablero': {
       // Las casas van en el sentido del reloj y la rejilla, por filas: abajo, primero la izquierda.
       const puestas = new Set(p.casas.filter(Boolean));

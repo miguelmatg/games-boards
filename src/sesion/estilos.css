@@ -197,7 +197,7 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 .entrada { font-size: 44px; min-height: 1.2em; letter-spacing: 6px; }
 .rascar { display: grid; grid-template-columns: 1fr 1fr; width: 230px; height: 230px; flex: none; border: 6px solid #2a0e5c; border-radius: 10px; overflow: hidden; }
 .rascar i { background: var(--c); position: relative; }
-.rascar .esquina { background: #f4efe2; display: flex; align-items: center; justify-content: center; color: #2a0e5c; font-style: normal; font-weight: 900; font-size: 24px; }
+.rascar .esquina { background: #f4efe2; display: flex; align-items: center; justify-content: center; color: #2a0e5c; font-style: normal; font-weight: 900; font-size: 34px; letter-spacing: 2px; white-space: nowrap; }
 .rascar .tapa, .rascar canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: #111; touch-action: none; }
 .rascar canvas { background: none; }
 .tablero { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 200px; height: 200px; }
@@ -211,6 +211,12 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 .ver.marcos span { padding: 14px; background: #f4efe2; border: 10px solid #8a5a2b; border-radius: 4px; box-shadow: 0 6px 14px rgba(0,0,0,.45); }
 .ver.grande span { font-size: 150px; color: #f4efe2; }
 .fichasMano { display: flex; gap: 12px; min-height: 60px; }
+/* El parchís de debajo de la alfombra: casillas del camino en fila y la flecha de hacia dónde se va. */
+.huecos { display: flex; align-items: center; gap: 6px; padding: 10px; background: #f4efe2; border: 5px solid #2a0e5c; border-radius: 10px; }
+.hueco { position: relative; width: 66px; height: 84px; background: #fff; border: 4px solid #2a0e5c; border-radius: 4px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.hueco small { position: absolute; top: 2px; left: 6px; font-size: 14px; font-weight: 900; color: #2a0e5c; opacity: .55; }
+.hueco .ficha { pointer-events: none; }
+.huecos .flecha { font-size: 34px; color: #2a0e5c; }
 
 /* En la tele, el panel del acertijo se ve a la derecha para que todos lo sigan. */
 /* Arriba a la derecha, sin tapar el QR y el código de la esquina. Lo de dentro se ajusta al hueco
@@ -234,7 +240,10 @@ button.enlace { background: none; color: #ffe66d; opacity: .7; font-weight: 400;
 #panelTele .ver.marcos span { padding: 2cqw; border-width: 1.8cqw; }
 #panelTele .ver.grande span { font-size: 45cqmin; }
 #panelTele .rascar, #panelTele .tablero { width: 62cqmin; height: 62cqmin; }
+#panelTele .rascar .esquina { font-size: 8cqmin; }
 #panelTele .ficha { width: 13cqmin; height: 16cqmin; font-size: 15cqmin; }
+#panelTele .hueco { width: 17cqmin; height: 21cqmin; }
+#panelTele .huecos .flecha { font-size: 9cqmin; }
 #panelTele .panel.resuelto::after { font-size: 7cqmin; }
 #pistaTele { position: absolute; left: 3%; top: 13%; max-width: 58%; z-index: 4; background: #ffe66d;
   color: #2a0e5c; font-weight: 800; font-size: 1.9vw; padding: .5em 1em; border-radius: 1em; box-shadow: 0 6px 20px rgba(0,0,0,.4); }

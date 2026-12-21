@@ -119,7 +119,9 @@ Las salas y los personajes son datos en `src/escape/salas.ts` y `src/escape/pers
 poner fondos y sprites está en [`public/assets/escape/LEEME.md`](public/assets/escape/LEEME.md).
 
 Los acertijos están en `src/escape/acertijos.ts`: la protagonista los juega en su móvil (la tele
-los enseña a todos) o pisando el suelo (alfombra y camino verde). Se ven sencillos, pero cada sala
+los enseña a todos) o, el camino verde, andando por el suelo. Debajo de la alfombra roja hay un
+parchís con tres casillas: hay que poner en ellas las fichas en el orden de los cuadros (el reloj
+dice hacia dónde se leen y el cojín, qué ficha sobra). Se ven sencillos, pero cada sala
 tiene **objetos ocultos** que parecen decorado (reloj, cojín, papelera, espejo, maceta, regadera,
 barro, bote de pintura, escalera). Al tocarlos, suena y a un ayudante le llega una imagen animada
 que le da la vuelta al acertijo: el sentido del reloj, qué cuadro no cuenta, usar la cara de abajo
@@ -155,14 +157,14 @@ se acaba el tiempo se vuelve a intentar con 15 segundos más.
 - **Ladrones que caen:** la protagonista los esquiva. Caen pocos y tienen que caer bien dentro
   del carro para colarse, pero si uno entra, se levanta y se lleva **todas** las cartas en su bolsa.
 - **Ayudantes:** cada uno tiene un color (rojo, azul, verde o amarillo) y en su móvil ve lo que
-  cae, con sus cartas resaltadas. Tiene que tocarlas para destruirlas antes de que lleguen al
-  suelo: si una llega, se convierte en un ladrón que corre al carro y se lo lleva todo. Si María la
-  coge con el carro, cuenta como una carta normal. En la tele sale qué color es cada ayudante.
-- **Sin ayudantes** no caen cartas de color: solo hay que esquivar a los ladrones, que además no
+  cae. Con ayudantes caen más ladrones (`reglas.ladronConAyudantes`) y cada uno lleva el color de
+  un ayudante, resaltado en su móvil. Tiene que tocarlo para destruirlo: si entra en el carro, se
+  lo lleva todo, y si llega al suelo, corre al carro y también. En la tele sale qué color es cada ayudante.
+- **Sin ayudantes** los ladrones no tienen color: solo hay que esquivarlos, y además no
   caen cerca de los bordes (`reglas.bordeSinLadron`): pegada a un borde, María está a salvo.
 - El carro llega hasta el borde de la pantalla; si María no cabe detrás, tira de él desde delante.
 
-En la tele, las flechas mueven el carro y 1–4 destruyen la carta de ese color más baja, para
+En la tele, las flechas mueven el carro y 1–4 destruyen el ladrón de ese color más bajo, para
 probar sin móviles.
 
 - Las reglas (tiempos, velocidades, recargas) están en `src/lluvia/reglas.ts`.

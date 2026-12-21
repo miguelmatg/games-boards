@@ -81,7 +81,7 @@ export const salas: Record<Color, DefSala> = {
     inicio: { x: 1.5, z: 1.5 },
     siguiente: 'azul',
     objetos: [
-      { id: 'roja-alfombra', nombre: 'Casillas bajo la alfombra', tipo: 'acertijo', emoji: '🟥',
+      { id: 'roja-alfombra', nombre: 'Parchís bajo la alfombra', tipo: 'acertijo', emoji: '🟥',
         x: 4.9, z: 2.6, ancho: 4.4, alto: 2.75, plano: true,
         enSuelo: { src: 'assets/escape/alfombra.webp', x: 633, y: 618, ancho: 625, alto: 230 } },
       { id: 'roja-cuadros', nombre: 'Cuadros colgados', tipo: 'pista', emoji: '🖼️',

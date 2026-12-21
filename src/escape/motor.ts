@@ -1,5 +1,5 @@
 import {
-  AGUA, alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, ordenAlfombra, panelInicial, panelPista, pistaOculta, pistasDe,
+  AGUA, alResolver, aplicar, ESPERA_PISTAS, nuevaPartida, panelInicial, panelPista, pistaOculta, pistasDe,
   significado, solucion,
   type AccionPanel, type Casilla, type Panel, type Partida,
 } from './acertijos.ts';
@@ -40,12 +40,8 @@ export class Motor {
   paneles = new Map<string, Panel>();
   /** Números, órdenes y camino de esta partida (cambian en cada partida nueva). */
   partida: Partida = nuevaPartida();
-  /** Casillas de la alfombra: si está levantada y los colores pisados bien hasta ahora. */
+  /** La alfombra roja levantada: debajo está el parchís de las fichas. */
   alfombraLevantada = false;
-  pisadas: string[] = [];
-  private casillaAntes = -1;
-  private casillaPisando = -1;
-  private desdeCasilla = 0;
   /** Último avance (acertijo resuelto o sala nueva), para las pistas de la tele. */
   private ultimoAvance = 0;
   /** Objetos ocultos encontrados, en el orden en que se encontraron (se reparten así entre los ayudantes). */
@@ -137,11 +133,13 @@ export class Motor {
         if (panelPista(o.id, this.partida)) return this.abrir(o.id);
         return this.decir(`${o.emoji} ${o.texto ?? o.nombre}`, 6);
       case 'acertijo':
+        // El cuadro rascado se puede volver a mirar: sus números hacen falta para la caja.
+        if (this.resueltos.has(o.id) && o.id === 'amarilla-rascar') return this.abrir(o.id);
         if (this.resueltos.has(o.id)) return this.decir(`${o.nombre}: ya está resuelto`);
         if (faltan.length) return this.decir(`${o.nombre}: primero, ${this.nombreDe(faltan[0]).toLowerCase()}`);
-        if (o.id === 'roja-alfombra') {
-          if (!this.alfombraLevantada) { this.alfombraLevantada = true; return this.decir('¡Hay algo debajo de la alfombra!', 4); }
-          return this.decir('Casillas de colores…', 3);
+        if (o.id === 'roja-alfombra' && !this.alfombraLevantada) {
+          this.alfombraLevantada = true;
+          this.decir('¡Hay un parchís debajo de la alfombra!', 3);
         }
         if (o.id === 'verde-camino') return this.decir('Mucha agua…', 3);
         return this.abrir(o.id);
@@ -180,8 +178,9 @@ export class Motor {
     if (!id || !p || this.fase !== 'juego' || this.cerrarEn) return;
     if (aplicar(id, p, ac, [...this.fichas], this.partida)) {
       this.resolverAcertijo(id);
-      // El panel se queda un momento enseñando que está resuelto.
-      this.cerrarEn = this.t + (id === 'amarilla-rascar' ? 4 : 1.6);
+      // El panel se queda un momento enseñando que está resuelto. El cuadro rascado no se cierra
+      // solo: se queda enseñando los números hasta que la protagonista lo cierra.
+      if (id !== 'amarilla-rascar') this.cerrarEn = this.t + 1.6;
     } else if (p.tipo === 'secuencia' && ac.a === 'numero' && !p.entrada.length) this.decir('Clac… la caja vuelve a empezar', 2);
   }
 
@@ -217,8 +216,6 @@ export class Motor {
     this.paneles.clear();
     this.abierto = undefined;
     this.alfombraLevantada = false;
-    this.pisadas = [];
-    this.casillaAntes = -1;
     this.encontrados = [];
     this.enAgua = undefined;
     this.pisadasAgua = [];
@@ -298,29 +295,6 @@ export class Motor {
         .filter((o) => o.tipo === 'oculto')
         .map((o) => ({ id: o.id, nombre: `${o.emoji} ${o.nombre}`, encontrado: this.encontrados.includes(o.id), significado: significado(o.id, this.partida) })),
     };
-  }
-
-  // ---------- Acertijos de suelo ----------
-
-  /** Casillas de la alfombra (2 × 2): se pisan en el orden de los cuadros. */
-  private pisarAlfombra() {
-    const o = this.sala.objetos.find((x) => x.id === 'roja-alfombra');
-    if (!o || !this.alfombraLevantada || this.resueltos.has(o.id)) return;
-    const { x, z } = this.madre;
-    const dentro = Math.abs(x - o.x) < o.ancho / 2 && Math.abs(z - o.z) < o.alto / 2;
-    const casilla = dentro ? (z > o.z ? 2 : 0) + (x > o.x ? 1 : 0) : -1;
-    // Una casilla cuenta como pisada si se queda en ella un momento: al cruzar otra de paso, no.
-    if (casilla !== this.casillaPisando) { this.casillaPisando = casilla; this.desdeCasilla = this.t; return; }
-    if (casilla < 0 || casilla === this.casillaAntes || this.t - this.desdeCasilla < 0.3) return;
-    this.casillaAntes = casilla;
-    const color = this.partida.casillas[casilla], orden = ordenAlfombra(this.partida);
-    if (color === orden[this.pisadas.length]) {
-      this.pisadas.push(color);
-      if (this.pisadas.length === orden.length) this.resolverAcertijo(o.id);
-    } else if (this.pisadas.length && color !== this.pisadas[this.pisadas.length - 1]) {
-      this.pisadas = color === orden[0] ? [color] : [];
-      this.decir('Clac… las casillas se apagan. Vuelta a empezar', 2.5);
-    }
   }
 
   // ---------- Agua de la habitación verde ----------
@@ -460,7 +434,6 @@ export class Motor {
       this.lucas.vx = 0;
     }
     if (this.fase === 'juego' && !this.salaPendiente) {
-      if (this.sala.id === 'roja') this.pisarAlfombra();
       if (this.sala.id === 'verde') this.entrarAgua();
     }
   }
