@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/miguelmatg/games-boards/compare/v1.16.0...v1.17.0) (2026-12-21)
+
+
+### Features
+
+* el móvil no se bloquea mientras se juega (se puede quitar en Ajustes) ([a5003d8](https://github.com/miguelmatg/games-boards/commit/a5003d8807e9e3ae23717ccfecb3fcaae58d30b1))
+
 ## [1.16.0](https://github.com/miguelmatg/games-boards/compare/v1.15.1...v1.16.0) (2026-12-21)
 
 
