@@ -21,6 +21,9 @@ import { ESPERA_CONEXION_MS, esRol, idTele, LATIDO_MS, PLAN_B_MS, limpiarCodigo,
 // El móvil: se une a la sesión de la tele y muestra el mando de la escena en la que esté la tele.
 // Si se ha abierto desde el QR de una batalla (`quiere`) y es la protagonista, la tele va allí.
 
+/** Segundos en segundo plano a partir de los cuales, al volver, se reconecta con la tele. */
+const OCULTO_RECONECTA_MS = 4000;
+
 const $ = (id: string) => document.getElementById(id)!;
 const leer = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
@@ -219,6 +222,28 @@ export function iniciarMovil(quiere?: Escena) {
         `y escanea su QR, o toca «Cambiar de nombre o de tele». Reintentando…` +
         (b ? `<br><br>Si hoy no hay tele, seguid leyendo en la página ${b.continuePage}.` : '');
     };
+    // Al volver al móvil (desbloquearlo o volver de otra app) la conexión puede parecer abierta
+    // pero estar muerta: mientras estaba en segundo plano no mandaba su latido y la tele lo ha
+    // echado sin que el móvil se entere. Se tira y se vuelve a entrar enseguida, con el mismo rol.
+    reconectarYa = () => {
+      if (fuera) return;
+      // Si el navegador ha cerrado del todo la conexión con el servidor, se recarga: entra solo.
+      if (peer.destroyed) return location.reload();
+      const c = conn;
+      conn = undefined;
+      c?.close();
+      olvidarIntento();
+      const r = relevo;
+      relevo = undefined;
+      r?.close();
+      metricas = undefined;
+      pintarConexion();
+      inicio = performance.now();
+      fallos = 0;
+      esperar('Reconectando con la tele…');
+      clearTimeout(reintento);
+      conectar();
+    };
     peer.on('open', conectar);
     peer.on('error', (e) => {
       olvidarIntento();
@@ -229,6 +254,21 @@ export function iniciarMovil(quiere?: Escena) {
     });
     conectar();
   }
+
+  /** Vuelve a conectar con la tele ahora mismo (se pone al unirse). */
+  let reconectarYa: (() => void) | undefined;
+  let ocultoDesde = document.visibilityState === 'hidden' ? performance.now() : 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { ocultoDesde = performance.now(); return; }
+    const oculto = ocultoDesde ? performance.now() - ocultoDesde : 0;
+    ocultoDesde = 0;
+    // Un vistazo rápido a otra cosa no corta nada; a partir de unos segundos, sí puede.
+    if (oculto > OCULTO_RECONECTA_MS) reconectarYa?.();
+  });
+  // Sin red y con red otra vez (cambio de wifi a datos…): también se vuelve a entrar.
+  addEventListener('online', () => reconectarYa?.());
+  // El navegador puede congelar la página y devolverla tal cual (al volver atrás): se recarga.
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
   /** Cómo está conectado este móvil, en ⚙️ Ajustes. */
   function pintarConexion() {
