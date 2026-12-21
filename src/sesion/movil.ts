@@ -1,6 +1,7 @@
 import { Peer, type DataConnection } from 'peerjs';
 import { montarPanelAjustes } from './ajustes.ts';
 import { ponerVibracion, vibracionActiva, vibrar } from './vibrar.ts';
+import { mantenerPantalla, pantallaEncendidaActiva, ponerPantallaEncendida, puedeMantenerPantalla } from './pantalla.ts';
 import { findBattle } from '../battles.ts';
 import { montarMandoEscape } from '../escape/movil.ts';
 import type { MensajeTele as MsgEscape } from '../escape/tipos.ts';
@@ -39,10 +40,13 @@ export function iniciarMovil(quiere?: Escena) {
   const lluvia = montarMandoLluvia((m) => enviar({ t: 'juego', m }));
   const juntos = montarMandoJuntos((m) => enviar({ t: 'juego', m }), () => conn?.peerConnection);
   const clicker = montarMandoClicker((m) => enviar({ t: 'juego', m }), () => conn?.peerConnection);
+  // Que el móvil no se bloquee mientras se juega (se puede quitar en ⚙️ Ajustes).
+  mantenerPantalla();
   // ⚙️ Ajustes: la vibración de este móvil y, para la protagonista y el máster, el sonido de la tele.
   const panelAjustes = montarPanelAjustes($('ajustesMovil'), {
     sonido: false,
     vibracion: { activa: vibracionActiva(), cambiar: (v) => { ponerVibracion(v); vibrar(40); } },
+    pantalla: puedeMantenerPantalla() ? { activa: pantallaEncendidaActiva(), cambiar: ponerPantallaEncendida } : undefined,
     sonidosMovil: { activa: sonidoMovilActivo(), cambiar: (v) => { ponerSonidoMovil(v); if (v) efectos.compra(); } },
     cambiar: (a) => enviar({ t: 'sonido', a }),
     siguiente: () => enviar({ t: 'siguiente' }),
