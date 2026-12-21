@@ -265,18 +265,21 @@ function celda(ctx: CanvasRenderingContext2D, p: Proyeccion, x0: number, z0: num
   if (borde) { ctx.strokeStyle = borde; ctx.lineWidth = 4; ctx.stroke(); }
 }
 
-/** La alfombra levantada: 4 casillas de colores; las bien pisadas brillan. */
+/**
+ * La alfombra levantada: debajo, un trozo del camino del parchís con 3 casillas. Se ven las fichas
+ * que la protagonista va poniendo en el panel; al resolverlo, las casillas brillan.
+ */
 function casillasAlfombra(ctx: CanvasRenderingContext2D, p: Proyeccion, o: DefObjeto, m: Motor) {
-  const resuelto = m.resueltos.has(o.id), x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / 2, h = o.alto / 2;
-  m.partida.casillas.forEach((c, i) => {
-    const cx = x0 + (i % 2) * w, cz = z0 + Math.floor(i / 2) * h;
-    const encendida = resuelto || m.pisadas.includes(c);
-    // Debajo, una base oscura para que no se transparente el suelo pintado.
-    celda(ctx, p, cx + 0.06, cz + 0.06, cx + w - 0.06, cz + h - 0.06, '#2b1d1a');
-    ctx.globalAlpha = encendida ? 1 : 0.62;
-    celda(ctx, p, cx + 0.06, cz + 0.06, cx + w - 0.06, cz + h - 0.06, HEX[c], encendida ? '#fff' : 'rgba(0,0,0,.4)');
+  const resuelto = m.resueltos.has(o.id), panel = m.paneles.get(o.id);
+  const huecos = panel?.tipo === 'huecos' ? panel.huecos : [null, null, null];
+  const x0 = o.x - o.ancho / 2, z0 = o.z - o.alto / 2, w = o.ancho / huecos.length;
+  // Debajo, una base oscura para que no se transparente el suelo pintado.
+  celda(ctx, p, x0, z0 + o.alto * 0.2, x0 + o.ancho, z0 + o.alto * 0.8, '#2b1d1a');
+  huecos.forEach((c, i) => {
+    const cx = x0 + i * w;
+    celda(ctx, p, cx + 0.08, z0 + o.alto * 0.25, cx + w - 0.08, z0 + o.alto * 0.75,
+      c ? HEX[c] : '#f4efe2', resuelto ? '#fff' : 'rgba(0,0,0,.45)');
   });
-  ctx.globalAlpha = 1;
 }
 
 /**
